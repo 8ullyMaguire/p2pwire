@@ -75,6 +75,7 @@ pub mod keyannounce;
 pub mod query;
 pub mod querybroadcast;
 pub mod rendezvous;
+pub mod text;
 
 pub use query::{
     masked_addr, HostEntry, KeyEntry, Query, ADDRESS_MASK, KEEP_MAX_FLAG12, QUERY_TAG,
@@ -86,6 +87,21 @@ pub enum WinnyError {
     LengthTooLarge { got: usize },
     /// A bare filename field carries no checksum, and so no key: it cannot be decoded.
     UnkeyedField,
+    /// A body was shorter than the dispatcher's floor, so the artefact would have dropped
+    /// it before any handler saw it.
+    BelowGuard {
+        /// The floor the branch checks.
+        need: usize,
+        /// The body's length.
+        got: usize,
+    },
+    /// A field exceeded the buffer its writer copies it into.
+    TooLong {
+        /// The most the writer's buffer holds.
+        limit: usize,
+        /// What was offered.
+        got: usize,
+    },
     /// A name field of the given length carried no NUL terminator, so a reader taking it
     /// as a C string would run past the field.
     UnterminatedName {
@@ -129,6 +145,12 @@ impl core::fmt::Display for WinnyError {
             }
             WinnyError::BadHashRef { len } => {
                 write!(f, "a key reference is '%' plus 32 hex characters, this one is {len} bytes")
+            }
+            WinnyError::BelowGuard { need, got } => {
+                write!(f, "body of {got} bytes is below the dispatcher's floor of {need}")
+            }
+            WinnyError::TooLong { limit, got } => {
+                write!(f, "{got} bytes overflows a {limit}-byte buffer")
             }
             WinnyError::UnterminatedName { field } => {
                 write!(f, "a {field}-byte name field has no terminator")

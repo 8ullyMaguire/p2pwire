@@ -375,6 +375,24 @@ fn winny_claims_are_backed_by_a_reimplementation() {
         .with(Evidence::probe("tests/querybroadcast.rs, 6 tests; 9 mutants 9 caught 0 survived"))
         .with(Evidence::probe("NOT MEASURED: whether a live peer's second name is ever longer than fifteen bytes; the six-byte name in the transcription is the only one here")),
 
+        Claim::new(
+            "winny.text_body_has_no_terminator",
+            "tag 17 carries the tag and the text and **no NUL**: the writer passes `strlen(arg_0)+1` to `mf_CMainControl_0370`, which copies that many bytes from the tag, leaving the `strcpy`'s terminator behind",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("71/CMainControl.cpp:9885 — `local_02[0]=17`, `strcpy(local_00,arg_0)`, `mf_CMainControl_0370(local_01,local_02,strlen(arg_0)+1)`; `:1391` — `0370` copies `len` bytes from the buffer whose byte 0 is the tag"))
+        .with(Evidence::probe("scratch/text_check.c compiles the writer verbatim: `len=6 hex=1168656c6c6f` for \"hello\" — six bytes, last byte `0x6f`, no terminator; byte-identical to the crate's"))
+        .with(Evidence::probe("tests/text.rs, 7 tests; 8 mutants 8 caught 0 survived. My first version of the crate sent a terminator and the C cross-check refused it — the reference is the oracle, not my reading of `strcpy`")),
+
+        Claim::new(
+            "winny.text_receive_terminator_past_the_guard",
+            "the tag-17 receiver `memcpy`s the body down over the tag and writes its terminator at `gbuf+local_03`, the first index the `local_03 < 128` guard does not cover",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("71/CMainControl.cpp:4219 — `memcpy(gbuf_recvbuf,tmp,local_03)`, `*(gbuf_recvbuf+local_03)=0`, then `mf_CMainControl_1390(arg_0,gbuf_recvbuf)`"))
+        .with(Evidence::probe("scratch/text_check.c reproduces it: after a 128-byte body the terminator lands at index 128 (`at128=00`) and index 129 is untouched (`at129=ee`)"))
+        .with(Evidence::probe("the `memcpy` overlaps its source; a forward copy from an equal address happens to work, which is recorded rather than claimed safe")),
+
     ];
 
     for c in &claims {
