@@ -266,6 +266,25 @@ fn winny_claims_are_backed_by_a_reimplementation() {
         .with(Evidence::probe("tests/hashref.rs, 6 tests; 10 mutants 10 caught 0 survived"))
         .with(Evidence::probe("DIVERGENCE: `ny_aschash2binhash` is `sscanf(\"%2x\")` with `break` on failure, so a malformed string leaves the tail of the destination at whatever the caller held — the compiled check shows `00010f10` then twelve bytes of 0xAA. This crate refuses malformed text instead of returning a half-stale hash")),
 
+        Claim::new(
+            "winny.query_bucket",
+            "a search string's sixteen-bit bucket is the first two bytes of its hash when it begins with '%', and otherwise the first usable byte pair, folded and packed high byte first",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("71/CMainControl.cpp:3423 `mf_CMainControl_0590`, which is what `m_KeySearchTable_.insert(make_pair(local_03, hashes))` keys on"))
+        .with(Evidence::probe("scratch/bucket_check.c compiles that function and `ny_iskanji` verbatim; over every one- and two-byte input plus non-ASCII cases, 65,545 of 65,545 non-'%' inputs agree with the crate byte for byte"))
+        .with(Evidence::probe("NOT COMPARED: the 257 '%' inputs whose reference is shorter than a valid hash. The C reads an uninitialised stack buffer and its answer changed between runs (44ca, then 6a99 for a bare '%'); the crate returns 0")),
+
+        Claim::new(
+            "winny.query_bucket_dead_skip_branch",
+            "the pair 0x81 0x40 is not skipped although the source appears to skip it: the comparison is on a signed char, so the guard is always true for any byte above 0x7F, and the compiled function returns 0x8140",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("71/CMainControl.cpp:3436 — `(short)((int)*(arg_0+local_00))!=129` on a `char`, which is signed by default here"))
+        .with(Evidence::probe("scratch/bucket_check.c, the compiled reference: `81 40` -> `8140`, `81 40 61 62` -> `8140`"))
+        .with(Evidence::probe("tests/bucket.rs::the_ideographic_space_skip_never_fires_and_the_pair_is_returned — I had the skip implemented when I read it, and the compiler disagreed"))
+        .with(Evidence::probe("NOT MEASURED: what a Winny 2.x actually returns; the recorded intent of the source is unobservable, so the compiled behaviour is what the crate reproduces")),
+
     ];
 
     for c in &claims {

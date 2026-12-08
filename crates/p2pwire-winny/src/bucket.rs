@@ -29,8 +29,13 @@
 //!
 //! The fold is `unsigned char` arithmetic, so `'a' + 224` is `0x141` in an `int` and
 //! `0x41` once stored back — which is `'A'`. The case fold therefore lands on the
-//! upper-case range by wrapping rather than by subtracting 32, and `"ab"` and `"AB"`
-//! share a bucket.
+//! upper-case range by wrapping, and `"ab"` and `"AB"` share a bucket.
+//!
+//! "Rather than subtracting 32" is not a distinction: 224 and -32 are the same residue
+//! modulo 256, so `c.wrapping_add(224)` and `c.wrapping_sub(32)` agree for every byte and
+//! no test can separate them. A mutation run that swaps one for the other *will* survive,
+//! and that survivor is equivalent code rather than an uncovered branch — the guard, not
+//! the constant, is what the tests own.
 
 use crate::hashref;
 
