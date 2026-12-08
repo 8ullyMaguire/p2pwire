@@ -16,6 +16,7 @@ members = [
     "crates/p2pwire-blocks",
     "crates/p2pwire-syncthing",
     "crates/p2pwire-opennap",
+    "crates/p2pwire-freenet",
 ]
 
 [workspace.package]

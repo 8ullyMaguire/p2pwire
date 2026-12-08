@@ -1,0 +1,14 @@
+[package]
+name = "p2pwire-freenet"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.84"
+description = "Freenet FCPv2: the message syntax, case-sensitive fields, and the length-delimited payload handshake"
+license = "AGPL-3.0-or-later"
+repository = "https://github.com/8ullyMaguire/p2pwire"
+
+[dependencies]
+p2pwire-core = { path = "../p2pwire-core", version = "0.1.0" }
+
+[dev-dependencies]
+p2pwire-core = { path = "../p2pwire-core", version = "0.1.0" }
