@@ -22,8 +22,7 @@ line of gate output.
 | --- | --- | --- |
 | 1 | `p2pwire-bittorrent` — **partial**: metainfo + v1/v2 info hashes are implemented (`fc9d654`, 54 tests); the remaining clause is the real-`.torrent` witness | obtain a real `.torrent` and confirm its v1/v2 info hashes reproduce. Blocked on: no `.torrent` on this host and `librqbit` 9.1 fails to compile here (E0080), so the witness is unavailable — NOT done |
 | 2 | one crate per remaining census protocol — Japanese networks (Winny/Share), WinMX, Syncthing BEP, Tribler, RetroShare, Ares, Filetopia, IPFS, Freenet, I2P, GNUnet, NNTP, OpenNap, FastTrack, Overnet, APPN, WebRTC/WebTorrent, OpenFT, DarkMX-over-Tor | each crate carries its own `tests/claims.rs` and a suite that runs its claims rule |
-| 3 | `p2pwire-blocks` — piece scheduling and verification, extracted once ed2k **and** BitTorrent both exist | extracted from two real implementations, not designed in advance; both crates' suites stay green after the move |
-| 4 | body-parsing for the crates that frame only: gnutella QueryHit/handshake/Push/Bye, G2's packet bodies | a live exchange, or a captured message set, for the descriptors listed in each crate's `tests/claims.rs` as Unverified |
+| 3 | body-parsing for the crates that frame only: gnutella QueryHit/handshake/Push/Bye, G2's packet bodies | a live exchange, or a captured message set, for the descriptors listed in each crate's `tests/claims.rs` as Unverified |
 
 ### Done
 
@@ -39,6 +38,7 @@ line of gate output.
 | 8 | `p2pwire-gnutella2` — control-byte framing, nested packets, three-block hub handshake | `a375922` | `cargo test -p p2pwire-gnutella2` -> `39 passed, 0 failed`; clippy 0 warnings; 14/14 mutants caught; Shareaza's `0x48 0x10 'T' 'O'` vector parses |
 | 9 | `p2pwire-tox` — NaCl `crypto_box` from its primitives, DHT packet framing, packed nodes, LAN discovery | `d8f3e54` | `cargo test -p p2pwire-tox` -> `30 passed, 0 failed`; clippy 0 warnings; 19/20 mutants caught (survivor provably equivalent: `& 0x7f` on a 2-or-10 family); seal reproduces libsodium 1.0.22 `0eb45bb6…581b` byte for byte |
 | 10 | `p2pwire-hypercore` — `compact-encoding` varints and the 12 replication wire messages | `d3e7931` | `cargo test -p p2pwire-hypercore` -> `35 passed, 0 failed`; clippy 0 warnings; 20/20 mutants caught; every vector is `hypercore@11`'s own encoder output, and the oracle caught a real bug (bitfield count is words, not bytes) |
+| 11 | `p2pwire-blocks` — chunk arithmetic extracted from eD2K **and** BitTorrent, with both wired through it | `5cecd07` | `cargo test -p p2pwire-blocks` -> `21 passed, 0 failed`; ed2k `37 passed` and bittorrent `95 passed` **unchanged after the move**; clippy 0 on all three; 7/8 mutants caught, survivor (`size == 0` branch) provably equivalent because `u64::div_ceil(0, n) == 0` |
 
 A step is done because its gate ran and printed, not because it merged. Quote the
 command and its output line in the commit.
