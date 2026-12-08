@@ -290,7 +290,7 @@ fn every_claim_of_this_crate_obeys_the_evidence_rule() {
         .with(Evidence::probe("Shareaza CrawlSession.cpp:94 SendCrawl — WritePacket(CRAWL_RLEAF,0), (CRAWL_RNAME,0), (CRAWL_RGPS,0) and no terminator"))
         .with(Evidence::probe("Shareaza G2Packet.cpp:1120 `bWantLeaves = TRUE` set on the child type alone, whatever its length"))
         .with(Evidence::probe("tests/crawl.rs, 11 tests, 15 mutants 15 caught 0 survived (scratch/crawl_mutate.py)"))
-        .with(Evidence::probe("scratch/crawl_writer.py produces 25 bytes identical to the crate's CRAWLR")),
+        .with(Evidence::probe("scratch/crawl_writer.py produces 28 bytes identical to the crate's CRAWLR")),
 
         Claim::new(
             "g2.crawl_answer_shape",
@@ -300,7 +300,7 @@ fn every_claim_of_this_crate_obeys_the_evidence_rule() {
         .with(Evidence::probe("Shareaza G2Packet.cpp:1102 OnCrawlRequest — SELF declared as `16 + extras`, then G2_PACKET_NEIGHBOUR_HUB at `16 + nExtraLen` and G2_PACKET_NEIGHBOUR_LEAF at `10 + nExtraLen`"))
         .with(Evidence::probe("Shareaza CrawlSession.cpp:259 OnNode — NA at least 6 bytes, HS at least 2, GPS at least 4, and `if ( pHost.sin_family != PF_INET ) return;` drops an addressless node"))
         .with(Evidence::probe("the crate's content-derived /SELF length for NA+HS+NAME('me')+HUB is 29, which is exactly Shareaza's hand-computed 16 + (2 + 6) + 5"))
-        .with(Evidence::probe("scratch/crawl_writer.py produces the same 34-byte /SELF child"))
+        .with(Evidence::probe("scratch/crawl_writer.py produces the same 35-byte /SELF child, whose declared body is 29"))
         .with(Evidence::probe("NOT MEASURED: no crawl exchange has been captured on a wire")),
 
         Claim::new(
@@ -311,6 +311,27 @@ fn every_claim_of_this_crate_obeys_the_evidence_rule() {
         .with(Evidence::probe("Shareaza CrawlSession.cpp:285 `nLatitude = (float)HIWORD( nGPS ) / 65535.0f * 180.0f - 90.0f;` and `nLongitude = (float)LOWORD( nGPS ) / 65535.0f * 360.0f - 180.0f;`"))
         .with(Evidence::probe("tests/crawl.rs::a_packed_gps_position_decodes_to_degrees asserts the pole is exactly 90 and the western edge exactly -180, which a /65536 scaling cannot produce"))
         .with(Evidence::probe("NOT MEASURED: Shareaza's own packer, GetPackedGPS, was not read; the crate's from_degrees is the inverse of the decode, not a copy of the encode")),
+
+        Claim::new(
+            "g2.length_field_is_never_zero_bytes",
+            "every packet carries a length field, one byte minimum even for length zero, so a bare PO is four bytes: 48 00 50 4f",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("Shareaza G2Packet.cpp:168 WritePacket — `BYTE nLenLen = 1;` then `if ( nLength > 0xFF ) { nLenLen++; ... }`, so zero length never removes the field"))
+        .with(Evidence::probe("tests/pong.rs::a_bare_pong_is_four_bytes_because_the_length_field_is_always_present and tests/against_shareaza.rs::shareazas_write_packet_length_chooses_one_two_or_three_bytes"))
+        .with(Evidence::probe("this crate wrote Len_Len 0 for an empty body until 2026-12-08, making every empty packet one byte short; four of its own tests asserted the defect, one of them with a comment that described the divergence and then blessed it"))
+        .with(Evidence::probe("Len_Len 0 remains READ: tests/against_shareaza.rs::a_shorter_zero_length_packet_from_another_peer_parses")),
+
+        Claim::new(
+            "g2.ping_pong",
+            "a PI may carry /UDP (six bytes: address then port) and /RELAY; a direct ping is answered with a bare PO and a relayed one with a PO holding /RELAY",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("Shareaza G2Neighbour.cpp:428 OnPing — `/UDP` read only when `nLength >= 6`, `bRelay` set by a `/RELAY` child, and a direct TCP ping answered with `CG2Packet::New( G2_PACKET_PONG )`"))
+        .with(Evidence::probe("Shareaza G2Neighbour.cpp:506 `pPong->WritePacket( G2_PACKET_RELAY, 0 )` for the relayed case"))
+        .with(Evidence::probe("Shareaza G2Neighbour.cpp:566 OnPong reads only `/RELAY` and calls Datagrams.SetStable() when the pong is not from a connected peer"))
+        .with(Evidence::probe("tests/pong.rs, 7 tests"))
+        .with(Evidence::probe("NOT MEASURED: no ping exchange has been captured on a wire")),
 
     ];
 

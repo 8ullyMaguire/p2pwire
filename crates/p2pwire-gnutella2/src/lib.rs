@@ -48,6 +48,7 @@ pub mod crawl;
 pub mod haw;
 pub mod hit;
 pub mod khl;
+pub mod ping;
 pub mod query;
 
 pub use handshake::{
@@ -57,6 +58,7 @@ pub use hit::{Hash, Hit, QueryHit};
 pub use crawl::{CrawlAnswer, CrawlKind, CrawlNode, CrawlRequest, Gps};
 pub use haw::Haw;
 pub use khl::{Hub, Khl};
+pub use ping::{Ping, Pong};
 pub use query::{Query, UdpEndpoint};
 
 /// The largest a length field may be, per Shareaza's `ASSERT( nLength <= 0xFFFFFF )`.
@@ -240,9 +242,12 @@ impl Packet {
             return Err(G2Error::TooLong(body));
         }
 
-        let len_len = if body == 0 {
-            0
-        } else if body <= 0xff {
+        // Shareaza's `WritePacket` starts from `nLenLen = 1` and only grows it, so a
+        // zero-length packet still carries a zero length byte. Matching that is not
+        // cosmetic: a `/PO` is `40 00 50 4f` on Shareaza's wire and three bytes on a
+        // wire that omits the field, so every length in a stream would be off by the
+        // number of empty packets before it.
+        let len_len = if body <= 0xff {
             1
         } else if body <= 0xffff {
             2
@@ -258,13 +263,6 @@ impl Packet {
         if self.big_endian {
             control |= flags::BIG_ENDIAN;
         }
-        // A zero control byte means "end of stream", so a zero-length packet with a
-        // one-byte name would be invisible. The spec's own remedy: set CF on zero-length
-        // packets, which is legal and also the most compact encoding.
-        if control == 0 {
-            control = flags::COMPOUND;
-        }
-
         let mut out = Vec::with_capacity(1 + len_len + self.name.len() + body);
         out.push(control);
         match len_len {

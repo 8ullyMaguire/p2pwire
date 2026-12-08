@@ -59,12 +59,13 @@ fn the_control_byte_0x48_matches_shareazas_flag_macros() {
 fn shareazas_write_packet_length_chooses_one_two_or_three_bytes() {
     // Shareaza's WritePacket: nLenLen starts at 1 and grows while the length exceeds
     // 0xFF and then 0xFFFF. Pinned here so an off-by-one in the threshold is caught.
-    for (len, want_len_len) in [(0usize, 0), (1, 1), (0xff, 1), (0x100, 2), (0xffff, 2), (0x10000, 3)] {
+    // `nLenLen` starts at 1 and grows only when the length exceeds 0xFF, then 0xFFFF.
+    // Zero is one byte, not none: there is no branch that removes the field.
+    for (len, want_len_len) in [(0usize, 1), (1, 1), (0xff, 1), (0x100, 2), (0xffff, 2), (0x10000, 3)] {
         let p = Packet::with_payload("A", vec![0u8; len]);
         let bytes = p.encode().unwrap();
         let got = ((bytes[0] & 0xc0) >> 6) as usize;
-        let expected = if len == 0 { 0 } else { want_len_len };
-        assert_eq!(got, expected, "length {len}");
+        assert_eq!(got, want_len_len, "length {len}");
     }
 }
 
@@ -90,31 +91,30 @@ fn a_name_of_eight_bytes_uses_the_widest_name_field() {
 // ---------------------------------------------------------------------------
 
 #[test]
-fn a_zero_length_packet_omits_the_length_field_entirely() {
-    // Len_Len 0 means no length bytes at all. A marker packet is therefore control + name,
-    // the smallest possible encoding.
+fn a_zero_length_packet_carries_a_zero_length_field() {
+    // Len_Len is never 0 on this crate's wire, because Shareaza's `WritePacket` never
+    // writes one: a bare `/PI` is four bytes, `48 00 50 49`. Len_Len 0 remains legal to
+    // *receive* (see `a_shorter_zero_length_packet_from_another_peer_parses`).
     let p = Packet::new("PI");
     let bytes = p.encode().unwrap();
-    // Name is 2 bytes, so Name_Len-1 = 1 and the control byte would be 0x08 - non-zero,
-    // so no CF is forced.
-    assert_eq!(bytes, vec![0x08, b'P', b'I']);
+    assert_eq!(bytes, vec![0x48, 0x00, b'P', b'I']);
     let (back, used) = Packet::parse(&bytes, false).unwrap();
-    assert_eq!(used, 3);
+    assert_eq!(used, 4);
     assert_eq!(back, p);
 }
 
 #[test]
-fn a_marker_packet_gets_a_non_zero_control_byte() {
-    // THE trap: a one-byte name with no length encodes as control 0x00, and a zero control
-    // byte means "end of packet stream". The spec's remedy is to set CF on zero-length
-    // packets, giving 0x04 - with no children, which is legal because CF on a zero-length
-    // packet is ignored.
+fn a_one_character_name_cannot_produce_a_zero_control_byte() {
+    // The trap that does not exist once the length field is always written: a one-byte
+    // name with no body would encode as control 0x00, which means "end of stream". With
+    // Len_Len 1 the control byte is 0x40, so no workaround is needed and none is applied.
     let p = Packet::new("Q");
     let bytes = p.encode().unwrap();
-    assert_eq!(bytes[0], flags::COMPOUND, "CF forced on");
+    assert_eq!(bytes, vec![0x40, 0x00, b'Q']);
     assert_ne!(bytes[0], 0, "a zero control byte would erase the packet");
+    assert_eq!(bytes[0] & flags::COMPOUND, 0, "and CF is not abused to dodge it");
     let (back, used) = Packet::parse(&bytes, false).unwrap();
-    assert_eq!(used, 2);
+    assert_eq!(used, 3);
     assert_eq!(back.name, b"Q");
     assert_eq!(back.payload, b"");
 }
@@ -132,8 +132,20 @@ fn a_shareaza_written_zero_length_packet_parses() {
     assert!(p.payload.is_empty() && p.children.is_empty());
     assert_eq!(p, Packet::new("PI"));
 
-    // And this crate's own encoding of the same packet is the shorter one.
-    assert_eq!(Packet::new("PI").encode().unwrap(), vec![0x08, b'P', b'I']);
+    // And this crate now writes the same four bytes. It used to write the shorter form,
+    // which is where the divergence lived: the comment above described it and the
+    // assertion blessed it.
+    assert_eq!(Packet::new("PI").encode().unwrap(), vec![0x48, 0x00, b'P', b'I']);
+}
+
+#[test]
+fn a_shorter_zero_length_packet_from_another_peer_parses() {
+    // Len_Len 0 is still readable even though this crate never writes it, because
+    // interop means accepting what someone else emits.
+    let short = [0x08u8, b'P', b'I'];
+    let (p, used) = Packet::parse(&short, false).unwrap();
+    assert_eq!(used, 3);
+    assert_eq!(p, Packet::new("PI"));
 }
 
 #[test]
