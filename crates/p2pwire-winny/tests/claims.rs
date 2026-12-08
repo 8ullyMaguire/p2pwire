@@ -413,6 +413,17 @@ fn winny_claims_are_backed_by_a_reimplementation() {
         .with(Evidence::probe("tests/handshake.rs::the_hello_round_trips_to_the_version_and_banner_the_writer_intended asserts `BANNER_STR - HELLO_STR == 2` and the field equals the first sixteen bytes"))
         .with(Evidence::probe("the receiver compares only twelve (`memcmp(...,12)`), so the two lost bytes were never checked either")),
 
+        Claim::new(
+            "winny.self_introduction_layout",
+            "tag 3 carries the sender's address and port, a DDNS name whose length is the low byte of an `int`, and three cluster words each capped at a hundred bytes — and the dispatcher's guard admits a body two bytes shorter than the fixed prefix it reads",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("71/CMainControl.cpp:3738-3776 — the writer's offsets: port at body 4, `*(local_06+8)` the name length, name at body 12, `local_06[i+9]` the three cluster lengths, `if (local_09>100) local_09=100`"))
+        .with(Evidence::probe("71/CMainControl.cpp:4129 — the receiver reads `*((int *)(local_10+4))`, `*(local_10+8)`, `memcpy(local_33,local_10+12,...)` and loops `*((local_10+9)+i)`, under `local_03 < 12`"))
+        .with(Evidence::probe("scratch/selfintro_check.c compiles the writer verbatim: 37 bytes, byte-identical to the crate's; a 256-byte name writes `length_byte=0` with a 276-byte body, which the receiver would then read as a zero-length name followed by the name's own bytes as cluster words"))
+        .with(Evidence::probe("tests/selfintroduction.rs, 7 tests; 10 mutants 10 caught 0 survived"))
+        .with(Evidence::probe("NOT MEASURED: whether a live peer ever sends a name over 255 bytes; the wrap is derived from the writer's own arithmetic")),
+
     ];
 
     for c in &claims {

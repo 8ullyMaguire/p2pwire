@@ -76,6 +76,7 @@ pub mod keyannounce;
 pub mod query;
 pub mod querybroadcast;
 pub mod rendezvous;
+pub mod selfintroduction;
 pub mod text;
 
 pub use query::{
