@@ -1,0 +1,13 @@
+[package]
+name = "p2pwire-nntp"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "NNTP (RFC 3977) command framing, response parsing and multi-line blocks, as used for Usenet binary file sharing"
+
+[dependencies]
+p2pwire-core = { path = "../p2pwire-core" }
+
+[dev-dependencies]
+p2pwire-core = { path = "../p2pwire-core" }
