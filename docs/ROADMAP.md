@@ -21,7 +21,8 @@ line of gate output.
 | # | step | gate |
 | --- | --- | --- |
 | 2 | one crate per remaining census protocol — Japanese networks (Winny/Share), WinMX, Syncthing BEP, Tribler, RetroShare, Ares, Filetopia, IPFS, Freenet, I2P, GNUnet, NNTP, OpenNap, FastTrack, Overnet, APPN, WebRTC/WebTorrent, OpenFT, DarkMX-over-Tor | each crate carries its own `tests/claims.rs` and a suite that runs its claims rule |
-| 3 | body-parsing for the crates that frame only: gnutella QueryHit/handshake/Push/Bye, G2's packet bodies | a live exchange, or a captured message set, for the descriptors listed in each crate's `tests/claims.rs` as Unverified |
+| 3 | body-parsing for the crates that frame only — **partly done**: gnutella QueryHit/Push/Bye (`f0cb678`) and G2 LNI/PUSH (`7533e5a`) are implemented and mutated; still open: G2's Q2, QH2, QHT, PO, KHL, HAW, CRAWL\*/DISC\* bodies, and gnutella's connection handshake | a live exchange or captured message set for the descriptors each crate's `tests/claims.rs` still lists as Unverified |
+| 4 | `p2pwire-bittorrent` — v2 (`meta version = 2`) support: `file tree` parsing, the per-file pieces root, block-level SHA-256 verification | a real v2 or hybrid `.torrent` whose v2 hash reproduces, plus a file tree that round-trips |
 
 ### Done
 
@@ -39,6 +40,8 @@ line of gate output.
 | 10 | `p2pwire-hypercore` — `compact-encoding` varints and the 12 replication wire messages | `d3e7931` | `cargo test -p p2pwire-hypercore` -> `35 passed, 0 failed`; clippy 0 warnings; 20/20 mutants caught; every vector is `hypercore@11`'s own encoder output, and the oracle caught a real bug (bitfield count is words, not bytes) |
 | 11 | `p2pwire-blocks` — chunk arithmetic extracted from eD2K **and** BitTorrent, with both wired through it | `5cecd07` | `cargo test -p p2pwire-blocks` -> `21 passed, 0 failed`; ed2k `37 passed` and bittorrent `95 passed` **unchanged after the move**; clippy 0 on all three; 7/8 mutants caught, survivor (`size == 0` branch) provably equivalent because `u64::div_ceil(0, n) == 0` |
 | 12 | `p2pwire-bittorrent` — the real-`.torrent` witness: a torrent this project did not write, hashed and compared to the value an independent tracker publishes | `c7f0d66` | `cargo test -p p2pwire-bittorrent --test real_torrent_witness -- --ignored` -> `3 passed, 0 failed`; our `ca3dfd05c8d0012216581ded3a9c916c8a47c94e` equals LinuxTracker's printed `Info hash` for the real 3,188,850,688-byte CachyOS torrent; default run shows `3 ignored` (not a silent pass); witness proven able to fail by flipping one hex digit; crate total 95 passed |
+| 13 | `p2pwire-gnutella` — QueryHit, Push and Bye bodies from the draft's byte-offset tables | `f0cb678` | `cargo test -p p2pwire-gnutella` -> `48 passed, 0 failed` (was 31); clippy 0; 13/13 mutants caught; two of those mutants exposed defective tests of mine (a vacuous short-payload test and a missing `None` vs `Some(empty)` control), both fixed |
+| 14 | `p2pwire-gnutella2` — typed LNI and PUSH bodies, with Shareaza's `Packet.h` settling the byte order | `7533e5a` | `cargo test -p p2pwire-gnutella2` -> `60 passed, 0 failed` (was 39); clippy 0; 14/14 mutants caught; `WriteShortBE`/`WriteLongBE` proven to be conditional swaps, so every LNI field is little-endian |
 
 A step is done because its gate ran and printed, not because it merged. Quote the
 command and its output line in the commit.
