@@ -75,6 +75,7 @@ pub mod hashverdict;
 pub mod keyannounce;
 pub mod query;
 pub mod querybroadcast;
+pub mod referral;
 pub mod rendezvous;
 pub mod selfintroduction;
 pub mod text;
@@ -96,6 +97,11 @@ pub enum WinnyError {
         need: usize,
         /// The body's length.
         got: usize,
+    },
+    /// A port the receiver would refuse: zero, or above its 32767 bound.
+    BadPort {
+        /// The port offered.
+        port: u32,
     },
     /// A field exceeded the buffer its writer copies it into.
     TooLong {
@@ -150,6 +156,9 @@ impl core::fmt::Display for WinnyError {
             }
             WinnyError::BelowGuard { need, got } => {
                 write!(f, "body of {got} bytes is below the dispatcher's floor of {need}")
+            }
+            WinnyError::BadPort { port } => {
+                write!(f, "port {port} is outside 1..=32767")
             }
             WinnyError::TooLong { limit, got } => {
                 write!(f, "{got} bytes overflows a {limit}-byte buffer")

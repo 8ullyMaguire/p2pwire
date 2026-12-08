@@ -424,6 +424,18 @@ fn winny_claims_are_backed_by_a_reimplementation() {
         .with(Evidence::probe("tests/selfintroduction.rs, 7 tests; 10 mutants 10 caught 0 survived"))
         .with(Evidence::probe("NOT MEASURED: whether a live peer ever sends a name over 255 bytes; the wrap is derived from the writer's own arithmetic")),
 
+        Claim::new(
+            "winny.referral_unaligned_linespeed",
+            "tag 4's linespeed sits at body **13**, immediately after a one-byte flag at 12 — unaligned, so a decoder reading a word at 16 would take the flag's neighbour and three cluster-length bytes instead",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("71/CMainControl.cpp:6130-6151 — `local_07[12]=(unsigned char)(...BBSNode...)` then `*((int *)(local_07+13))=local_05->m_int_lineSpeed`; `:4141` reads `SetLineSpeed(*((int *)(arg_0+13)))`"))
+        .with(Evidence::probe("scratch/referral_check.c compiles the writer verbatim: 31 bytes byte-identical to the crate's, and prints `word_at_13=384000 word_at_16=83887360` — the two readings of the same bytes"))
+        .with(Evidence::probe("tests/referral.rs::the_linespeed_sits_at_body_thirteen_behind_a_single_flag_byte asserts what a decoder reading 16 would get"))
+        .with(Evidence::probe("the guard is `local_03 < 20` while the fixed prefix is twenty bytes of body: `local_03` counting the tag leaves nineteen, one short of the writer's own `local_08 = 20`"))
+        .with(Evidence::probe("tests/referral.rs, 8 tests; 10 mutants 10 caught 0 survived — \"the flag is read as a word\" survived until a linespeed with a non-zero low byte was used"))
+        .with(Evidence::probe("NOT MEASURED: whether a live peer sends thirty referrals or fewer; the cap is the writer's own `if (local_02>30) break`")),
+
     ];
 
     for c in &claims {
