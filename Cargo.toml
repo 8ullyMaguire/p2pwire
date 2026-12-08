@@ -22,6 +22,7 @@ members = [
     "crates/p2pwire-i2p",
     "crates/p2pwire-gnunet",
     "crates/p2pwire-retroshare",
+    "crates/p2pwire-ares",
 ]
 
 [workspace.package]
