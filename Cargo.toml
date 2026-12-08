@@ -11,6 +11,7 @@ members = [
     "crates/p2pwire-gnutella",
     "crates/p2pwire-gnutella2",
     "crates/p2pwire-bittorrent",
+    "crates/p2pwire-tox",
 ]
 
 [workspace.package]
