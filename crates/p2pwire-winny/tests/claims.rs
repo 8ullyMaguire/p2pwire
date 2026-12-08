@@ -255,6 +255,17 @@ fn winny_claims_are_backed_by_a_reimplementation() {
         .with(Evidence::probe("tests/filename.rs::a_name_whose_sum_is_zero_cannot_round_trip_and_the_artefact_agrees, ::one_changed_ciphertext_byte_yields_the_corruption_marker, ::the_checksum_is_compared_as_sixteen_bits_not_as_its_low_byte"))
         .with(Evidence::probe("the low-byte-only comparison mutant first survived; a crafted field whose sum shares the stored low byte but not its high byte now covers it")),
 
+        Claim::new(
+            "winny.hash_text_and_reference",
+            "a key hash renders as thirty-two lowercase hex characters, and a key reference is '%' followed by exactly those thirty-two, for thirty-three bytes in all",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("71/util.cpp:196 `ny_binhash2aschash` — `sprintf(local_00, \"%02x\", src[i])` then `strcat`"))
+        .with(Evidence::probe("71/CKey.cpp:214 `mf_CKey_0040` — `if (! ((int)*arg_0!='%' || local_00!=33))` then `ny_aschash2binhash(arg_0+1, local_05)` and a sixteen-byte compare"))
+        .with(Evidence::probe("scratch/hashref_check.c compiles the artefact's own two functions verbatim: text `00010f107f80abcddeadbeef12345678`, reference length 33, round-trip exact"))
+        .with(Evidence::probe("tests/hashref.rs, 6 tests; 10 mutants 10 caught 0 survived"))
+        .with(Evidence::probe("DIVERGENCE: `ny_aschash2binhash` is `sscanf(\"%2x\")` with `break` on failure, so a malformed string leaves the tail of the destination at whatever the caller held — the compiled check shows `00010f10` then twelve bytes of 0xAA. This crate refuses malformed text instead of returning a half-stale hash")),
+
     ];
 
     for c in &claims {

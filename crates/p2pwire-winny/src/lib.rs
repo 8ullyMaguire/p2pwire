@@ -67,6 +67,7 @@ pub const MAX_BUFFER: usize = 0x0040_0000;
 pub const RECV_CHUNK: usize = 0x0001_FFFC;
 
 pub mod filename;
+pub mod hashref;
 pub mod query;
 
 pub use query::{
@@ -79,6 +80,16 @@ pub enum WinnyError {
     LengthTooLarge { got: usize },
     /// A bare filename field carries no checksum, and so no key: it cannot be decoded.
     UnkeyedField,
+    /// A hash rendered as text was not thirty-two hex characters.
+    BadHashText {
+        /// How many bytes the text was.
+        len: usize,
+    },
+    /// A key reference was not `'%'` followed by thirty-two hex characters.
+    BadHashRef {
+        /// How many bytes the reference was.
+        len: usize,
+    },
     /// A body ended before a field it declared could be read.
     Truncated {
         /// How many bytes the field needed.
@@ -93,6 +104,12 @@ impl core::fmt::Display for WinnyError {
         match self {
             WinnyError::LengthTooLarge { got } => {
                 write!(f, "declared payload {got} exceeds the {MAX_BUFFER}-byte buffer ceiling")
+            }
+            WinnyError::BadHashText { len } => {
+                write!(f, "a hash renders as 32 hex characters, this one is {len} bytes")
+            }
+            WinnyError::BadHashRef { len } => {
+                write!(f, "a key reference is '%' plus 32 hex characters, this one is {len} bytes")
             }
             WinnyError::UnkeyedField => {
                 write!(f, "a bare filename field carries no checksum and so no key")
