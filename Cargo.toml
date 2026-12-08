@@ -1,0 +1,29 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/p2pwire-core",
+    "crates/p2pwire-fixtures",
+    "crates/p2pwire-fopnu",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+license = "AGPL-3.0-or-later"
+authors = ["Alvaro (8ullyMaguire)"]
+repository = "https://github.com/8ullyMaguire/p2pwire"
+homepage = "https://github.com/8ullyMaguire/p2pwire"
+keywords = ["p2p", "protocol", "reverse-engineering", "wire-format", "peer-to-peer"]
+categories = ["network-programming", "parser-implementations"]
+
+[workspace.dependencies]
+sha3 = "0.10"
+aes = "0.8"
+ctr = "0.9"
+hex = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+lto = "thin"

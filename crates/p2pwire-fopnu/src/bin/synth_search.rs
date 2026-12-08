@@ -1,0 +1,111 @@
+//! Synthesize publishable search fixtures from the MEASURED layout.
+//!
+//! The real capture proves the layout, but its query strings are what two real
+//! people typed and its response frames name real files and users. This rebuilds
+//! frames with the same measured shape and invented words: the structure is the
+//! evidence, the strings are ours.
+//!
+//! Layout, transcribed from `search.rs` (measured in `cf97c36`, `794fa39`):
+//!
+//! ```text
+//!   0..4    SEARCH_HEAD                 6d 6e dd 8a
+//!   4..12   conn, 8 bytes opaque
+//!  12       lead a3 | a4
+//!  13..19  6 extension bytes           a4 form only  (PREFIX_WITH_EXT)
+//!  ..       SEARCH_MARKER, 7 bytes     16 34 16 ca 2a 6a 1a
+//!  ..       counter, 1 byte
+//!  ..       query, ASCII in the clear
+//!  ..       SEARCH_FOOT, 3 bytes       23 51 06
+//!  ..       16-byte tail, opaque
+//! ```
+//!
+//! with `len = PREFIX + query.len() + 3 + 16`, PREFIX being 21 (a3) or 27 (a4).
+//!
+//! Usage: cargo run --release -p p2pwire-fopnu --bin synth-search -- <out.jsonl>
+
+use p2pwire_fopnu::search::{
+    PREFIX_NO_EXT, PREFIX_WITH_EXT, SEARCH_FOOT, SEARCH_HEAD, SEARCH_MARKER, SEARCH_TAIL_LEN,
+};
+use std::process::ExitCode;
+
+const QUERIES: &[&str] = &[
+    "ubuntu",          // 6 bytes: the length the a3 form was measured at
+    "mass effect",     // 11 bytes: the length the a4 form was measured at
+    "debian netinst",
+    "public domain film",
+    "creative commons audio",
+    "open street map",
+];
+
+/// Deterministic PRNG, so the fixture is byte-stable and a diff means a change.
+struct Lcg(u64);
+
+impl Lcg {
+    fn next_u8(&mut self) -> u8 {
+        self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        (self.0 >> 33) as u8
+    }
+    fn fill(&mut self, n: usize) -> Vec<u8> {
+        (0..n).map(|_| self.next_u8()).collect()
+    }
+}
+
+fn frame(query: &str, with_ext: bool, counter: u8, conn: [u8; 8], rng: &mut Lcg) -> Vec<u8> {
+    let prefix = if with_ext { PREFIX_WITH_EXT } else { PREFIX_NO_EXT };
+    let mut out = Vec::with_capacity(prefix + query.len() + SEARCH_FOOT.len() + SEARCH_TAIL_LEN);
+
+    out.extend_from_slice(&SEARCH_HEAD);
+    out.extend_from_slice(&conn);
+    out.push(if with_ext { 0xa4 } else { 0xa3 });
+    if with_ext {
+        // Only `31 2b 5c` was measured constant in the extension; the rest varied.
+        out.extend_from_slice(&[0x31, 0x2b, 0x5c]);
+        out.extend_from_slice(&rng.fill(3));
+    }
+    out.extend_from_slice(&SEARCH_MARKER);
+    out.push(counter);
+    debug_assert_eq!(out.len(), prefix, "prefix arithmetic must match the parser");
+    out.extend_from_slice(query.as_bytes());
+    out.extend_from_slice(&SEARCH_FOOT);
+    out.extend_from_slice(&rng.fill(SEARCH_TAIL_LEN));
+    out
+}
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.len() != 1 {
+        eprintln!("usage: synth-search <out.jsonl>");
+        return ExitCode::from(2);
+    }
+
+    let mut rng = Lcg(0x5eed_1234_abcd_0001);
+    let mut lines: Vec<String> = Vec::new();
+    let conn: [u8; 8] = [0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88];
+
+    for round in 0..8u8 {
+        for (i, q) in QUERIES.iter().enumerate() {
+            let with_ext = (round as usize + i) % 2 == 0;
+            let counter = 0x36u8.wrapping_add(round);
+            let f = frame(q, with_ext, counter, conn, &mut rng);
+            lines.push(format!(
+                r#"{{"ev": "enc", "len": {}, "in": "{}"}}"#,
+                f.len(),
+                f.iter().map(|b| format!("{b:02x}")).collect::<String>()
+            ));
+        }
+    }
+
+    // Two non-search frames, so a parser must reject them rather than accept
+    // anything of the right length.
+    lines.push(r#"{"ev": "enc", "len": 4, "in": "c52d2510"}"#.to_string());
+    lines.push(r#"{"ev": "dec", "len": 6, "in": "18528f851b00"}"#.to_string());
+
+    let search = lines.len() - 2;
+    let out = lines.join("\n") + "\n";
+    if let Err(e) = std::fs::write(&args[0], &out) {
+        eprintln!("write {}: {e}", args[0]);
+        return ExitCode::FAILURE;
+    }
+    println!("{}: {} lines ({search} search frames, 2 non-search)", args[0], lines.len());
+    ExitCode::SUCCESS
+}
