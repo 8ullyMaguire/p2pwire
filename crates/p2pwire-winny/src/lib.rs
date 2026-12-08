@@ -66,10 +66,21 @@ pub const MAX_BUFFER: usize = 0x0040_0000;
 /// `recv(local_02, gbuf20000_r1, 0x0001FFFC, 0)` — the size of one read.
 pub const RECV_CHUNK: usize = 0x0001_FFFC;
 
+pub mod query;
+
+pub use query::{masked_addr, HostEntry, KeyEntry, Query, ADDRESS_MASK};
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WinnyError {
     /// A frame declared a payload larger than [`MAX_BUFFER`].
     LengthTooLarge { got: usize },
+    /// A body ended before a field it declared could be read.
+    Truncated {
+        /// How many bytes the field needed.
+        need: usize,
+        /// How many were left.
+        got: usize,
+    },
 }
 
 impl core::fmt::Display for WinnyError {
@@ -77,6 +88,9 @@ impl core::fmt::Display for WinnyError {
         match self {
             WinnyError::LengthTooLarge { got } => {
                 write!(f, "declared payload {got} exceeds the {MAX_BUFFER}-byte buffer ceiling")
+            }
+            WinnyError::Truncated { need, got } => {
+                write!(f, "a field needs {need} bytes, {got} remain")
             }
         }
     }

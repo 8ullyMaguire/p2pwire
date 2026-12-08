@@ -170,6 +170,34 @@ fn winny_claims_are_backed_by_a_reimplementation() {
              layer, and whether Winny 1.x shares this transport.",
             Tier::Unverified,
         ),
+        Claim::new(
+            "winny.query_body_layout",
+            "a query body is: a skipped lead byte, four flag bytes, a 32-bit word, a length-prefixed filename, eleven bytes, a byte-counted host list, then a 16-bit-counted key list whose records carry two masked addresses, a 16-byte hash and two short strings",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("loadletter/Winny-p2p 71/CQuery.cpp `CQuery::mf_CQuery_0080`, a wire deserialiser that walks the buffer with explicit widths — not `CKey.h`'s `//fr` offsets, which are a 32-bit process's memory layout"))
+        .with(Evidence::probe("tests/query_body.rs, 8 tests; 12 mutants 12 caught 0 survived (scratch/winny_query_mutate.py)"))
+        .with(Evidence::probe("scratch/winny_query_parse.py, a second transcription of mf_CQuery_0080, decodes the crate's 123-byte body and consumes all of it, agreeing on every field"))
+        .with(Evidence::probe("NOT MEASURED: no Winny node has been contacted; the artefact is a reimplementation its own readme calls approximate")),
+
+        Claim::new(
+            "winny.query_filename_costs_length_plus_two",
+            "a filename field is a one-byte length followed by length plus two bytes, and the reader advances by length plus two",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("71/CQuery.cpp mf_CQuery_0080 — `memcpy(m_sz_filename_, arg_0, filenamelen + 2)` then `arg_0 += 2 + filenamelen`"))
+        .with(Evidence::probe("tests/query_body.rs::the_filename_field_costs_its_length_plus_two_bytes asserts the three-byte name \"abc\" occupies five bytes on the wire"))
+        .with(Evidence::probe("mutant \"filename consumes len+1 on read\" is caught")),
+
+        Claim::new(
+            "winny.query_address_mask",
+            "a peer address is written with its first three octets XORed with '^' and the mask is its own inverse",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("71/CQuery.cpp mf_CQuery_0030 — `m_ipaddr_tabun1.b2/b3/b4 ^= '^'`"))
+        .with(Evidence::probe("tests/query_body.rs::a_peer_address_is_masked_with_0x5e_on_its_first_three_octets, and the round-trip fixture uses masked addresses so a fourth-octet mask would be caught"))
+        .with(Evidence::probe("NOT MEASURED: whether the receiver unmasks before use is not visible in this function, which stores the bytes as they arrive")),
+
     ];
 
     for c in &claims {
