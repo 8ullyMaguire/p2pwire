@@ -24,6 +24,7 @@ members = [
     "crates/p2pwire-retroshare",
     "crates/p2pwire-ares",
     "crates/p2pwire-ipv8",
+    "crates/p2pwire-webtorrent",
 ]
 
 [workspace.package]
