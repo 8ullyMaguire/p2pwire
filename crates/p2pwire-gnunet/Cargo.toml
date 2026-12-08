@@ -1,0 +1,18 @@
+[package]
+name = "p2pwire-gnunet"
+description = "GNUnet: the ECRS CHK encoding - DBlock/IBlock tree arithmetic, SHA-512 content hash keys, GNUnet's own key derivation, and the AEAD block encryption"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+p2pwire-core = { path = "../p2pwire-core", version = "0.1.0" }
+sha2 = "0.10"
+hmac = "0.12"
+chacha20poly1305 = { version = "0.10", features = ["std"] }
