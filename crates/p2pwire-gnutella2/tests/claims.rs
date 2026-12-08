@@ -107,9 +107,69 @@ fn every_claim_of_this_crate_obeys_the_evidence_rule() {
         .with(Evidence::probe("tests/against_shareaza.rs::the_legacy_ultrapeer_headers_are_read_when_the_modern_ones_are_absent"))
         .with(Evidence::probe("mutation: 'legacy ultrapeer ignored' is CAUGHT")),
         // -- not implemented, named so the module list cannot imply otherwise
+        // -- bodies, implemented from Shareaza's builder and parser
+        Claim::new(
+            "g2.be_suffix_means_conditional_swap",
+            "Shareaza's WriteShortBE/WriteLongBE swap only when the packet's big-endian flag is set, so every field of an ordinary LNI is little-endian despite the BE names",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("Packet.h: `*(WORD*)( m_pBuffer + m_nLength ) = m_bBigEndian ? swapEndianess( nValue ) : nValue;` - the swap is conditional on the flag, and ReadLongLE is unconditionally little-endian"))
+        .with(Evidence::probe("G2Neighbour.cpp CreateLNIPacket writes the port with WriteShortBE and the file count with WriteLongBE, and an ordinary LNI has the BE flag clear"))
+        .with(Evidence::probe("tests/packet_bodies.rs::the_node_address_child_is_little_endian_ip_and_little_endian_port asserts 6346 LE and 51736 BE, so a name-following decoder is visibly wrong"))
+        .with(Evidence::probe("mutation: 'LNI port read big-endian' CAUGHT, 'push port big-endian' CAUGHT")),
+        Claim::new(
+            "g2.lni.layout",
+            "an LNI is a compound of children: NA (4-byte IP + 2-byte port), GU (16 bytes), VE (4 bytes), LS (two 4-byte counters), FW (empty), HS (two 2-byte counts), QK (empty)",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("G2Neighbour.cpp CreateLNIPacket: `WritePacket( G2_PACKET_NODE_ADDRESS, 6 )`, `WritePacket( G2_PACKET_NODE_GUID, 16 )`, `WritePacket( G2_PACKET_VENDOR, 4 )`, `WritePacket( G2_PACKET_LIBRARY_STATUS, 8 )`, `WritePacket( G2_PACKET_FW, 0 )`, `WritePacket( G2_PACKET_HUB_STATUS, 4 )`, `WritePacket( G2_PACKET_QUERY_KEY, 0 )`"))
+        .with(Evidence::probe("OnLNI reads the same widths back: `nType == G2_PACKET_NODE_ADDRESS && nLength >= 6`, `>= 16`, `>= 4`, `>= 8`"))
+        .with(Evidence::probe("tests/typed_bodies.rs::every_field_of_a_hub_lni_decodes_as_shareazas_parser_reads_it"))
+        .with(Evidence::probe("mutation: 'library volume before files' CAUGHT, 'hub status order swapped' CAUGHT, 'FW ignored' CAUGHT, 'QK ignored' CAUGHT")),
+        Claim::new(
+            "g2.lni.hub_only_children",
+            "HS and QK are guarded by `if ( ! Neighbours.IsG2Leaf() )`, so a leaf's LNI omits both and a decoder must not require them",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("G2Neighbour.cpp CreateLNIPacket: the HUB_STATUS and QUERY_KEY writes are inside that one guard"))
+        .with(Evidence::probe("tests/packet_bodies.rs::a_leaf_sends_neither_hub_status_nor_query_key and tests/typed_bodies.rs::a_leaf_lni_parses_without_the_hub_only_children")),
+        Claim::new(
+            "g2.lni.zero_address_is_skipped",
+            "0.0.0.0 or port 0 means 'no address', and OnLNI explicitly does not store it",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("OnLNI: `if ( nPort && nAddress ) // skip 0.0.0.0:0`"))
+        .with(Evidence::probe("tests/typed_bodies.rs::a_zero_address_is_skipped_rather_than_stored covers all three cases: 0.0.0.0:0, a real IP with port 0, and 0.0.0.0 with a real port"))
+        .with(Evidence::probe("mutation: 'zero port not skipped' CAUGHT, 'zero address not skipped' CAUGHT only after the third case was added - the first version of that test had no control for the address half of the guard")),
+        Claim::new(
+            "g2.unknown_children_are_skipped",
+            "a child this implementation does not model must be skipped, not treated as an error, because Shareaza seeks to `m_nPosition + nLength` for any unrecognised type",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("OnLNI and OnPing both end their child loops with `pPacket->m_nPosition = nNext;` regardless of the type"))
+        .with(Evidence::probe("tests/typed_bodies.rs::an_unknown_child_does_not_stop_the_known_ones"))
+        .with(Evidence::probe("tests/packet_bodies.rs::an_unknown_child_name_inside_a_known_parent_is_preserved proves it also survives a re-encode, which a relay needs"))
+        .with(Evidence::probe("mutation: 'unknown child aborts' CAUGHT")),
+        Claim::new(
+            "g2.push.body_is_six_bytes",
+            "a PUSH body is a 4-byte address and a 2-byte little-endian port, and Shareaza refuses anything shorter before reading",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("G2Neighbour.cpp OnPush: `if ( !pPacket->SkipCompound( nLength, 6 ) )` returns early, then `ReadLongLE()` and `ReadShortBE()`"))
+        .with(Evidence::probe("tests/typed_bodies.rs::a_push_shorter_than_six_bytes_is_refused_by_name covers 0..6 and 6 exactly"))
+        .with(Evidence::probe("mutation: 'push length 5' CAUGHT")),
+        Claim::new(
+            "g2.push.unusable_targets_are_refused",
+            "a PUSH naming port 0, a firewalled address or a reserved address is dropped rather than acted on",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("G2Neighbour.cpp OnPush: `if ( !nPort || Network.IsFirewalledAddress(...) || Network.IsReserved(...) )` drops the packet"))
+        .with(Evidence::probe("tests/typed_bodies.rs::a_push_to_port_zero_is_refused and ::a_push_to_an_address_that_cannot_be_reached_is_refused, which covers 0.0.0.0, 127/8, 10/8, 172.16/12, 192.168/16, 169.254/16 and the broadcast address, and confirms 8.8.4.4 is accepted so the refusal is not blanket"))
+        .with(Evidence::probe("mutation: 'push zero port allowed' CAUGHT, 'push private allowed' CAUGHT")),
+        // -- still not implemented, named so the module list cannot imply otherwise
         Claim::new(
             "g2.packet_bodies",
-            "UNVERIFIED, not implemented: the bodies of Q2, QH2, QHT, PO, LNI, KHL, HAW, PUSH, CRAWLR/CRAWLA and DISCR/DISCA - this crate frames and names packets but parses no body",
+            "UNVERIFIED, not implemented: the bodies of Q2, QH2, QHT, PO, KHL, HAW, CRAWLR/CRAWLA and DISCR/DISCA. LNI and PUSH are modelled (above); these are not",
             Tier::Unverified,
         ),
         Claim::new(

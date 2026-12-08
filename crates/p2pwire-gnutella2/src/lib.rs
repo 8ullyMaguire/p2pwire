@@ -42,6 +42,7 @@
 //! name and no flags — which is exactly the packet Shareaza expects. That byte string is
 //! used as a pinned vector in `tests/against_shareaza.rs`.
 
+pub mod bodies;
 pub mod handshake;
 
 pub use handshake::{
@@ -97,6 +98,15 @@ pub enum G2Error {
     ReservedFlag(u8),
     /// A child packet extended beyond its parent.
     ChildOverrunsParent,
+    /// A packet body was shorter than the field it was supposed to contain.
+    BodyTooShort {
+        /// Which packet and child, e.g. `LNI/NA`.
+        what: &'static str,
+        /// The bytes the field needs.
+        want: usize,
+        /// The bytes present.
+        got: usize,
+    },
 }
 
 impl std::fmt::Display for G2Error {
@@ -110,6 +120,9 @@ impl std::fmt::Display for G2Error {
                 write!(f, "reserved control-byte bit set: {b:#04x}")
             }
             G2Error::ChildOverrunsParent => write!(f, "a child packet extends past its parent"),
+            G2Error::BodyTooShort { what, want, got } => {
+                write!(f, "{what} needs {want} bytes, got {got}")
+            }
         }
     }
 }
