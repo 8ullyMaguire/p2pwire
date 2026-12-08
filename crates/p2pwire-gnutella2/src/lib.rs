@@ -45,12 +45,14 @@
 pub mod bodies;
 pub mod handshake;
 pub mod hit;
+pub mod khl;
 pub mod query;
 
 pub use handshake::{
     Block, Decision, ErrorLine, HandshakeError, StatusKind,
 };
 pub use hit::{Hash, Hit, QueryHit};
+pub use khl::{Hub, Khl};
 pub use query::{Query, UdpEndpoint};
 
 /// The largest a length field may be, per Shareaza's `ASSERT( nLength <= 0xFFFFFF )`.
@@ -105,6 +107,8 @@ pub enum G2Error {
     /// A `URN` child named a digest Shareaza does not know, or carried a digest
     /// shorter than that name requires. The string says which.
     BadUrn(String),
+    /// A vendor code was longer than the four characters peers read.
+    BadVendor(String),
     /// A `Q2` query carried neither a digest nor keywords, so there is nothing to
     /// match on. Shareaza's `ToG2Packet` would emit a query no peer can answer.
     QueryWithoutCriteria,
@@ -137,6 +141,7 @@ impl std::fmt::Display for G2Error {
             }
             G2Error::ChildOverrunsParent => write!(f, "a child packet extends past its parent"),
             G2Error::BadUrn(s) => write!(f, "URN {s} is not one Shareaza accepts"),
+            G2Error::BadVendor(v) => write!(f, "vendor {v:?} is longer than 4 bytes"),
             G2Error::QueryWithoutCriteria => write!(f, "query carries no hash and no keywords"),
             G2Error::HitWithoutHash => write!(f, "hit descriptor carries no URN"),
             G2Error::BadGroup(g) => write!(f, "group identifier {g} is above 7"),

@@ -233,6 +233,27 @@ fn every_claim_of_this_crate_obeys_the_evidence_rule() {
         .with(Evidence::probe("Shareaza QuerySearch.cpp:397-420 — `m_nMinSize & 0xfffffffffff00000` and `m_nMaxSize | 0x00000000000fffff`"))
         .with(Evidence::probe("tests/q2.rs::a_size_restriction_is_eight_bytes_and_rounds_outward_to_one_megabyte")),
 
+        Claim::new(
+            "g2.khl_two_address_forms",
+            "a KHL hub carries its address either as an explicit NA child or as the last six bytes of a NH body (ten for a CH, the extra four a timestamp)",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("Shareaza G2Neighbour.cpp:749 CreateKHLPacket writes WriteLongLE(addr), WriteShortBE(port), and WriteLongBE(seen) only for a cached hub"))
+        .with(Evidence::probe("Shareaza G2Neighbour.cpp:847 ParseKHLPacket accepts both, computing `nLength = nNext - position` and reading six or ten trailing bytes"))
+        .with(Evidence::probe("tests/khl.rs::both_hub_forms_decode_with_the_address_taken_from_the_end_of_the_body and ::a_hub_at_zero_zero_zero_zero_is_dropped"))
+        .with(Evidence::probe("tests/khl.rs, 15 mutants, 15 caught 0 survived (scratch/khl_mutate.py)"))
+        .with(Evidence::probe("scratch/khl_writer.py, an independent transcription, produces 68 bytes identical to the crate's")),
+
+        Claim::new(
+            "g2.khl_vendor_is_fixed_four_bytes",
+            "a V child is four characters wide; Shareaza's own writer declares four and writes five because WriteString appends a NUL, so a reader must not trust the child length",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("Shareaza G2Neighbour.cpp:774 WritePacket( G2_PACKET_VENDOR, 4 ) followed by WriteString, whose default bNull is TRUE, and the enclosing 16+6 length which accounts for the extra byte"))
+        .with(Evidence::probe("Shareaza G2Neighbour.cpp:889 strVendor = pPacket->ReadString( 4 )"))
+        .with(Evidence::probe("tests/khl.rs::a_vendor_child_whose_declared_length_is_one_byte_short_still_yields_the_right_address"))
+        .with(Evidence::probe("NOT MEASURED: no KHL packet has been captured on a wire, so whether other implementations send four or five bytes is unverified")),
+
     ];
 
     for c in &claims {
