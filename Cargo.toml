@@ -9,6 +9,7 @@ members = [
     "crates/p2pwire-dc",
     "crates/p2pwire-soulseek",
     "crates/p2pwire-gnutella",
+    "crates/p2pwire-gnutella2",
     "crates/p2pwire-bittorrent",
 ]
 
