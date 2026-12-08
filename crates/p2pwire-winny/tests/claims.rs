@@ -353,6 +353,17 @@ fn winny_claims_are_backed_by_a_reimplementation() {
         .with(Evidence::probe("tests/rendezvous.rs::the_address_is_not_masked_where_eleven_other_sites_mask_theirs compares the wire against the masked sequence `[203,94,47,89]` and asserts they differ"))
         .with(Evidence::probe("a round trip cannot see this: only the comparison against the masked sequence can, which is why the test builds that sequence")),
 
+        Claim::new(
+            "winny.hash_verdict_trio",
+            "tags 24, 26 and 27 share one twenty-byte body — a 16-byte hash and a word — and tag 24 guards 17 bytes while reading a word at body offset 16, three bytes past what it admitted",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("71/CMainControl.cpp:4257 — `if (! (local_04!=24||local_03<17) )` then `memcpy(local_29,local_28,16)` and `*((int *)(local_29+16))=...`; `:4285` and `:4294` guard 26 and 27 at 20"))
+        .with(Evidence::probe(":10468 — `mf_CMainControl_1490` writes tag 26 as `local_06[0]=26`, `memcpy(local_01,arg_3,16)`, `*((int *)(local_01+16))=...`, `mf_CMainControl_0370(...,21)`"))
+        .with(Evidence::probe("scratch/hashverdict_check.c compiles the tag-24 branch verbatim: `1b3c…3c01000000`, 21 bytes, byte-identical to the crate's; a failed lookup gives `00000000`"))
+        .with(Evidence::probe("tests/hashverdict.rs, 7 tests; 8 mutants 8 caught 0 survived — the first run's \"folded to a bool\" survived until a non-boolean word was encoded rather than only parsed"))
+        .with(Evidence::probe("NOT MEASURED: the lookup that decides the answer; `mf_CMainControl_1520` reads the key buffer, which no capture here exercises")),
+
     ];
 
     for c in &claims {

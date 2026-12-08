@@ -70,6 +70,7 @@ pub mod bucket;
 pub mod cacheblock;
 pub mod filename;
 pub mod hashref;
+pub mod hashverdict;
 pub mod keyannounce;
 pub mod query;
 pub mod rendezvous;
