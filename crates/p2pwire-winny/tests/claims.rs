@@ -436,6 +436,17 @@ fn winny_claims_are_backed_by_a_reimplementation() {
         .with(Evidence::probe("tests/referral.rs, 8 tests; 10 mutants 10 caught 0 survived — \"the flag is read as a word\" survived until a linespeed with a non-zero low byte was used"))
         .with(Evidence::probe("NOT MEASURED: whether a live peer sends thirty referrals or fewer; the cap is the writer's own `if (local_02>30) break`")),
 
+        Claim::new(
+            "winny.bbs_port_announcement",
+            "tag 5 is five bytes — the tag and a four-byte BBS port — and is what promotes a link to a BBS node at the receiver; its guard admits three bytes of body for a four-byte read, and nothing bounds the port",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("71/CMainControl.cpp:3705 — `gbuf_recvbuf[0]=5`, `*((int *)local_07)=m_port_bbsaccept_`, `mf_CMainControl_0370(arg_0,gbuf_recvbuf,5)`"))
+        .with(Evidence::probe("71/CMainControl.cpp:4137 — `local_03 < 4`, `SetBbsPort(*((int *)local_18))`, then `m_hostArray[local_19].m_flgIsBBSNode_8 = true`"))
+        .with(Evidence::probe("scratch/bbsport_check.c compiles the writer verbatim: `len=5 hex=05401f0000`, byte-identical to the crate's"))
+        .with(Evidence::probe("tests/bbsport.rs, 4 tests; 7 mutants 7 caught 0 survived"))
+        .with(Evidence::probe("NOT MEASURED: the BBS port's real range on a live network; the crate carries any word because the reader does")),
+
     ];
 
     for c in &claims {
