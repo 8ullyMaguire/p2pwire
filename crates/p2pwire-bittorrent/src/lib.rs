@@ -26,11 +26,16 @@
 #![forbid(unsafe_code)]
 
 pub mod bencode;
+pub mod extension;
 pub mod metainfo;
 pub mod wire;
 
 pub use bencode::{decode, decode_one, encode, DecodeError, Value};
 pub use metainfo::{sha1, sha256, InfoHashes, MetaError, Span, Torrent};
+pub use extension::{
+    assemble_metadata, metadata_pieces, AssembleError, ExtError, ExtensionHandshake,
+    MetadataError, MetadataMsg, METADATA_PIECE,
+};
 pub use wire::{
     encode_message, parse_message, parse_messages, FrameError, Handshake, HandshakeError, Message,
     Reserved, HANDSHAKE_LEN,

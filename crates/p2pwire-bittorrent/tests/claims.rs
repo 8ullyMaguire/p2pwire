@@ -110,10 +110,32 @@ fn every_claim_of_this_crate_obeys_the_evidence_rule() {
         )
         .with(Evidence::probe("BEP 10 / BEP 5 / BEP 6 reserved-bit tables"))
         .with(Evidence::probe("tests/wire_protocol.rs::reserved_bits_are_read_from_the_right_places")),
+        Claim::new(
+            "bittorrent.extension_protocol.m_direction",
+            "the handshake's `m` map is keyed by extension NAME and yields the id that peer accepts, and ids are per-connection",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("BEP 10: `m` is a dict of extension name to the id the peer will accept"))
+        .with(Evidence::probe("tests/extension_protocol.rs::the_extension_map_maps_name_to_the_peer_assigned_id"))
+        .with(Evidence::probe("tests/extension_protocol.rs::the_same_extension_can_have_a_different_id_per_peer")),
+        Claim::new(
+            "bittorrent.metadata.header_boundary",
+            "a ut_metadata Data reply is a bencoded header followed immediately by the piece bytes, so the header length must be reported, not assumed",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("BEP 9: the reply is the bencoded dict followed by the piece data"))
+        .with(Evidence::probe("tests/extension_protocol.rs::a_metadata_reply_is_msg_type_one_and_carries_the_piece_after_the_header")),
+        Claim::new(
+            "bittorrent.metadata.hash_binds_the_torrent",
+            "assembled metadata must SHA-1 to the info hash the connection was opened for, or it is a different torrent",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("BEP 9: the metadata is the info dict, so its SHA-1 is the v1 info hash"))
+        .with(Evidence::probe("tests/extension_protocol.rs::metadata_that_does_not_match_the_info_hash_is_refused")),
         // -- not implemented yet, stated so the module list cannot imply otherwise
         Claim::new(
-            "bittorrent.extension_protocol",
-            "UNVERIFIED, not implemented: BEP 10 extension handshake and BEP 9 ut_metadata",
+            "bittorrent.transfer",
+            "UNVERIFIED, not implemented: piece selection, the choke algorithm, and disk I/O",
             Tier::Unverified,
         ),
     ];
@@ -128,10 +150,10 @@ fn every_claim_of_this_crate_obeys_the_evidence_rule() {
         .filter(|c| c.tier == Tier::Unverified)
         .map(|c| c.id.as_str())
         .collect();
-    // Only the pieces that genuinely are not implemented. `metainfo` and
-    // `peer_wire` came off this list when they landed, which is the point: the
-    // assertion tracks the crate, it does not memorialise an old shape.
-    let must = "bittorrent.extension_protocol";
+    // Only the pieces that genuinely are not implemented. `metainfo`, `peer_wire` and
+    // `extension_protocol` each came off this list when they landed, which is the
+    // point: the assertion tracks the crate, it does not memorialise an old shape.
+    let must = "bittorrent.transfer";
     assert!(
         unverified.contains(&must),
         "{must} must be declared Unverified while it is unimplemented"
