@@ -1,0 +1,16 @@
+[package]
+name = "p2pwire-share"
+description = "Share (P2P): the RC6-32/20 node cipher in CFB-8, and the node-ID form its initial nodes exchange"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+p2pwire-core = { path = "../p2pwire-core", version = "0.1.0" }
+sha1 = "0.10"

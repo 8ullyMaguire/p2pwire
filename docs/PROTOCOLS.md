@@ -38,7 +38,7 @@ layer cannot be used on its own.
 | **WinMX PNP** | thin | **none** — no crate of any kind, not even a parser | open — no specification exists |
 | **Perfect Dark** | alive in Japan | **none** | open — **no artefact found**. Probed 2026-12-08: the only "Perfect Dark" code on GitLab/GitHub is `ryandwyer/perfect-dark` and the GE/PD function explorer, which are decompilations of the **Nintendo 64 game**, not the P2P client — a name collision that looks like a hit and is not |
 | **Winny** | legacy, historically important | **none** | **`p2pwire-winny` — transport shipped**: preamble, RC4, length framing; bodies open. Artefact is `loadletter/Winny-p2p`, a reimplementation |
-| **Share (P2P)** | legacy, Japanese | **none** | open — **protocol documented, crate not yet built**. Artefact: eEye's "Inside Share" deck, `iajapan.org/bukai/isec/event/2007/0404/ss2007_01.pdf`, which pins the handshake bytes (see below). The Nikkei article it summarises is paywalled and its figures are images, so the cipher parameters are the gap |
+| **Share (P2P)** | legacy, Japanese | **none** | **`p2pwire-share` — shipped** (node cipher: RC6-32/20 in CFB-8, and the node-ID form; 15 tests, 300-case sweep against the reference). Transport key schedule still absent — see below |
 | **Filetopia** | thin | **none** | open — closed source, no wire document |
 | **Syncthing BEP** | alive, large | **none for the protocol**; `syncthing 0.6.0` talks to its REST API | **`p2pwire-syncthing` — shipped** (BEP v1 framing, device ID, live oracle) |
 | **Tribler** | alive | **none** | **`p2pwire-ipv8` — shipped** (overlay packets, community prefix, auth headers) |
@@ -51,6 +51,25 @@ layer cannot be used on its own.
 | **NNTP / Usenet** | alive (store-and-forward) | `nntp`, `nzb-nntp`, `yencoding`, `pesto-poster` | **`p2pwire-nntp` — shipped** (RFC 3977 framing) |
 
 ## Share EX2 — what the accessible artefact pins, and the one gap
+
+**The cipher gap is closed for the node cipher.** The blocker recorded here was that eEye's
+deck says RC6 while showing a four-byte block where standard RC6 has sixteen. The answer is
+the **mode**: `node_applet_src.zip` (archived from `nurs.or.jp/~nagadomi/misc/`, 2007-01-10)
+contains `RC6Cipher.java` and `ShareNode.java`, which are **CFB-8** — one byte of feedback per
+step — so a message may be any length and a four-byte "Hello" is four bytes of truncated
+keystream. The same source shows its `SBOX` literal is the standard `S[i] = P32 + i*Q32` fill,
+not a Share-specific table, and that a 20-byte key is mixed into it exactly as RC6 defines.
+
+Compiled and run (OpenJDK 21), the reference produced every vector `p2pwire-share` tests
+against, including a 300-case sweep of node IDs that the crate reproduces in both directions.
+The reference's own `decryptECB` is marked 未テスト and does not invert — recorded, not
+reproduced.
+
+**What is still absent** is the *transport* key schedule: SHA-1 of the server's port into a
+132-round network over a 256-byte table at binary offset `0x132c64`. The Nikkei analysis is
+paywalled and, per its own summary, the figures carrying the constants are images.
+
+---
 
 From `ss2007_01.pdf` (eEye, "Inside Share"), pages 13-31. Everything here is a
 quoted byte layout from that deck, not an inference:
