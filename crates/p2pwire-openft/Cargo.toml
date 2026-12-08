@@ -1,0 +1,15 @@
+[package]
+name = "p2pwire-openft"
+description = "OpenFT (giFT): the 4-byte big-endian packet header, the bit-15 stream flag and the command vocabulary"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+p2pwire-core = { path = "../p2pwire-core", version = "0.1.0" }
