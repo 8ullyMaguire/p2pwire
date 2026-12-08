@@ -28,6 +28,7 @@
 pub mod bencode;
 pub mod extension;
 pub mod metainfo;
+pub mod v2;
 pub mod wire;
 
 pub use bencode::{decode, decode_one, encode, DecodeError, Value};

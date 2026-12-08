@@ -76,6 +76,14 @@ pub struct Torrent {
     /// torrents — a torrent whose `pieces` length disagrees with `ceil(size/piece length)`
     /// is malformed, and knowing which of the two is off is the point of keeping both.
     pub piece_count: Option<usize>,
+    /// The top-level `piece layers` dictionary of a v2 torrent: merkle root -> the
+    /// concatenated hashes of one layer of that file's tree.
+    ///
+    /// Kept as the raw pairs because BEP 52's validity rule is about the *bytes*: the keys must
+    /// be the `pieces root` values of the files larger than one piece, and the values must be
+    /// hashes of the right layer. A caller that verifies a download needs to compare them
+    /// against roots it computes, so this stays byte-oriented.
+    pub piece_layers: Option<Vec<(Vec<u8>, Value)>>,
 }
 
 impl Torrent {
@@ -101,6 +109,8 @@ impl Torrent {
 /// Why a torrent could not be read.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MetaError {
+    /// A `piece layers` value was present but not a dictionary.
+    PieceLayersNotADict,
     /// The bencode itself was invalid.
     Bencode(DecodeError),
     /// The top level was not a dictionary.
@@ -129,6 +139,7 @@ impl std::fmt::Display for MetaError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             MetaError::Bencode(e) => write!(f, "bencode: {e}"),
+            MetaError::PieceLayersNotADict => write!(f, "piece layers is not a dictionary"),
             MetaError::NotADictionary => write!(f, "the torrent is not a dictionary"),
             MetaError::NoInfo => write!(f, "the torrent has no info dictionary"),
             MetaError::InfoNotADictionary => write!(f, "info is not a dictionary"),
@@ -219,6 +230,16 @@ impl Torrent {
             }
         }
 
+        // `piece layers` lives at the TOP level, outside `info`, and only a v2 torrent has it.
+        let piece_layers = match &root {
+            Value::Dict(p) => match get(p, b"piece layers") {
+                Some(Value::Dict(d)) => Some(d.clone()),
+                Some(_) => return Err(MetaError::PieceLayersNotADict),
+                None => None,
+            },
+            _ => None,
+        };
+
         Ok(Torrent {
             root,
             info,
@@ -226,6 +247,7 @@ impl Torrent {
             name,
             total_length,
             piece_count,
+            piece_layers,
         })
     }
 
@@ -264,6 +286,58 @@ impl Torrent {
             },
             _ => None,
         }
+    }
+
+    /// The `meta version` integer, when present.
+    ///
+    /// BEP 52 says implementations "must check this field first and indicate that a torrent is
+    /// of a newer version than they can handle before performing other validations", so this
+    /// is deliberately cheap and separate from everything else.
+    pub fn meta_version(&self) -> Option<u64> {
+        match &self.info {
+            Value::Dict(p) => match get(p, b"meta version") {
+                Some(Value::Int(n)) => Some(*n as u64),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
+    /// The v2 info hash: SHA-256 over the info dict's **source** bytes.
+    ///
+    /// `None` unless `meta version` is 2. BEP 52: "The info-hash must be the hash of the
+    /// encoded form as found in the .torrent file", which is why this hashes `source`'s slice
+    /// rather than a re-encoding.
+    pub fn info_hash_v2(&self, source: &[u8]) -> Option<[u8; 32]> {
+        if self.meta_version() != Some(2) {
+            return None;
+        }
+        Some(sha256(&source[self.info_span.start..self.info_span.end]))
+    }
+
+    /// The v1 info hash, or `None` for a v2-only torrent.
+    ///
+    /// A v2-only torrent has no `pieces` field. Inventing a v1 hash for it would make the
+    /// torrent appear on the v1 network as something it is not, so it stays absent.
+    pub fn info_hash_v1(&self, source: &[u8]) -> Option<[u8; 20]> {
+        let pairs = match &self.info {
+            Value::Dict(p) => p,
+            _ => return None,
+        };
+        // A `meta version` above 1 with no `pieces` is v2-only; a hybrid has both.
+        // A v2-only torrent has no `pieces` field, so it has no v1 hash. The `?` returns None
+        // here deliberately: a caller that asked for a v1 hash of a v2 torrent must get
+        // "absent", not a hash it could hand to a v1 tracker.
+        get(pairs, b"pieces")?;
+        Some(sha1(&source[self.info_span.start..self.info_span.end]))
+    }
+
+    /// The `piece layers` dictionary: merkle root -> concatenated layer hashes.
+    ///
+    /// BEP 52: "A torrent is not valid if this field is absent". It lives OUTSIDE the info
+    /// dict, which is why it is read from the top-level value rather than from `info`.
+    pub fn piece_layers(&self) -> Option<&[(Vec<u8>, Value)]> {
+        self.piece_layers.as_deref()
     }
 
     /// The byte length of the raw `pieces` field: 20 per v1 piece, or 32 per v2 piece.
