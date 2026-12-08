@@ -285,6 +285,34 @@ fn winny_claims_are_backed_by_a_reimplementation() {
         .with(Evidence::probe("tests/bucket.rs::the_ideographic_space_skip_never_fires_and_the_pair_is_returned — I had the skip implemented when I read it, and the compiler disagreed"))
         .with(Evidence::probe("NOT MEASURED: what a Winny 2.x actually returns; the recorded intent of the source is unobservable, so the compiled behaviour is what the crate reproduces")),
 
+        Claim::new(
+            "winny.cache_block_layout",
+            "a key cache block is a 64-byte header (16 filler, 4 digest-or-counter, three words, a 16-byte hash, 11 bytes, a reserved byte, two length bytes, two flags), then the name as 256 bytes or as 241 + 11 + a word + 256, then one availability byte per block",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("71/CKey.cpp:651 `mf_CKey_0110`, whose `memcpy`/`*((int *))` offsets are the layout, and `mf_CKey_0190` for the availability bytes"))
+        .with(Evidence::probe("scratch/winny_cacheblock.py, a transcription of the writer, produces byte-identical blocks in both name forms — 323 and 578 bytes — including the staged cipher"))
+        .with(Evidence::probe("tests/cacheblock.rs, 6 tests; 11 mutants 11 caught 0 survived"))
+        .with(Evidence::probe("the first fixture had `len_b60 == len_b62` and never read byte 59, so two mutants survived; a fixture with 9 and 200 at those offsets and an assertion on 59 closes them")),
+
+        Claim::new(
+            "winny.cache_block_duplicate_length_byte",
+            "bytes 60 and 62 of a cache block are both set from `m_int_lenOriginalFilename_`, so one of the two offsets is dead weight",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("71/CKey.cpp mf_CKey_0110 — `gbuf[62]=*((char *)(&m_int_lenOriginalFilename_))` alongside the value `mf_CKey_0020` places at 60"))
+        .with(Evidence::probe("tests/cacheblock.rs::offset_fifty_nine_is_reserved_and_the_two_length_bytes_can_disagree lets them differ, so a writer that wrote one and not the other would not be hidden"))
+        .with(Evidence::probe("NOT MEASURED: which offset a reader trusts; no such reader exists in the artefact's trunk")),
+
+        Claim::new(
+            "winny.cache_block_staged_cipher",
+            "the cache block's cipher runs in three stages — four bytes at 16 under \"header\", exactly 44 bytes at 20 under \"adsfu6\", then everything from 64 under the twelve *plaintext* bytes at 20 — so the last stage's key does not exist until the first two have run",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("71/CKey.cpp mf_CKey_0110, the `m_int_unk203 == 6` branch: `memcpy(local_05, gbuf+20, 12)` before `crypter(gbuf+16,4)`, then `crypter(gbuf+20,44)`, then `crypter(gbuf+64, len-64)` under `local_05`"))
+        .with(Evidence::probe("scratch/winny_cacheblock.py reproduces both blocks byte for byte with the same three stages"))
+        .with(Evidence::probe("tests/cacheblock.rs::the_last_cipher_stage_is_keyed_by_twelve_plaintext_bytes round-trips in the reverse order; mutants that widen stage two past 64 or narrow it to 32 are both caught")),
+
     ];
 
     for c in &claims {

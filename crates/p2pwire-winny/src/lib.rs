@@ -67,6 +67,7 @@ pub const MAX_BUFFER: usize = 0x0040_0000;
 pub const RECV_CHUNK: usize = 0x0001_FFFC;
 
 pub mod bucket;
+pub mod cacheblock;
 pub mod filename;
 pub mod hashref;
 pub mod query;
