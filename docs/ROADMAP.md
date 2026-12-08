@@ -1,12 +1,15 @@
 # Protocol roadmap
 
-What each protocol crate will contain, where its knowledge will come from, and
-what is already known. Status values: `shipped`, `next`, `planned`, `research`.
+> **Corrected 2026-12-08 after a registry census.** This order was first written
+> from memory and it put BitTorrent first. The census (`docs/PROTOCOLS.md`) found
+> that `librqbit` already owns BitTorrent on crates.io and `soulseek-rs-lib` owns
+> Soulseek, while **eD2K and Direct Connect have no protocol crate at all**. Those
+> two moved to the front; BitTorrent and Soulseek were dropped. The census is the
+> source of truth for ordering; this file explains the scope of each crate.
 
-The ordering is deliberate: protocols whose knowledge is already public go
-**after** the ones where that knowledge is scarce, because a public protocol can
-be implemented from a spec by anyone, while a private one cannot be implemented
-at all without this work.
+A crate is worth building when the answer to *"does one already exist"* is no,
+and the answer is checked against the registry rather than assumed. That is the
+same rule this workspace applies to protocol components, turned on itself.
 
 ---
 
@@ -18,125 +21,132 @@ search, disassembly for record layout. 3,654 captured KDF calls reproduce
 exactly; search frames parse and re-emit byte for byte.
 
 **Known gaps, honestly:** the origin of the 16-byte session seed is not
-established (the producing code sits inside a 160,217-byte function the
-decompiler refuses, and the path to it is two indirect calls, so the callee
-never appears as a named target). Marked `UNVERIFIED` in the crate. This does
-not block the library: the KDF and framing are what a peer needs, and both are
-measured.
+established — the producing code sits inside a 160,217-byte function the
+decompiler refuses, and the path to it is two indirect calls, so the callee never
+appears as a named target. Marked `UNVERIFIED` in the crate. This does not block
+the library: the KDF and framing are what a peer needs, and both are measured.
 
 ---
 
-## next — `p2pwire-bittorrent`
+## next — `p2pwire-ed2k`
 
-Sources, in order of authority: BEP 3 (the protocol), BEP 10 (extension
-protocol), BEP 52 (v2 / BitTorrent-v2), BEP 9 (metadata exchange), BEP 19
-(web seeds for reference).
+**The largest gap in the census.** A live network (eMule maintained, aMule
+active) with no interoperable Rust crate: `ed2k 1.0.1` is the hash function only,
+and `shaul-ed2k` parses links and wraps a download engine. Neither implements the
+wire.
+
+Sources: eMule's public C++ sources, community protocol documentation, and our
+own captures against a live client — the method that produced `p2pwire-fopnu`.
 
 Contents:
 
-* bencode: encoder and a **strict** decoder — canonical integer encoding, sorted
-  dictionary keys on encode, duplicate-key rejection on decode. Duplicate keys
-  are how torrent fingerprinting and some client bugs work; a permissive decoder
-  hides them.
-* metainfo: `info_hash` v1 (SHA-1 over the info dictionary) and v2 (SHA-256 over
-  the canonical info dictionary), piece layer, file tree for v2.
-* handshake and message framing for the peer wire protocol.
-* the extension protocol handshake and `ut_metadata`.
+* the eD2K TCP message format (opcode + size) and the client-to-client messages;
+* the **server** protocol — servers are a role, not a peer, and the crate has to
+  model that;
+* the obfuscated handshake: RC4 with the client hash. RC4 appears nowhere else in
+  this workspace, so it lives in this crate and not in `core`;
+* the eD2K hash — an MD4-based tree hash over 9,728,000-byte parts — and the
+  `ed2k://` link format.
 
-Why here and not first: the knowledge is entirely public and well documented.
-The value added is the strictness — canonical encoding, duplicate keys, v1/v2
-dual hash, which is where independent implementations diverge and where
-interoperability bugs live.
+Tests will follow the Fopnu pattern: a captured corpus that must reproduce
+exactly, plus fixtures the parser must reject.
 
 ---
 
-## planned — `p2pwire-ed2k`
+## planned — `p2pwire-dc`
 
-eDonkey2000 / eMule. The wire is partially documented (eMule's own sources are
-public; the protocol has community documentation), but much of the real behaviour
-lives in those sources and in packet captures.
+**Second-largest gap**: no NMDC crate and no ADC crate exist, on a live network,
+with both protocols publicly specified.
 
-Contents: the eD2K TCP message format (opcodes, sizes), the eD2K **server**
-protocol, the client-to-client protocol, the obfuscated connection handshake
-(RC4 with the client hash), and the eD2K link format (`ed2k://|file|...`).
+* **NMDC** — the original, pipe-delimited `$Key Value|` form.
+* **ADC** — the newer `B`-prefixed message format with its own escaping rules.
 
-Note: eD2K's obfuscation uses RC4, which is why an `rc4` module belongs in this
-crate and not in `core` — it is not used by any other protocol in the workspace.
+One crate, **two roles**: a hub speaks the same protocol from the other side of
+the connection, so the crate must model both directions rather than a client half
+with a hub-shaped hole in it.
 
 ---
 
 ## planned — `p2pwire-ed3k`
 
 The [ed3k specification](https://github.com/ed3k-protocol/ed3k-spec) is a **draft
-(alpha)** for an eD2K successor: protobuf messages over obfuscated QUIC
-(ALPN `ed3k/1`), zstd compression, Ed25519 identity with a BLAKE3 node ID,
-256 KiB BLAKE3-verified blocks, Kademlia over QUIC, required NAT traversal, and
-explicit eD2K coexistence.
+(alpha)**: protobuf over obfuscated QUIC (ALPN `ed3k/1`), zstd, Ed25519 identity
+with a BLAKE3 node ID, 256 KiB BLAKE3-verified blocks, Kademlia over QUIC,
+required NAT traversal, explicit eD2K coexistence.
 
 Its own text asks that implementations not be published before review through
-GitHub issues. **This crate therefore will not be published until that review
+GitHub issues. **The crate therefore will not be published until that review
 happens.** The spec is public domain, so the work can be written and tested here
-first; the publish step waits.
+first; the publish step waits, and the review issue gets opened early rather than
+at the end.
 
-This is the one protocol on the list where a crate can be *ahead* of the spec by
-being the first independent implementation, which is also why the spec author
-wants to see it before it ships.
+This is the only crate that can be *first*: for every other protocol here,
+something already exists somewhere in the world.
 
 ---
 
 ## planned — `p2pwire-gnutella`
 
-Gnutella: the original unstructured overlay. Fully public (the 0.4 and 0.6
-protocol drafts are long-standing), and its interest here is that the network
-model — ping/pong, query/query-hit, push — is different from everything else in
-the workspace: no seeding, no hashing, flooding with TTL.
+One thin WIP crate exists (`gnutella 1.0.0`, 3.3k downloads, described by its
+author as WIP). The right move is to contribute to it or supersede it with a
+reason — not to start a competing third.
 
-Contents: the servent message framing, descriptor set, and the query hit
-structure. Predominantly an exercise in the *overlay* rather than in file
-transfer, which is why it comes after the transfer protocols.
-
----
-
-## planned — `p2pwire-dc`
-
-Direct Connect / ADC. Two protocols live here and both are public and stable:
-
-* **NMDC** — the original, pipe-delimited, `$Key Value|` style.
-* **ADC** — the newer, `B`-prefixed message format with its own escaping rules.
-
-Direct Connect has one genuinely interesting property for a library: the hub is
-a separate role from the client, so the crate has to model both directions of
-the same protocol.
+If built here: servent framing, descriptor set, query/query-hit, push. Its
+interest is the **overlay**, not the transfer: flooding with a TTL, no seeding,
+no hashing.
 
 ---
 
-## planned — `p2pwire-soulseek`
+## planned — the Japanese networks
 
-Soulseek (the SoulseekQt network). Implementation knowledge comes from the
-public reverse-engineering efforts (the `soulseek` and `aioslsk` projects) rather
-than from an official spec — there is none. It is on the list because it is
-still one of the largest music-sharing networks in operation, and its message
-format (length-prefixed with a 4-byte code, then a typed body) is a useful
-contrast to the byte-offset framing used by Fopnu and eD2K.
+`p2pwire-winny`, `p2pwire-perfectdark`, `p2pwire-share`.
 
-Because the knowledge here is derived rather than primary, the crate's claims
-will lean on `Tier::Derived` with a named upstream artifact, and it will be
-marked as such in its README.
+Zero implementations exist anywhere, in any language, for the modern ones —
+WinMX is the only protocol in the census with *no* crate of any kind, not even a
+parser. Highest knowledge value, lowest user count: these are the crates that
+exist because nobody else will write them.
+
+Perfect Dark is architecturally unlike everything else here — peers exchange
+encrypted shared storage rather than transferring files directly — which is
+exactly the kind of design worth having a readable implementation of.
+
+---
+
+## planned — `p2pwire-syncthing`
+
+Syncthing's **Block Exchange Protocol** is publicly and completely specified, and
+no protocol crate exists (`syncthing 0.6.0` controls the REST API; it does not
+speak BEP). File *sync* rather than media sharing, but the spec quality makes it
+the cheapest crate on this list.
+
+---
+
+## dropped — `p2pwire-bittorrent`
+
+**Dropped 2026-12-08.** `librqbit` (248k downloads) ships the client and
+`librqbit-peer-protocol` (260k) ships the wire; `bendy` (1.06M) owns bencode,
+`bittorrent-primitives` and `torrust-bencode` cover the primitives, and `bip_dht`
+and `dht` cover the DHT. There is no gap to fill. If a BitTorrent-shaped need
+appears, depend on `librqbit`.
+
+## dropped — `p2pwire-soulseek`
+
+**Dropped 2026-12-08.** `soulseek-rs-lib 21.0.0` and `soulseek-proto` exist and
+are maintained. Contribute or adopt; do not duplicate.
 
 ---
 
 ## Cross-protocol modules
 
-Things more than one protocol needs, and where they live:
-
 * **`p2pwire-core`** — evidence tiers and claim validation, hex encoding and
-  dumping, address classification (public/private).
-* **Piece scheduling and verification** — BitTorrent and ed3k both verify
-  fixed-size blocks against a hash; the shared shape belongs in a `p2pwire-blocks`
-  crate once the second one exists, not before.
-* **Overlay routing** — ed3k uses Kademlia; a `p2pwire-kad` crate is worth
-  extracting when it has two consumers, not one.
+  dumping, address classification.
+* **Piece scheduling and verification** — eD2K and ed3k both verify fixed-size
+  blocks against a hash; a `p2pwire-blocks` crate becomes worth extracting when
+  the second one exists, not before.
+* **Overlay routing** — ed3k uses Kademlia; `kademlia-dht` and
+  `kademlia_routing_table` already exist on crates.io, so a `p2pwire-kad` crate
+  would have to justify itself against them.
 
-The rule: extract shared code when the **second** consumer appears, from the two
-real implementations, never in advance of one. A shared crate invented before
-its second user is a guess with a version number.
+The rule: extract shared code when the **second** consumer appears, from two real
+implementations, never in advance of one. A shared crate invented before its
+second user is a guess with a version number.

@@ -46,9 +46,17 @@ crate cannot drift away from its evidence without going red.
 | `p2pwire-fixtures` | capture redaction (RFC 5737 addresses, printable-run masking) | usable |
 | `p2pwire-fopnu` | Fopnu v1.68 datagram format, recovered by measurement | usable |
 
-Planned, in this order: `p2pwire-bittorrent`, `p2pwire-ed2k`, `p2pwire-ed3k`,
-`p2pwire-gnutella`, `p2pwire-dc`, `p2pwire-soulseek`. Each one's sources, scope and
-the reason for its position in the queue are in [docs/ROADMAP.md](docs/ROADMAP.md).
+Planned, in this order: `p2pwire-ed2k`, `p2pwire-dc`, `p2pwire-ed3k`,
+`p2pwire-gnutella`, then the Japanese networks (Winny, Perfect Dark, Share) and
+Syncthing's BEP.
+
+The order comes from a **registry census**, not from a wish list:
+[docs/PROTOCOLS.md](docs/PROTOCOLS.md) lists every file-sharing protocol that
+exists, whether its network is still alive, and whether a Rust crate already
+covers it. Two protocols I had planned to build — BitTorrent and Soulseek — turned
+out to be owned by `librqbit` and `soulseek-rs-lib`, so they were dropped. What is
+left is the gap: eD2K and Direct Connect have **no protocol crate at all**.
+[docs/ROADMAP.md](docs/ROADMAP.md) has each crate's scope and sources.
 
 Contributions follow one rule and a fixtures policy; see
 [CONTRIBUTING.md](CONTRIBUTING.md).
