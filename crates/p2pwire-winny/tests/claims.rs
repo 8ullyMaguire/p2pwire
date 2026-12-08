@@ -364,6 +364,17 @@ fn winny_claims_are_backed_by_a_reimplementation() {
         .with(Evidence::probe("tests/hashverdict.rs, 7 tests; 8 mutants 8 caught 0 survived — the first run's \"folded to a bool\" survived until a non-boolean word was encoded rather than only parsed"))
         .with(Evidence::probe("NOT MEASURED: the lookup that decides the answer; `mf_CMainControl_1520` reads the key buffer, which no capture here exercises")),
 
+        Claim::new(
+            "winny.query_broadcast_sixteen_byte_second_name",
+            "tags 12 and 15 carry two names and a word in 277 bytes, and the second name's field is only sixteen bytes: the writer strides by 256 for `strcpy` but puts the word at body 272, so a longer second name has its seventeenth byte onwards written over by the word",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("71/CMainControl.cpp:4796 — `local_02[0]=12`, `strcpy(local_00,arg_0)`, `strcpy(local_00+256,arg_1)`, `*((int *)(local_00+272))=m_int_unk41`, `mf_CMainControl_0370(local_01,local_02,277)`"))
+        .with(Evidence::probe("71/CMainControl.cpp:4198 and :4204 — both branches read `local_21+256` for the second name and `*((int *)(local_21+272))` for the word, and **neither has an `local_03` guard**: the only two bodies in the dispatcher without one"))
+        .with(Evidence::probe("scratch/querybroadcast_check.c compiles the writer verbatim: every one of the 18 bytes it actually writes matches the crate; the 259 differing bytes are all `0xEE`, the artefact's uninitialised buffer between the names — which the artefact therefore **transmits**, and the crate zeroes"))
+        .with(Evidence::probe("tests/querybroadcast.rs, 6 tests; 9 mutants 9 caught 0 survived"))
+        .with(Evidence::probe("NOT MEASURED: whether a live peer's second name is ever longer than fifteen bytes; the six-byte name in the transcription is the only one here")),
+
     ];
 
     for c in &claims {

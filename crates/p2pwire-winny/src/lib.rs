@@ -73,6 +73,7 @@ pub mod hashref;
 pub mod hashverdict;
 pub mod keyannounce;
 pub mod query;
+pub mod querybroadcast;
 pub mod rendezvous;
 
 pub use query::{
@@ -85,6 +86,12 @@ pub enum WinnyError {
     LengthTooLarge { got: usize },
     /// A bare filename field carries no checksum, and so no key: it cannot be decoded.
     UnkeyedField,
+    /// A name field of the given length carried no NUL terminator, so a reader taking it
+    /// as a C string would run past the field.
+    UnterminatedName {
+        /// The field's length in bytes.
+        field: usize,
+    },
     /// A body began with a different message tag than the type expects.
     WrongTag {
         /// The tag the type reads.
@@ -122,6 +129,9 @@ impl core::fmt::Display for WinnyError {
             }
             WinnyError::BadHashRef { len } => {
                 write!(f, "a key reference is '%' plus 32 hex characters, this one is {len} bytes")
+            }
+            WinnyError::UnterminatedName { field } => {
+                write!(f, "a {field}-byte name field has no terminator")
             }
             WinnyError::WrongTag { want, got } => {
                 write!(f, "expected tag {want}, found {got}")
