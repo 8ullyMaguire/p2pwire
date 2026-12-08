@@ -1,0 +1,16 @@
+[package]
+name = "p2pwire-i2p"
+description = "I2P: the I2NP message header in its three formats, message types, SHA-256 payload checksums, and the TunnelData/TunnelGateway carriers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+p2pwire-core = { path = "../p2pwire-core", version = "0.1.0" }
+sha2 = "0.10"
