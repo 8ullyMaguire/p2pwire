@@ -254,6 +254,34 @@ fn every_claim_of_this_crate_obeys_the_evidence_rule() {
         .with(Evidence::probe("tests/khl.rs::a_vendor_child_whose_declared_length_is_one_byte_short_still_yields_the_right_address"))
         .with(Evidence::probe("NOT MEASURED: no KHL packet has been captured on a wire, so whether other implementations send four or five bytes is unverified")),
 
+        Claim::new(
+            "g2.haw_walker_layout",
+            "a HAW carries an NA address child, an HS leaf count, a V vendor, then eighteen payload bytes: ttl, hops and the origin GUID",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("Shareaza G2Neighbour.cpp:1006 SendHAW — WritePacket(NA,6), WritePacket(HS,2), WritePacket(V,4), then WriteByte(100), WriteByte(0), Write(guid)"))
+        .with(Evidence::probe("Shareaza G2Neighbour.cpp:1085 `if ( pPacket->GetRemaining() < 2 + 16 ) return TRUE;`"))
+        .with(Evidence::probe("tests/haw.rs, 15 tests, 14 mutants 14 caught 0 survived (scratch/haw_mutate.py)"))
+        .with(Evidence::probe("scratch/haw_writer.py, an independent transcription, produces 47 bytes identical to the crate's"))
+        .with(Evidence::probe("NOT MEASURED: no advertisement has been captured on a wire")),
+
+        Claim::new(
+            "g2.haw_relay_bounds",
+            "an advertisement is relayed only while ttl > 0 and hops < 255, with the ttl decremented and the hop count incremented in place",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("Shareaza G2Neighbour.cpp:1105 `if ( nTTL > 0 && nHops < 255 ) { pPtr[0] = nTTL - 1; pPtr[1] = nHops + 1; }` — the two counters are rewritten in the received buffer"))
+        .with(Evidence::probe("tests/haw.rs::relaying_decrements_the_ttl_and_increments_the_hops, ::an_advertisement_that_has_run_out_of_ttl_is_not_relayed and ::an_advertisement_at_the_hop_limit_is_not_relayed")),
+
+        Claim::new(
+            "g2.haw_vendor_nul_is_the_terminator",
+            "SendHAW writes no explicit child-stream terminator; the NUL that WriteString appends after the vendor code is the only one, so the vendor must be present",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("Shareaza G2Neighbour.cpp:1028-1038 — WritePacket(V,4) then WriteString then WriteByte(100) with no intervening zero"))
+        .with(Evidence::probe("tests/haw.rs::the_single_zero_before_the_ttl_is_the_child_stream_terminator"))
+        .with(Evidence::probe("NOT MEASURED: whether other peers rely on that NUL rather than writing their own terminator is unverified")),
+
     ];
 
     for c in &claims {
