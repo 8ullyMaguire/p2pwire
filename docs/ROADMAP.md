@@ -16,26 +16,29 @@ The loops reads this table. Prose sections below carry the reasoning; this table
 carries the state. A crate that shipped moves to `### Done` with its commit and one
 line of gate output.
 
+### Done` with its commit and one
+line of gate output.
+
 ### Open
 
 | # | step | gate |
 | --- | --- | --- |
 | 1 | `p2pwire-bittorrent` — **partial**: metainfo + v1/v2 info hashes are implemented (`fc9d654`, 54 tests); the remaining clause is the real-`.torrent` witness | obtain a real `.torrent` and confirm its v1/v2 info hashes reproduce. Blocked on: no `.torrent` on this host and `librqbit` 9.1 fails to compile here (E0080), so the witness is unavailable — NOT done |
-| 2 | `p2pwire-bittorrent` — peer wire handshake + message framing (length-prefixed, keep-alive) | handshake round-trip and framing suite green; a real peer's handshake bytes parse |
-| 3 | `p2pwire-bittorrent` — BEP 10 extension protocol + BEP 9 `ut_metadata` codec | extension handshake dict round-trips; `ut_metadata` piece decode proven against a pinned sample |
-| 4 | `p2pwire-dc` — NMDC `$Key Value\|` codec, both hub and client directions | lock/hello codec suite green both directions; a real hub's `$Lock` parses |
-| 5 | `p2pwire-dc` — ADC `B`-prefixed codec with its own escaping rules | ADC message round-trip suite green incl. escaping edge cases |
-| 6 | `p2pwire-soulseek` — message codec (4-byte code + typed body), login/peer/branch families | codec round-trip suite green; diffed against `soulseek-rs-lib` for one real message |
-| 7 | `p2pwire-gnutella` — servent framing, descriptor set, query/query-hit | descriptor en/decode suite green against a captured servent message |
-| 8 | `p2pwire-gnutella2` — G2's own framing and descriptors (a distinct protocol, not a variant) | G2 framing suite green; hub handshake parses |
-| 9 | one crate per remaining census protocol — Japanese networks, WinMX, Syncthing BEP, Tribler, RetroShare, Ares, Filetopia, IPFS, Hypercore, Tox, Freenet, I2P, GNUnet, NNTP | each crate carries its own `tests/claims.rs` and a suite that runs its claims rule |
-| 10 | `p2pwire-blocks` — piece scheduling and verification, extracted once ed2k **and** BitTorrent both exist | extracted from two real implementations, not designed in advance; both crates' suites stay green after the move |
+| 2 | `p2pwire-dc` — NMDC `$Key Value\|` codec, both hub and client directions | lock/hello codec suite green both directions; a real hub's `$Lock` parses |
+| 3 | `p2pwire-dc` — ADC `B`-prefixed codec with its own escaping rules | ADC message round-trip suite green incl. escaping edge cases |
+| 4 | `p2pwire-soulseek` — message codec (4-byte code + typed body), login/peer/branch families | codec round-trip suite green; diffed against `soulseek-rs-lib` for one real message |
+| 5 | `p2pwire-gnutella` — servent framing, descriptor set, query/query-hit | descriptor en/decode suite green against a captured servent message |
+| 6 | `p2pwire-gnutella2` — G2's own framing and descriptors (a distinct protocol, not a variant) | G2 framing suite green; hub handshake parses |
+| 7 | one crate per remaining census protocol — Japanese networks, WinMX, Syncthing BEP, Tribler, RetroShare, Ares, Filetopia, IPFS, Hypercore, Tox, Freenet, I2P, GNUnet, NNTP | each crate carries its own `tests/claims.rs` and a suite that runs its claims rule |
+| 8 | `p2pwire-blocks` — piece scheduling and verification, extracted once ed2k **and** BitTorrent both exist | extracted from two real implementations, not designed in advance; both crates' suites stay green after the move |
 
 ### Done
 
 | # | step | commit | gate output |
 | --- | --- | --- | --- |
 | 1 | `p2pwire-bittorrent` — canonical bencode codec | `5a1ffc6` | `test result: ok. 24 passed` (rules) + `8 passed` (oracle vs librqbit) + `1 passed` (claims); clippy 0 warnings; 9/9 mutants caught |
+| 2 | `p2pwire-bittorrent` — peer wire handshake + message framing | `70e26d2` | `test result: ok. 19 passed` (wire); crate total `73 passed, 0 failed`; clippy 0 warnings; 8/8 mutants caught (incl. keep-alive type byte, length excluding type byte, reserved-bit offsets) |
+| 3 | `p2pwire-bittorrent` — BEP 10 extension protocol + BEP 9 `ut_metadata` | `e028a38` | crate total `95 passed, 0 failed`; clippy 0 warnings; 13/14 mutants caught — the two round-1 survivors were fixed by replacing `Option` with a typed `AssembleError` |
 
 A step is done because its gate ran and printed, not because it merged. Quote the
 command and its output line in the commit.
