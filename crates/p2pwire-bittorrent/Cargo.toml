@@ -1,0 +1,22 @@
+[package]
+name = "p2pwire-bittorrent"
+description = "BitTorrent: canonical bencode, metainfo with v1 and v2 info hashes, the peer wire protocol, and the extension/ut_metadata codecs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+p2pwire-core = { path = "../p2pwire-core", version = "0.1.0" }
+
+[dev-dependencies]
+# An independent implementation, used only by tests as an oracle for the cases
+# where this crate and it should agree. It is deliberately a dev-dependency: the
+# point of this crate is the strict decoder, and librqbit-bencode sorts keys on
+# encode but does not reject a duplicate or unsorted key on decode.
+librqbit-bencode = "9.1"
