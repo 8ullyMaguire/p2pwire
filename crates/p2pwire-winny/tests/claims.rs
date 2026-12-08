@@ -313,6 +313,25 @@ fn winny_claims_are_backed_by_a_reimplementation() {
         .with(Evidence::probe("scratch/winny_cacheblock.py reproduces both blocks byte for byte with the same three stages"))
         .with(Evidence::probe("tests/cacheblock.rs::the_last_cipher_stage_is_keyed_by_twelve_plaintext_bytes round-trips in the reverse order; mutants that widen stage two past 64 or narrow it to 32 are both caught")),
 
+        Claim::new(
+            "winny.key_announce_layout",
+            "tag 11 is 33 bytes: the tag, three words packed at offsets 1, 5 and 9, a 16-byte hash at 13, and a word at 29 — both ends are in the trunk, so the offsets are evidence rather than inference",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("71/CMainControl.cpp:5255 `mf_CMainControl_0890` writes it; `:5279` `mf_CMainControl_0900` reads it as `*(int*)(d)`, `*(int*)(d+4)`, `*(int*)(d+8)`, `d+12`, `*((unsigned int*)(d+28))`"))
+        .with(Evidence::probe("scratch/keyannounce_check.c compiles the writer verbatim: 33 bytes `0b7856341200000000200000005a5a…04000100`, byte-identical to the crate's"))
+        .with(Evidence::probe("tests/keyannounce.rs, 5 tests; 9 mutants 9 caught 0 survived"))
+        .with(Evidence::probe("the first run's \"tag is twelve\" mutant survived because the test compared against the constant itself; a literal assertion now pins it")),
+
+        Claim::new(
+            "winny.key_announce_guard_shortfall",
+            "the receive dispatcher guards tag 11 at 32 bytes while the writer emits 33, so the last word is read one byte past what the guard approved",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("71/CMainControl.cpp:4192 — `if (! (local_04!=11||local_03<32) )`; `:5266` — `mf_CMainControl_0370(local_05, local_25, 33)`"))
+        .with(Evidence::probe("tests/keyannounce.rs::the_guard_approves_thirty_two_bytes_for_a_thirty_three_byte_message — the crate requires 33 and refuses 32"))
+        .with(Evidence::probe("NOT MEASURED: whether a Winny 2.x sender pads to 36 or the guard's 32 is simply wrong; no node was contacted")),
+
     ];
 
     for c in &claims {

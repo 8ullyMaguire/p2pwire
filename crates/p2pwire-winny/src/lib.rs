@@ -70,6 +70,7 @@ pub mod bucket;
 pub mod cacheblock;
 pub mod filename;
 pub mod hashref;
+pub mod keyannounce;
 pub mod query;
 
 pub use query::{
@@ -82,6 +83,13 @@ pub enum WinnyError {
     LengthTooLarge { got: usize },
     /// A bare filename field carries no checksum, and so no key: it cannot be decoded.
     UnkeyedField,
+    /// A body began with a different message tag than the type expects.
+    WrongTag {
+        /// The tag the type reads.
+        want: u8,
+        /// The tag that arrived.
+        got: u8,
+    },
     /// A hash rendered as text was not thirty-two hex characters.
     BadHashText {
         /// How many bytes the text was.
@@ -112,6 +120,9 @@ impl core::fmt::Display for WinnyError {
             }
             WinnyError::BadHashRef { len } => {
                 write!(f, "a key reference is '%' plus 32 hex characters, this one is {len} bytes")
+            }
+            WinnyError::WrongTag { want, got } => {
+                write!(f, "expected tag {want}, found {got}")
             }
             WinnyError::UnkeyedField => {
                 write!(f, "a bare filename field carries no checksum and so no key")
