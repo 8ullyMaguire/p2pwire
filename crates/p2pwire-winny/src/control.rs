@@ -13,6 +13,19 @@
 //! mf_CMainControl_0370(local_01, local_12, 1);
 //! ```
 //!
+//! ```text
+//! /* the dispatcher, `:4178` */
+//! if (! (local_04!=10||local_03!=1) ) { mf_CMainControl_0850(arg_0); continue; }
+//! ```
+//!
+//! **Tags 10 and 16 are the same request with one gate between them.** `mf_CMainControl_0850`
+//! (`:4770`) and `mf_CMainControl_0860` (`:4783`) are otherwise identical bodies: each checks
+//! the host index and the link, then calls `1110` on an up-connection or `1120` otherwise,
+//! with an empty name. They differ in exactly two ways — `0860` requires
+//! `m_flg_IsJoiningBBSCluster_` and passes `true` as the last argument where `0850` passes
+//! `false`. So tag 10 is "send me a query" accepted from anyone, and tag 16 the same request
+//! that only a peer joining a BBS cluster honours.
+//!
 //! **Tag 16 is the proof of what `local_03` counts.** Every other guard in this dispatcher
 //! is a `<`, which cannot tell "length including the tag" from "length of the body". This
 //! one is `local_03 != 1` — exactly one — against a writer that sends exactly one byte, the
@@ -27,17 +40,26 @@
 
 use crate::WinnyError;
 
-/// "Send me a query": one byte, and its handler calls `mf_CMainControl_1110` with an empty
-/// name.
+/// "Send me a query", without the cluster gate: read at `:4178` by `mf_CMainControl_0850`,
+/// which passes `false` as its last argument.
+pub const TAG_SOLICIT_QUERY_PLAIN: u8 = 10;
+/// "Send me a query", only while joining a BBS cluster: read at `:4186` by
+/// `mf_CMainControl_0860`, which requires `m_flg_IsJoiningBBSCluster_` and passes `true`.
 pub const TAG_SOLICIT_QUERY: u8 = 16;
 /// End of a referral run: one byte, and no handler exists.
 pub const TAG_END_OF_REFERRALS: u8 = 31;
 /// The two tags that are exactly one byte long.
-pub const CONTROL_TAGS: [u8; 2] = [TAG_SOLICIT_QUERY, TAG_END_OF_REFERRALS];
+pub const CONTROL_TAGS: [u8; 3] = [
+    TAG_SOLICIT_QUERY_PLAIN,
+    TAG_SOLICIT_QUERY,
+    TAG_END_OF_REFERRALS,
+];
 
 /// A one-byte control message.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Control {
+    /// [`TAG_SOLICIT_QUERY_PLAIN`], read by `mf_CMainControl_0850`.
+    SolicitQueryPlain,
     /// [`TAG_SOLICIT_QUERY`], read by `mf_CMainControl_0860`.
     SolicitQuery,
     /// [`TAG_END_OF_REFERRALS`], written after a referral loop and read by nothing.
@@ -53,6 +75,7 @@ impl Control {
     /// The tag.
     pub fn tag(&self) -> u8 {
         match self {
+            Control::SolicitQueryPlain => TAG_SOLICIT_QUERY_PLAIN,
             Control::SolicitQuery => TAG_SOLICIT_QUERY,
             Control::EndOfReferrals => TAG_END_OF_REFERRALS,
         }
@@ -68,9 +91,26 @@ impl Control {
         0
     }
 
+    /// The boolean each handler passes to `1110`/`1120` — `true` only for the cluster-gated
+    /// tag 16, `false` for tag 10, and `None` where no handler exists.
+    pub fn bbs_flag(&self) -> Option<bool> {
+        match self {
+            Control::SolicitQueryPlain => Some(false),
+            Control::SolicitQuery => Some(true),
+            Control::EndOfReferrals => None,
+        }
+    }
+
+    /// Whether the handler tests `m_flg_IsJoiningBBSCluster_` before acting. `0860` does;
+    /// `0850` does not, and that single gate is the whole difference between the two tags.
+    pub fn requires_bbs_cluster(&self) -> bool {
+        matches!(self, Control::SolicitQuery)
+    }
+
     /// The handler the dispatcher calls, when one exists.
     pub fn reader(&self) -> Option<&'static str> {
         match self {
+            Control::SolicitQueryPlain => Some("mf_CMainControl_0850"),
             Control::SolicitQuery => Some("mf_CMainControl_0860"),
             Control::EndOfReferrals => None,
         }
@@ -88,6 +128,7 @@ impl Control {
             });
         }
         match bytes[0] {
+            TAG_SOLICIT_QUERY_PLAIN => Ok(Control::SolicitQueryPlain),
             TAG_SOLICIT_QUERY => Ok(Control::SolicitQuery),
             TAG_END_OF_REFERRALS => Err(WinnyError::NoReader { tag: bytes[0] }),
             other => Err(WinnyError::WrongTag {

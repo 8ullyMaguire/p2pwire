@@ -31,6 +31,7 @@
 
 use p2pwire_winny::control::{
     is_one_byte, Control, CONTROL_TAGS, TAG_END_OF_REFERRALS, TAG_SOLICIT_QUERY,
+    TAG_SOLICIT_QUERY_PLAIN,
 };
 
 #[test]
@@ -63,8 +64,9 @@ fn tag_thirty_one_is_the_end_of_the_referral_run_and_has_no_reader() {
 
 #[test]
 fn only_the_two_bodyless_tags_are_recognised_and_only_one_of_them_parses() {
-    assert_eq!(CONTROL_TAGS, [16u8, 31]);
+    assert_eq!(CONTROL_TAGS, [10u8, 16, 31]);
     assert_eq!(Control::parse(&[16]).expect("parse"), Control::SolicitQuery);
+    assert_eq!(Control::parse(&[10]).expect("parse"), Control::SolicitQueryPlain);
     for other in [0u8, 1, 5, 17, 32, 255] {
         assert!(Control::parse(&[other]).is_err(), "tag {other} was accepted");
     }
@@ -93,4 +95,32 @@ fn a_control_message_carrying_a_body_is_refused() {
 fn the_round_trip_holds_for_the_one_that_has_a_reader() {
     let w = Control::SolicitQuery.encode();
     assert_eq!(Control::parse(&w).expect("parse"), Control::SolicitQuery);
+}
+
+#[test]
+fn tags_ten_and_sixteen_are_the_same_request_split_by_one_gate() {
+    // `0850` and `0860` are otherwise identical: host index, link check, then `1110` on an
+    // up-connection or `1120` otherwise, empty name. Two differences only.
+    assert_eq!(TAG_SOLICIT_QUERY_PLAIN, 10);
+    assert_eq!(TAG_SOLICIT_QUERY, 16);
+    assert_eq!(Control::SolicitQueryPlain.reader(), Some("mf_CMainControl_0850"));
+    assert_eq!(Control::SolicitQuery.reader(), Some("mf_CMainControl_0860"));
+    // The last argument each passes: `false` for tag 10, `true` for tag 16.
+    assert_eq!(Control::SolicitQueryPlain.bbs_flag(), Some(false));
+    assert_eq!(Control::SolicitQuery.bbs_flag(), Some(true));
+    // And the gate: 0860 tests `m_flg_IsJoiningBBSCluster_`, 0850 does not.
+    assert!(!Control::SolicitQueryPlain.requires_bbs_cluster());
+    assert!(Control::SolicitQuery.requires_bbs_cluster());
+    // Both are one byte, and both spawn a query with an empty name.
+    assert_eq!(Control::SolicitQueryPlain.encode(), vec![10]);
+    assert_eq!(Control::SolicitQuery.encode(), vec![16]);
+}
+
+#[test]
+fn the_gate_and_the_flag_are_the_same_bit_for_the_two_solicits_and_absent_for_the_third() {
+    for c in [Control::SolicitQueryPlain, Control::SolicitQuery] {
+        assert_eq!(c.bbs_flag(), Some(c.requires_bbs_cluster()));
+    }
+    assert_eq!(Control::EndOfReferrals.bbs_flag(), None);
+    assert!(!Control::EndOfReferrals.requires_bbs_cluster());
 }

@@ -74,6 +74,7 @@ pub mod filename;
 pub mod handshake;
 pub mod hashref;
 pub mod hashverdict;
+pub mod indirectrequest;
 pub mod keyannounce;
 pub mod query;
 pub mod querybroadcast;

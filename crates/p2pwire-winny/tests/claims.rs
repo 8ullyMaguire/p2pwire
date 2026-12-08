@@ -492,6 +492,36 @@ fn winny_claims_are_backed_by_a_reimplementation() {
         .with(Evidence::probe("uploadblock::cipher_len(0) == -16 and cipher_len(15) == -1 assert the handler's arithmetic; tests/uploadblock.rs refuses a 15-byte tail with ShortTail{need:16,got:15}"))
         .with(Evidence::probe("the crate reproduces the writer's gate (EmptyBlock on a zero-byte payload) and refuses what the dispatcher admits, rather than reproducing a negative length")),
 
+        Claim::new(
+            "winny.indirect_request",
+            "tag 25 is `[masked addr 4][port u32][hash 16][name]` — 24 fixed bytes and a name — and it **masks** its address with `ny_addrcrypter` where tags 22/23 in the same file do not. The name is sent **without a terminator**: `strcpy` wrote one, but the length is `strlen+25`, one short of including it, so the receiver's `strcpy` reads past the message",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("71/CMainControl.cpp:9766 — `gbuf[0]=25`, port at body 4, `ny_addrcrypter(&local_01,arg_0->m_ipaddr_1__)` then `memcpy(local_00,&local_01,4)`, hash at body 8, `strcpy(local_00+24,arg_1)`, send `strlen(arg_1)+25`"))
+        .with(Evidence::probe("71/CMainControl.cpp:4270 — guard `local_03<25`, handler `mf_CMainControl_1490(arg_0, *(int*)(local_30+4), local_30, local_30+8, local_30+24)` — the same handler tag 24 reaches with a bare hash"))
+        .with(Evidence::probe("scratch/indirectrequest_check.c compiles the writer verbatim: `len=33` and hex `19c0f65f57901f000033…736f6e672e6d7033` identical to the crate's, and its own note records the NUL at index 33, one past the sent length"))
+        .with(Evidence::probe("tests/indirectrequest.rs, 7 tests; 12 mutants 12 caught 0 survived"))
+        .with(Evidence::probe("the round trip is deliberately **not** an identity on the address: `parse(encode(x)).address == masked_addr(x.address)`, because a crate that skipped the mask at both ends would pass an equality test and never interoperate")),
+
+        Claim::new(
+            "winny.solicit_query_split_by_one_gate",
+            "tags 10 and 16 are the same one-byte request dispatching to `mf_CMainControl_0850` and `0860`, two functions identical but for `0860` requiring `m_flg_IsJoiningBBSCluster_` and passing `true` where `0850` passes `false`",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("71/CMainControl.cpp:4178 — tag 10's guard is `local_03!=1`, handler `0850`"))
+        .with(Evidence::probe("71/CMainControl.cpp:4186 — tag 16's guard is `local_03!=1`, handler `0860`"))
+        .with(Evidence::probe("71/CMainControl.cpp:4770 and :4783 — the two handler bodies differ only in the `m_flg_IsJoiningBBSCluster_` test and the final `false`/`true` argument to `1110`/`1120`"))
+        .with(Evidence::probe("tests/control.rs asserts `bbs_flag()` and `requires_bbs_cluster()` agree for both, which is what makes them one feature split by a gate rather than two")),
+
+        Claim::new(
+            "winny.dispatcher_tag_table",
+            "the receive dispatcher handles exactly twenty tags — 0,1,2,3,4,5,10,11,12,13,15,16,17,21,22,23,24,25,26,27 — and seventeen of them are written somewhere in the same file; tag 10 and 16 are read-only in this artefact and tag 31 is written with no reader. Every one now has a body in this crate",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("`grep -oE 'local_04(!=|==)(0x[0-9a-f]+|[0-9]+)' CMainControl.cpp | sort -u` -> the twenty read tags, once `38` is discarded as the `'&'` byte in a string scan at `:10197`"))
+        .with(Evidence::probe("`grep -oE '[0]=[0-9]+;' CMainControl.cpp | sort -n -u` -> 0,1,2,3,4,5,11,12,17,21,22,23,24,25,26,27,31"))
+        .with(Evidence::probe("an earlier pass counted 38 as a tag; `grep -n 'local_04!=38'` finds only `*local_04==38` at `:10197`, a character comparison inside a string scan — corrected here rather than carried forward")),
+
     ];
 
     for c in &claims {
