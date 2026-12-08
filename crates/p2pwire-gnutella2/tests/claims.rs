@@ -282,6 +282,36 @@ fn every_claim_of_this_crate_obeys_the_evidence_rule() {
         .with(Evidence::probe("tests/haw.rs::the_single_zero_before_the_ttl_is_the_child_stream_terminator"))
         .with(Evidence::probe("NOT MEASURED: whether other peers rely on that NUL rather than writing their own terminator is unverified")),
 
+        Claim::new(
+            "g2.crawl_request_markers",
+            "a CRAWLR asks for what it wants by including an empty child per thing: /RLEAF, /RNAME, /RGPS, /REXT",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("Shareaza CrawlSession.cpp:94 SendCrawl — WritePacket(CRAWL_RLEAF,0), (CRAWL_RNAME,0), (CRAWL_RGPS,0) and no terminator"))
+        .with(Evidence::probe("Shareaza G2Packet.cpp:1120 `bWantLeaves = TRUE` set on the child type alone, whatever its length"))
+        .with(Evidence::probe("tests/crawl.rs, 11 tests, 15 mutants 15 caught 0 survived (scratch/crawl_mutate.py)"))
+        .with(Evidence::probe("scratch/crawl_writer.py produces 25 bytes identical to the crate's CRAWLR")),
+
+        Claim::new(
+            "g2.crawl_answer_shape",
+            "a CRAWLA is the answerer as /SELF, then one /NH per hub neighbour and one /NL per leaf, each holding /NA, optional /HS, /NAME and /GPS",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("Shareaza G2Packet.cpp:1102 OnCrawlRequest — SELF declared as `16 + extras`, then G2_PACKET_NEIGHBOUR_HUB at `16 + nExtraLen` and G2_PACKET_NEIGHBOUR_LEAF at `10 + nExtraLen`"))
+        .with(Evidence::probe("Shareaza CrawlSession.cpp:259 OnNode — NA at least 6 bytes, HS at least 2, GPS at least 4, and `if ( pHost.sin_family != PF_INET ) return;` drops an addressless node"))
+        .with(Evidence::probe("the crate's content-derived /SELF length for NA+HS+NAME('me')+HUB is 29, which is exactly Shareaza's hand-computed 16 + (2 + 6) + 5"))
+        .with(Evidence::probe("scratch/crawl_writer.py produces the same 34-byte /SELF child"))
+        .with(Evidence::probe("NOT MEASURED: no crawl exchange has been captured on a wire")),
+
+        Claim::new(
+            "g2.gps_packing",
+            "a packed GPS position is latitude in the high half and longitude in the low half, each scaled over its range by 65535",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("Shareaza CrawlSession.cpp:285 `nLatitude = (float)HIWORD( nGPS ) / 65535.0f * 180.0f - 90.0f;` and `nLongitude = (float)LOWORD( nGPS ) / 65535.0f * 360.0f - 180.0f;`"))
+        .with(Evidence::probe("tests/crawl.rs::a_packed_gps_position_decodes_to_degrees asserts the pole is exactly 90 and the western edge exactly -180, which a /65536 scaling cannot produce"))
+        .with(Evidence::probe("NOT MEASURED: Shareaza's own packer, GetPackedGPS, was not read; the crate's from_degrees is the inverse of the decode, not a copy of the encode")),
+
     ];
 
     for c in &claims {

@@ -44,6 +44,7 @@
 
 pub mod bodies;
 pub mod handshake;
+pub mod crawl;
 pub mod haw;
 pub mod hit;
 pub mod khl;
@@ -53,6 +54,7 @@ pub use handshake::{
     Block, Decision, ErrorLine, HandshakeError, StatusKind,
 };
 pub use hit::{Hash, Hit, QueryHit};
+pub use crawl::{CrawlAnswer, CrawlKind, CrawlNode, CrawlRequest, Gps};
 pub use haw::Haw;
 pub use khl::{Hub, Khl};
 pub use query::{Query, UdpEndpoint};
