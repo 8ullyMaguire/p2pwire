@@ -110,10 +110,8 @@ pub fn parse_file_info<'a>(buf: &'a [u8], name: &'a [u8]) -> Option<FileInfo<'a>
             if i > 0 {
                 folder = Some(strings[i - 1].value);
             }
-        } else if s.value == name && user.is_none() {
-            if i + 1 < strings.len() {
-                user = Some(strings[i + 1].value);
-            }
+        } else if s.value == name && user.is_none() && i + 1 < strings.len() {
+            user = Some(strings[i + 1].value);
         }
     }
     let _ = name_at?;

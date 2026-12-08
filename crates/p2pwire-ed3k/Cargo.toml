@@ -15,6 +15,7 @@ keywords.workspace = true
 categories.workspace = true
 
 [dependencies]
+p2pwire-ed2k = { path = "../p2pwire-ed2k", version = "0.1.0" }
 blake3 = { workspace = true, features = ["std"] }
 crc32c.workspace = true
 ed25519-dalek = { workspace = true, features = ["hazmat"] }

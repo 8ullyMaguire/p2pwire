@@ -104,10 +104,37 @@ fn is_private_v4(v4: &Ipv4Addr) -> bool {
 /// The eD2K user hash derived from a node ID (§14.2).
 ///
 /// This is the D6 decision: an eD2K peer learns that a node speaks ed3k from the
-/// user hash alone, so no new eD2K message is needed. The exact transform is
-/// pinned by the spec's own vector — see the test below.
+/// user hash alone, so no new eD2K message is needed.
+///
+/// The transform is a **byte splice**, not a hash of the node ID:
+///
+/// ```text
+/// byte   0  1  2  3  4  5   6  7  8  9  10 11 12  13  14   15
+///        N0 N1 N2 N3 N4 14  N5 N6 N7 N8 N9 N10 N11 c0  111  c1
+///
+/// (c0, c1) = H("ed3k v1 ed2k user hash", N[0..12))[0..2)
+/// ```
+///
+/// Bytes 5 and 14 are eMule's own markers, so a legacy client still classifies
+/// the peer as eMule; bytes 0..5 and 6..13 carry the front of the node ID; the
+/// two check bytes make the announcement recognisable. It is a **hint**: 1 in
+/// 65,536 ordinary hashes satisfies the check by accident, so the spec requires
+/// falling back to plain eD2K and never dropping a source over a false hit.
+///
+/// Pinned by the spec vector `cf617f44790ee97358c9d31741c16f2e`.
 pub fn ed2k_user_hash(id: &NodeId) -> [u8; 16] {
-    h128("ed3k v1 ed2k user hash", id)
+    let (c0, c1) = {
+        let h = h128("ed3k v1 ed2k user hash", &id[..12]);
+        (h[0], h[1])
+    };
+    let mut u = [0u8; 16];
+    u[0..5].copy_from_slice(&id[0..5]);
+    u[5] = 14; // eMule marker
+    u[6..13].copy_from_slice(&id[5..12]);
+    u[13] = c0;
+    u[14] = 111; // eMule marker
+    u[15] = c1;
+    u
 }
 
 /// Parse a node ID from its text form: 32 lower-case hex digits; either case is
@@ -273,5 +300,46 @@ mod tests {
         assert_eq!(parse_node_id(&s), Some(n));
         assert_eq!(parse_node_id(&s.to_uppercase()), Some(n), "either case accepted");
         assert_eq!(parse_node_id("abc"), None);
+    }
+
+    #[test]
+    fn the_ed2k_user_hash_matches_the_spec_vector() {
+        // tests/vectors-v1.md, "Derived eD2K user hash":
+        //   node id   cf617f4479e97358c9d31741900a90ae
+        //   user hash cf617f44790ee97358c9d31741c16f2e
+        //   (c0, c1) = (c1, 2e)
+        let id: NodeId = {
+            let v = hex::decode("cf617f4479e97358c9d31741900a90ae").unwrap();
+            let mut a = [0u8; 16];
+            a.copy_from_slice(&v);
+            a
+        };
+        let u = ed2k_user_hash(&id);
+        assert_eq!(hex::encode(u), "cf617f44790ee97358c9d31741c16f2e");
+
+        // and the layout: eMule's markers sit at bytes 5 and 14, the node ID's
+        // front is split around byte 5, and the check bytes are at 13 and 15.
+        assert_eq!(u[5], 14, "eMule marker");
+        assert_eq!(u[14], 111, "eMule marker");
+        assert_eq!(&u[0..5], &id[0..5], "N0..N4");
+        assert_eq!(&u[6..13], &id[5..12], "N5..N11");
+        assert_eq!((u[13], u[15]), (0xc1, 0x2e), "(c0, c1)");
+    }
+
+    #[test]
+    fn the_ed2k_user_hash_is_not_a_hash_of_the_node_id() {
+        // The bug this replaced: hashing the whole node ID into 16 bytes. The
+        // two differ, and only the splice carries eMule's markers.
+        let id: NodeId = {
+            let v = hex::decode("cf617f4479e97358c9d31741900a90ae").unwrap();
+            let mut a = [0u8; 16];
+            a.copy_from_slice(&v);
+            a
+        };
+        let spliced = ed2k_user_hash(&id);
+        let hashed = h128("ed3k v1 ed2k user hash", &id);
+        assert_ne!(spliced, hashed);
+        assert_eq!(spliced[5], 14, "the splice always sets the marker");
+        assert_ne!(hashed[5], 14, "a hash sets byte 5 to whatever it lands on");
     }
 }

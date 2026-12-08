@@ -27,7 +27,7 @@ layer cannot be used on its own.
 | --- | --- | --- | --- |
 | **ed3k** | draft (alpha spec) | **none** — this is the first implementation anywhere | **`p2pwire-ed3k` — foundation shipped**: identity, routing IDs, obfs datagrams, hash tree, against the spec's own vectors |
 | **Fopnu** | alive | **none** | **`p2pwire-fopnu` — shipped** |
-| **eD2K / eDonkey2000** | alive; eMule maintained, aMule active | `ed2k 1.0.1` is the hash function only; `shaul-ed2k` parses links and wraps a download engine | next |
+| **eD2K / eDonkey2000** | alive; eMule maintained, aMule active | `ed2k 1.0.1` is the hash function only; `shaul-ed2k` parses links and wraps a download engine | **`p2pwire-ed2k` — foundation shipped**: hash, part hashes, user hash, links, framing; bodies/Kad/obfuscation UNVERIFIED |
 | **Direct Connect (NMDC + ADC)** | alive; DC++ ecosystem | **none** | planned |
 | **BitTorrent** | alive, large | `librqbit` 248k dl, `librqbit-peer-protocol` 260k, `bendy` 1.06M, `bittorrent-primitives`, `torrust-bencode`, `bip_dht`, `dht` | planned |
 | **Soulseek** | alive | `soulseek-rs-lib 21.0.0`, `soulseek-proto 0.4.1`, `soulseek-client` | planned |
@@ -87,11 +87,11 @@ taste.
 
 1. **`p2pwire-ed3k`** — started 2026-12-08, foundation shipped. Written here and
    not published, per the spec's review request.
-2. **`p2pwire-ed2k`** — the largest gap: a live network, no wire crate, eMule's
-   public sources as a reference implementation.
-3. **`p2pwire-dc`** — two public protocols, no crate, live network, two roles.
-4. **`p2pwire-bittorrent`** — the strict half: canonical bencode, dual v1/v2
+2. **`p2pwire-ed2k`** — shipped: hash, part hashes, user hash, links, framing,
+   cross-checked against `rhash -E` and against `p2pwire-ed3k`'s §14 derivation.
+3. **`p2pwire-bittorrent`** — the strict half: canonical bencode, dual v1/v2
    hashes, the peer handshake, `ut_metadata`.
+4. **`p2pwire-dc`** — two public protocols, no crate, live network, two roles.
 5. **`p2pwire-soulseek`** — message codec as a standalone, diffable artifact.
 6. **`p2pwire-gnutella`** and **`p2pwire-gnutella2`** — overlay-shaped, and a
    second implementation of a WIP framing.

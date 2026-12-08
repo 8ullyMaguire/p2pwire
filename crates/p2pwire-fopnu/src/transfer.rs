@@ -118,8 +118,8 @@ mod tests {
         b.extend_from_slice(&index.to_le_bytes());
         b.extend_from_slice(&PIECE_MID);
         b.extend_from_slice(&field);
-        b.extend(std::iter::repeat(0xaa).take(PIECE_PAYLOAD));
-        b.extend(std::iter::repeat(0xbb).take(PIECE_TRAILER));
+        b.extend(std::iter::repeat_n(0xaa, PIECE_PAYLOAD));
+        b.extend(std::iter::repeat_n(0xbb, PIECE_TRAILER));
         b
     }
 

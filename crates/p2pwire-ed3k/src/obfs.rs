@@ -220,16 +220,16 @@ mod tests {
         let salt = [1u8, 2, 3, 4, 5, 6, 7, 8];
         let k = mask_key(&[], &obf(), Dir::To, &salt);
         assert_eq!(hex::encode(k), "015bc0e543423a9ede489325944e161ff19848369026217d2944ecd547e08588");
-        assert_eq!(hex::encode(&keystream(&k, 16)), "a2fc1a781aeacf37ad1b0d2e1112db08");
+        assert_eq!(hex::encode(keystream(&k, 16)), "a2fc1a781aeacf37ad1b0d2e1112db08");
 
         let k = mask_key(&[], &obf(), Dir::From, &salt);
         assert_eq!(hex::encode(k), "044d7656afac36bcaf6015a915045f7c3ce8f1da93d2cde4edfcde8285b62fe2");
-        assert_eq!(hex::encode(&keystream(&k, 16)), "483efeb0ed02110f46e2e17ffb58c1ee");
+        assert_eq!(hex::encode(keystream(&k, 16)), "483efeb0ed02110f46e2e17ffb58c1ee");
 
         let net = net_id(Some(b"ed3k test"));
         assert_eq!(hex::encode(&net), "19f07e3be153aed603e15b7c7c50ee13");
         let k = mask_key(&net, &obf(), Dir::To, &salt);
-        assert_eq!(hex::encode(&keystream(&k, 16)), "465a4533e297e694061ded909b6cc21a");
+        assert_eq!(hex::encode(keystream(&k, 16)), "465a4533e297e694061ded909b6cc21a");
     }
 
     #[test]

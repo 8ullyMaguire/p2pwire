@@ -5,6 +5,7 @@ members = [
     "crates/p2pwire-fixtures",
     "crates/p2pwire-fopnu",
     "crates/p2pwire-ed3k",
+    "crates/p2pwire-ed2k",
 ]
 
 [workspace.package]
@@ -28,6 +29,7 @@ serde_json = "1"
 blake3 = { version = "1.8.7", default-features = false }
 crc32c = "0.6"
 ed25519-dalek = { version = "2.2", default-features = false }
+md4 = "0.10"
 
 [profile.release]
 lto = "thin"

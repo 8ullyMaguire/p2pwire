@@ -134,7 +134,7 @@ impl Class {
     pub fn of(buf: &[u8]) -> Self {
         match family(buf) {
             Family::Connection => match class_bytes(buf) {
-                Some(b) if b == [0x22, 0x41, 0x10] => Class::Conn224110,
+                Some([0x22, 0x41, 0x10]) => Class::Conn224110,
                 Some(b) if b[0] == 0x22 && b[1] == 0x30 => Class::Conn2230,
                 Some(b) => Class::ConnOther(b),
                 None => Class::ConnNoMarker,

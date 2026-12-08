@@ -59,23 +59,48 @@ what a peer needs, and both are measured.
 
 ---
 
-## next — `p2pwire-ed2k`
+## shipped — `p2pwire-ed2k`
 
-**The largest gap in the census.** A live network (eMule maintained, aMule active)
-with no interoperable Rust crate: `ed2k 1.0.1` is the hash function only, and
-`shaul-ed2k` parses links and wraps a download engine. Neither implements the wire.
+What is implemented, and against what evidence:
 
-Sources: eMule's public C++ sources, community documentation, and captures against
-a live client — the method that produced `p2pwire-fopnu`.
+* **`hash`** — the two-level MD4 file hash and the part hashes. **The rules are
+  both counter-intuitive and both were wrong in the first draft of this crate:**
+  * a file has `size / 9_728_000 + 1` parts — naively `ceil`, but an exact
+    multiple of the part size gets an **empty trailing part**;
+  * a file of **one part is hashed once**: its file hash *is* the part hash, not
+    `MD4(part hash)`.
 
-Contents: the TCP message format (opcode + size) and client-to-client messages; the
-**server** protocol (servers are a role, not a peer); the obfuscated handshake (RC4
-with the client hash — RC4 appears nowhere else here, so it lives in this crate);
-the eD2K hash (MD4-based tree hash over 9,728,000-byte parts) and `ed2k://` links.
+  Six vectors are pinned in `tests/against_rhash.rs`, produced by **`rhash -E`** —
+  a separate implementation, not this one. An implementation checked only against
+  itself proves self-consistency, not correctness. The `+ 1` is also aMule's own
+  line, `m_iPartCount = fileSize / PARTSIZE + 1`.
+* **`userhash`** — the 16-byte user hash and the ed3k-derived form (§14.2), where
+  bytes 5 and 14 keep eMule's markers and two check bytes make the announcement
+  recognisable. It is a **hint**, not proof: 1 in 65,536 ordinary hashes passes the
+  check by accident, so a false hit costs one unanswered handshake and the client
+  falls back to plain eD2K.
+* **`link`** — `ed2k://` file, server and serverlist links, including the
+  unencoded-`|`-in-name case some clients emit.
+* **`frame`** — opcode byte plus a little-endian length that counts the payload and
+  **not** the 5-byte header.
 
-This crate also has a consumer immediately: `p2pwire-ed3k`'s §14 forces a client to
-interoperate with eD2K, so the eD2K hash and user-hash derivation must agree across
-the two crates. That cross-check is a real test for both.
+**Cross-checked, not just tested.** `p2pwire-ed3k` derives the user hash from a
+node ID and `p2pwire-ed2k` implements it as eD2K sees it; a separate suite
+(`crates/p2pwire-ed3k/tests/ed2k_cross_check.rs`) asserts the two agree byte for
+byte and that each crate recognises what the other produces. This is why eD2K came
+before BitTorrent: §14 gave it a real cross-check consumer.
+
+Not implemented, and marked `Tier::Unverified` in `tests/claims.rs`: the message
+bodies, the server protocol's states, Kad, and eMule's RC4 CryptLayer. The crate is
+a foundation, not a client.
+
+---
+
+## next — `p2pwire-bittorrent`
+
+**The largest gap in the census by user count**, and the one where an existing
+crate is best beaten on strictness rather than features — see the BitTorrent section
+below for what that means concretely.
 
 ---
 

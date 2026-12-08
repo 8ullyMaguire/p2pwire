@@ -1,0 +1,21 @@
+[package]
+name = "p2pwire-ed2k"
+description = "eD2K (eDonkey2000): the file hash, part hashes, ed2k:// links, the user hash, and the TCP message framing"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+md4.workspace = true
+blake3.workspace = true
+hex.workspace = true
+p2pwire-core = { path = "../p2pwire-core", version = "0.1.0" }
+
+[dev-dependencies]
+serde_json.workspace = true
