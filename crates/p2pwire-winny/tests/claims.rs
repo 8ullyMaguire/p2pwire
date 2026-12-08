@@ -191,11 +191,11 @@ fn winny_claims_are_backed_by_a_reimplementation() {
 
         Claim::new(
             "winny.query_address_mask",
-            "a peer address is written with its first three octets XORed with '^' and the mask is its own inverse",
+            "a peer address is written with its last three octets XORed with 94 and its first octet plain, and the mask is its own inverse",
             Tier::Derived,
         )
-        .with(Evidence::probe("71/CQuery.cpp mf_CQuery_0030 — `m_ipaddr_tabun1.b2/b3/b4 ^= '^'`"))
-        .with(Evidence::probe("tests/query_body.rs::a_peer_address_is_masked_with_0x5e_on_its_first_three_octets, and the round-trip fixture uses masked addresses so a fourth-octet mask would be caught"))
+        .with(Evidence::probe("def.h:43 `ny_addrcrypter` — `(dest)->b1=(src).b1; (dest)->b2=(src).b2^94; ...b3^94; ...b4^94;` — and `ny_addrset` fixes b1..b4 as octets one to four. `mf_CQuery_0030` and `mf_CMainControl_0880` both apply it"))
+        .with(Evidence::probe("tests/query_body.rs::a_peer_address_is_masked_with_94_on_its_last_three_octets — written the other way round at first, and both my fixture and my transcription shared the error, so neither could catch it; the macro in def.h did"))
         .with(Evidence::probe("NOT MEASURED: whether the receiver unmasks before use is not visible in this function, which stores the bytes as they arrive")),
 
         Claim::new(

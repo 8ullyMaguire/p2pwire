@@ -12,13 +12,13 @@
 //!   writer emitted the string, its NUL, and one more byte, and the reader copies both.
 //!   Consuming `len + 1` shifts every following field by one.
 //! * It caps the second short field at eleven bytes on read.
-//! * Peer addresses arrive with their first three octets XORed with `'^'`, because
-//!   `mf_CQuery_0030` writes them that way.
+//! * Peer addresses arrive with their *last* three octets XORed with `94` (`'^'`),
+//!   because `ny_addrcrypter` (`def.h:43`) leaves `b1` plain and masks `b2`..`b4`.
 
 use crate::WinnyError;
 
-/// The mask `mf_CQuery_0030` applies to a peer address, on the first three octets.
-pub const ADDRESS_MASK: u8 = b'^';
+/// The mask `ny_addrcrypter` applies to a peer address: `94`, which is `'^'`.
+pub const ADDRESS_MASK: u8 = 94;
 
 /// The tag `mf_CQuery_0070` writes in byte zero: `arg_0[0]=13;`.
 pub const QUERY_TAG: u8 = 13;
@@ -28,12 +28,18 @@ pub const QUERY_TAG: u8 = 13;
 pub const KEEP_MAX_FLAG12: u8 = 4;
 
 /// Mask or unmask an address; the operation is its own inverse.
+///
+/// `def.h:43` is the definition, and it leaves `b1` alone:
+/// `(dest)->b2=(src).b2^94; (dest)->b3=(src).b3^94; (dest)->b4=(src).b4^94;`
+/// `ny_addrset` fixes the order as b1,b2,b3,b4, so the **first** octet travels plain and
+/// the other three are masked. `mf_CQuery_0030` and `mf_CMainControl_0880` both apply
+/// exactly those three assignments.
 pub fn masked_addr(addr: [u8; 4]) -> [u8; 4] {
     [
-        addr[0] ^ ADDRESS_MASK,
+        addr[0],
         addr[1] ^ ADDRESS_MASK,
         addr[2] ^ ADDRESS_MASK,
-        addr[3],
+        addr[3] ^ ADDRESS_MASK,
     ]
 }
 
@@ -49,7 +55,7 @@ pub struct HostEntry {
 /// One `CKeyHeader`: a cached key, where it was heard, and when.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct KeyEntry {
-    /// `m_ipaddr_tabun1`, masked.
+    /// `m_ipaddr_tabun1`, masked by [`masked_addr`].
     pub addr1: [u8; 4],
     /// `m_port_tabun1`.
     pub port1: u16,

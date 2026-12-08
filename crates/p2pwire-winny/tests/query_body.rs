@@ -13,7 +13,7 @@
 //! * a peer address is stored with bytes 2-4 XORed with `'^'`, which is what
 //!   `mf_CQuery_0030` writes and what the reader keeps.
 
-use p2pwire_winny::{masked_addr, Query, WinnyError};
+use p2pwire_winny::{masked_addr, Query, WinnyError, ADDRESS_MASK};
 
 fn key() -> p2pwire_winny::KeyEntry {
     p2pwire_winny::KeyEntry {
@@ -84,11 +84,20 @@ fn the_filename_field_costs_its_length_plus_two_bytes() {
 }
 
 #[test]
-fn a_peer_address_is_masked_with_0x5e_on_its_first_three_octets() {
-    // `mf_CQuery_0030`: `b2..b4 ^= '^'` — the top three octets, leaving the last alone.
+fn a_peer_address_is_masked_with_94_on_its_last_three_octets() {
+    // `def.h:43`, verbatim:
+    //     #define ny_addrcrypter(dest,src) (dest)->b1=(src).b1;
+    //         (dest)->b2=(src).b2^94; (dest)->b3=(src).b3^94; (dest)->b4=(src).b4^94;
+    // `ny_addrset` fixes the order b1,b2,b3,b4, so the *first* octet is carried plain and
+    // the other three are XORed with 94 (which is '^'). This was written the other way
+    // round first, and the fixture and the transcription agreed with the wrong reading —
+    // both were mine, so neither was a check.
     let masked = masked_addr([192, 168, 1, 9]);
-    assert_eq!(masked, [192 ^ 0x5e, 168 ^ 0x5e, 1 ^ 0x5e, 9]);
+    assert_eq!(masked, [192, 168 ^ 94, 1 ^ 94, 9 ^ 94]);
+    assert_eq!(masked[0], 192, "the first octet is not masked");
     assert_eq!(masked_addr(masked), [192, 168, 1, 9], "and the mask is its own inverse");
+    // `mf_CMainControl_0880` applies the same four assignments to a received key.
+    assert_eq!(ADDRESS_MASK, 94);
 }
 
 #[test]
