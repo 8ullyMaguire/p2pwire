@@ -66,6 +66,7 @@ pub const MAX_BUFFER: usize = 0x0040_0000;
 /// `recv(local_02, gbuf20000_r1, 0x0001FFFC, 0)` — the size of one read.
 pub const RECV_CHUNK: usize = 0x0001_FFFC;
 
+pub mod filename;
 pub mod query;
 
 pub use query::{
@@ -76,6 +77,8 @@ pub use query::{
 pub enum WinnyError {
     /// A frame declared a payload larger than [`MAX_BUFFER`].
     LengthTooLarge { got: usize },
+    /// A bare filename field carries no checksum, and so no key: it cannot be decoded.
+    UnkeyedField,
     /// A body ended before a field it declared could be read.
     Truncated {
         /// How many bytes the field needed.
@@ -90,6 +93,9 @@ impl core::fmt::Display for WinnyError {
         match self {
             WinnyError::LengthTooLarge { got } => {
                 write!(f, "declared payload {got} exceeds the {MAX_BUFFER}-byte buffer ceiling")
+            }
+            WinnyError::UnkeyedField => {
+                write!(f, "a bare filename field carries no checksum and so no key")
             }
             WinnyError::Truncated { need, got } => {
                 write!(f, "a field needs {need} bytes, {got} remain")

@@ -227,6 +227,34 @@ fn winny_claims_are_backed_by_a_reimplementation() {
         .with(Evidence::probe("tests/query_body.rs::the_artefacts_writer_and_reader_disagree_by_two_bytes asserts both resume offsets"))
         .with(Evidence::probe("NOT MEASURED: which form a real Winny 2.x accepts; the artefact's key record writes length+2, so the defect is in the top-level field alone")),
 
+        Claim::new(
+            "winny.filename_cipher_is_rc4",
+            "the class named CRC4 is plain RC4 — identity permutation, Fisher-Yates shuffle over repeating key material, then the usual PRGA — and it enciphers a filename under a one-byte key taken from the low byte of the plaintext's byte sum",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("71/CRC4.cpp `setupkey`/`mf_CRC4_0000`/`crypter`; the known answer for key `Key` and text `Plaintext` is `bbf316e8d940af0ad3`, which a four-bit CRC cannot produce"))
+        .with(Evidence::probe("71/CKey.cpp `mf_CKey_0280` — `local_03[0] = sum & 255; local_03[1] = 0; g_CRC4.setupkey(local_03); g_CRC4.crypter(...)`"))
+        .with(Evidence::probe("tests/filename.rs::the_cipher_is_rc4_not_a_four_bit_crc plus six fixed vectors from scratch/winny_filename.py, a second implementation of both functions"))
+        .with(Evidence::probe("NOT MEASURED: no Winny node contacted; the artefact is a reimplementation its own readme calls approximate")),
+
+        Claim::new(
+            "winny.filename_field_framing",
+            "a filename field is either [sum: u16 LE][rc4(name)][00] or, bare, [rc4(name)][00]; the prefix is the only self-description and the bare form cannot be decoded because its key is the plaintext sum it does not carry",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("71/CKey.cpp mf_CKey_0280 — `arg_1` true copies `local_02` for `len+3` bytes, false copies `local_02+2` for `len+1`"))
+        .with(Evidence::probe("tests/filename.rs::an_encoded_name_is_two_checksum_bytes_a_ciphertext_and_a_nul, ::the_bare_form_is_the_ciphertext_and_a_nul, ::a_field_shorter_than_its_prefix_and_nul_is_refused"))
+        .with(Evidence::probe("mutants catching the missing NUL, a big-endian checksum, and a bare form that carries the checksum")),
+
+        Claim::new(
+            "winny.filename_zero_sum_and_corruption_marker",
+            "a name whose byte sum is zero encodes with a zero prefix, which the artefact's own decoder reads as plaintext and enciphers again, so such a name cannot round-trip; a name that fails its 16-bit check decodes to a single '@'",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("71/CKey.cpp mf_CKey_0280 — branch A fires on `local_02[0]==0 && local_02[1]==0` and enciphers; the failure arm sets `local_02[0]='@', local_02[2]='@'`"))
+        .with(Evidence::probe("tests/filename.rs::a_name_whose_sum_is_zero_cannot_round_trip_and_the_artefact_agrees, ::one_changed_ciphertext_byte_yields_the_corruption_marker, ::the_checksum_is_compared_as_sixteen_bits_not_as_its_low_byte"))
+        .with(Evidence::probe("the low-byte-only comparison mutant first survived; a crafted field whose sum shares the stored low byte but not its high byte now covers it")),
+
     ];
 
     for c in &claims {
