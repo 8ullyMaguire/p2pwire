@@ -36,9 +36,9 @@ layer cannot be used on its own.
 | **RetroShare** | alive, small | **none** | **`p2pwire-retroshare` — shipped** (`RsItem` framing, type word, serialiser) |
 | **Ares / MANOLITO** | thin | **none** | **`p2pwire-ares` — shipped** (3-byte framing, both length conventions) |
 | **WinMX PNP** | thin | **none** — no crate of any kind, not even a parser | open — no specification exists |
-| **Perfect Dark** | alive in Japan | **none** | open — no artefact found yet |
+| **Perfect Dark** | alive in Japan | **none** | open — **no artefact found**. Probed 2026-12-08: the only "Perfect Dark" code on GitLab/GitHub is `ryandwyer/perfect-dark` and the GE/PD function explorer, which are decompilations of the **Nintendo 64 game**, not the P2P client — a name collision that looks like a hit and is not |
 | **Winny** | legacy, historically important | **none** | **`p2pwire-winny` — transport shipped**: preamble, RC4, length framing; bodies open. Artefact is `loadletter/Winny-p2p`, a reimplementation |
-| **Share (P2P)** | legacy, Japanese | **none** | open — no artefact found yet |
+| **Share (P2P)** | legacy, Japanese | **none** | open — **protocol documented, crate not yet built**. Artefact: eEye's "Inside Share" deck, `iajapan.org/bukai/isec/event/2007/0404/ss2007_01.pdf`, which pins the handshake bytes (see below). The Nikkei article it summarises is paywalled and its figures are images, so the cipher parameters are the gap |
 | **Filetopia** | thin | **none** | open — closed source, no wire document |
 | **Syncthing BEP** | alive, large | **none for the protocol**; `syncthing 0.6.0` talks to its REST API | **`p2pwire-syncthing` — shipped** (BEP v1 framing, device ID, live oracle) |
 | **Tribler** | alive | **none** | **`p2pwire-ipv8` — shipped** (overlay packets, community prefix, auth headers) |
@@ -49,6 +49,50 @@ layer cannot be used on its own.
 | **Freenet / Hyphanet** | alive | `freenet 0.2.174`, `freenet-scaffold`, `freenet-crypto` | **`p2pwire-freenet` — shipped** (FCPv2) |
 | **I2P** | alive | `i2p_client` 41k dl | **`p2pwire-i2p` — shipped** (I2NP headers, all three formats) |
 | **NNTP / Usenet** | alive (store-and-forward) | `nntp`, `nzb-nntp`, `yencoding`, `pesto-poster` | **`p2pwire-nntp` — shipped** (RFC 3977 framing) |
+
+## Share EX2 — what the accessible artefact pins, and the one gap
+
+From `ss2007_01.pdf` (eEye, "Inside Share"), pages 13-31. Everything here is a
+quoted byte layout from that deck, not an inference:
+
+* **First key.** `K = SHA-1(wPort)`, where the API call shown is
+  `CryptHashData(hHash, (UCHAR *)&wPort, 2, 0)` — the port as a **2-byte WORD**,
+  producing a 20-byte key.
+* **Hello.** The server sends **4 bytes**, RC6-encrypted, which decrypt to the
+  hardcoded immediate `02 00 00 00`. A 4-byte ciphertext for a 4-byte plaintext
+  is the reason the block size can be read off the wire.
+* **Server public key.** A WORD `0x0084` (132) follows the Hello, then 132 bytes.
+  The deck is explicit that "there is no key header": the client prepends one.
+  The synthesized 16-byte header is
+  `06 02 00 00 00 A4 00 00 52 53 41 31 00 04 00 00`
+  (`PUBLICKEYSTRUC` bType/bVersion/reserved/aiKeyAlg=CALG_RSA_KEYX, then
+  `RSAPUBKEY` magic `RSA1`, bitlen `0x0400`), making a 148-byte blob —
+  `CryptImportKey(hProv, ServerRSAKey, 0x94, 0, 0, &hKey)`.
+* **Key evolution, per packet.** Take the **last 16 bytes of the raw packet
+  before decryption** as `NewKey` with `n = 16` (or `n` = the packet length when
+  shorter); shift key bytes 16..32 left by `n`; copy `NewKey` into 16..16+n. So
+  the RC6 key is 32 bytes and a key can never be reused for two packets.
+* **Second-stage key.** The client sends WORD `0x0080`, then 0x80 bytes: a random
+  20-byte key RSA-encrypted with the server's public key and then encrypted again
+  under the *first-stage* key, which does not evolve for this message.
+* **Node info.** First 4 bytes are a CRC-32 of the Share image; a mismatch makes
+  the peer disconnect. Then wide-character field names and values
+  (`f4 01` = 500 for a transfer rate).
+* **Cluster info.** One size byte (total cluster bytes / 2), wide-character names
+  separated by NUL, terminator `61 00 00 00`.
+* **Mode switches.** Start request `ff 05 06`; command-loop entry `01 05 06`.
+* **Commands.** Nine. Command 0: an 8-byte size field then `n` bytes with `n` the
+  WORD at offset 1. Commands 2/3/4: a 9-byte size field, `r*6` bytes of node info
+  (`r` the WORD at offset 0, each node 4 bytes of IP then 2 of port), then `n`
+  bytes with `n` the WORD at offset 4. Commands 5/6/7/8 carry no payload.
+
+**The gap: the cipher's parameters.** The deck says "RC6" and shows a 4-byte
+block, whereas the RC6 AES submission has a 128-bit (16-byte) block, so Share
+uses a variant. Neither the word size, the round count, nor the key-schedule
+constants appear in any accessible source — the Nikkei article that carries them
+is paywalled and its figures are images. A crate built on a guess at those three
+numbers would not interoperate, so `p2pwire-share` is **not** started until an
+artefact pins them. Everything above is staged for that step.
 
 ## Not a file-sharing protocol, not covered
 
