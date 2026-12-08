@@ -72,6 +72,22 @@ pub enum GnuError {
     NotUtf8,
     /// A GGEP block was malformed.
     Ggep(ggep::GgepError),
+    /// A variable-length field ended before its terminator or fixed part.
+    Truncated {
+        /// Which descriptor.
+        what: &'static str,
+        /// How many bytes were needed at that point.
+        need: usize,
+        /// How many were available.
+        got: usize,
+    },
+    /// A QueryHit's `Number of Hits` disagreed with the entries actually present.
+    HitCountMismatch {
+        /// The count the payload declared.
+        declared: usize,
+        /// The number of complete entries found.
+        found: usize,
+    },
 }
 
 impl std::fmt::Display for GnuError {
@@ -84,6 +100,13 @@ impl std::fmt::Display for GnuError {
             GnuError::PayloadTooLarge(n) => write!(f, "payload of {n} exceeds {MAX_PAYLOAD}"),
             GnuError::NotUtf8 => write!(f, "not UTF-8"),
             GnuError::Ggep(e) => write!(f, "GGEP: {e}"),
+            GnuError::Truncated { what, need, got } => {
+                write!(f, "{what} needs {need} bytes here, only {got} remain")
+            }
+            GnuError::HitCountMismatch { declared, found } => write!(
+                f,
+                "QueryHit declares {declared} hit(s) but the payload holds {found}"
+            ),
         }
     }
 }
@@ -223,12 +246,284 @@ pub struct Query {
     pub extensions: Vec<u8>,
 }
 
+/// One entry of a QueryHit's result set.
+///
+/// The draft's layout (§2.4.5): 0-3 file index, 4-7 file size, 8- NUL-terminated name,
+/// then an extensions block terminated by a SECOND null — so an entry with no extensions
+/// ends in two consecutive zero bytes. Consuming only one desynchronises the set.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResultEntry {
+    /// The responder's handle for this file, echoed back in a Push.
+    pub index: u32,
+    /// The file's size in bytes.
+    pub size: u32,
+    /// The file name, without its terminator.
+    pub name: String,
+    /// The extensions block (HUGE / GGEP / plain-text metadata), NULs excluded.
+    pub extensions: Option<Vec<u8>>,
+}
+
+impl ResultEntry {
+    /// Parse one entry starting at `buf[0]`, returning the entry and the bytes consumed.
+    ///
+    /// The second null is part of the entry, not a separator, which is why the consumed
+    /// count is returned: the caller must advance past both.
+    fn parse(buf: &[u8]) -> Result<(ResultEntry, usize), GnuError> {
+        if buf.len() < 8 {
+            return Err(GnuError::Truncated {
+                what: "QueryHit result entry header",
+                need: 8,
+                got: buf.len(),
+            });
+        }
+        let index = u32::from_le_bytes([buf[0], buf[1], buf[2], buf[3]]);
+        let size = u32::from_le_bytes([buf[4], buf[5], buf[6], buf[7]]);
+        let rest = &buf[8..];
+        let name_end = rest
+            .iter()
+            .position(|b| *b == 0)
+            .ok_or(GnuError::MissingNul)?;
+        let name = std::str::from_utf8(&rest[..name_end])
+            .map_err(|_| GnuError::NotUtf8)?
+            .to_string();
+        let after_name = &rest[name_end + 1..];
+        // The extensions block runs to its own terminator.
+        let ext_end = after_name
+            .iter()
+            .position(|b| *b == 0)
+            .ok_or(GnuError::MissingNul)?;
+        let extensions = if ext_end == 0 {
+            None
+        } else {
+            Some(after_name[..ext_end].to_vec())
+        };
+        let consumed = 8 + name_end + 1 + ext_end + 1;
+        Ok((
+            ResultEntry {
+                index,
+                size,
+                name,
+                extensions,
+            },
+            consumed,
+        ))
+    }
+
+    /// Serialise one entry, writing BOTH terminators.
+    pub fn encode(&self) -> Vec<u8> {
+        let mut out = Vec::with_capacity(10 + self.name.len());
+        out.extend_from_slice(&self.index.to_le_bytes());
+        out.extend_from_slice(&self.size.to_le_bytes());
+        out.extend_from_slice(self.name.as_bytes());
+        out.push(0);
+        if let Some(ext) = &self.extensions {
+            out.extend_from_slice(ext);
+        }
+        out.push(0);
+        out
+    }
+}
+
+/// A QueryHit: the response to a Query (§2.4.5).
+///
+/// Byte order is genuinely mixed here and the draft says so: the port is little-endian
+/// like the rest of the protocol, but the IP address is "in big-endian format". Reading
+/// both the same way yields a plausible address on the reader's own machine and a wrong
+/// one everywhere else.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct QueryHit {
+    /// Port the responder accepts HTTP file requests on (little-endian, bytes 1-2).
+    pub port: u16,
+    /// Responder's address as the four bytes appear on the wire — already in human order,
+    /// because the draft specifies big-endian (bytes 3-6).
+    pub ip: [u8; 4],
+    /// Responder's speed in kB/s (bytes 7-10).
+    pub speed: u32,
+    /// The result set (byte 11 onward).
+    pub results: Vec<ResultEntry>,
+    /// The 16-byte servent identifier that always ends the message.
+    pub servent_id: [u8; 16],
+}
+
+impl QueryHit {
+    /// Parse a QueryHit payload.
+    pub fn parse(payload: &[u8]) -> Result<QueryHit, GnuError> {
+        // 1 count + 2 port + 4 ip + 4 speed = 11 fixed bytes, plus a 16-byte servent id.
+        const FIXED: usize = 11;
+        const SID: usize = 16;
+        if payload.len() < FIXED + SID {
+            return Err(GnuError::Truncated {
+                what: "QueryHit",
+                need: FIXED + SID,
+                got: payload.len(),
+            });
+        }
+        let declared = payload[0] as usize;
+        let port = u16::from_le_bytes([payload[1], payload[2]]);
+        let ip = [payload[3], payload[4], payload[5], payload[6]];
+        let speed = u32::from_le_bytes([payload[7], payload[8], payload[9], payload[10]]);
+
+        let mut servent_id = [0u8; SID];
+        servent_id.copy_from_slice(&payload[payload.len() - SID..]);
+
+        let body = &payload[FIXED..payload.len() - SID];
+        let mut results = Vec::with_capacity(declared);
+        let mut pos = 0usize;
+        while pos < body.len() {
+            let (entry, used) = ResultEntry::parse(&body[pos..])?;
+            if used == 0 {
+                break;
+            }
+            results.push(entry);
+            pos += used;
+        }
+
+        if results.len() != declared {
+            return Err(GnuError::HitCountMismatch {
+                declared,
+                found: results.len(),
+            });
+        }
+
+        Ok(QueryHit {
+            port,
+            ip,
+            speed,
+            results,
+            servent_id,
+        })
+    }
+
+    /// Serialise the payload, deriving the hit count from the result set.
+    pub fn encode(&self) -> Vec<u8> {
+        let mut out = Vec::with_capacity(11 + 16);
+        out.push(self.results.len() as u8);
+        out.extend_from_slice(&self.port.to_le_bytes());
+        out.extend_from_slice(&self.ip); // big-endian on the wire, stored as bytes
+        out.extend_from_slice(&self.speed.to_le_bytes());
+        for r in &self.results {
+            out.extend_from_slice(&r.encode());
+        }
+        out.extend_from_slice(&self.servent_id);
+        out
+    }
+}
+
+/// A Push: asks a firewalled servent to open a connection back to us (§2.4.6).
+///
+/// 0-15 servent id, 16-19 file index, 20-23 IP (**big-endian**), 24-25 port, 26- optional
+/// GGEP. The address fields are the *recipient's* target, not the sender's.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Push {
+    /// The servent being asked to push, copied from its QueryHit.
+    pub servent_id: [u8; 16],
+    /// Which of its files, from the QueryHit's result set.
+    pub file_index: u32,
+    /// The address it should connect back to, in human order (big-endian on the wire).
+    pub ip: [u8; 4],
+    /// The port it should connect back to.
+    pub port: u16,
+    /// An optional GGEP block from byte 26 onward.
+    pub ggep: Option<Vec<u8>>,
+}
+
+impl Push {
+    /// The fixed part of a Push, in bytes.
+    pub const FIXED: usize = 26;
+
+    /// Parse a Push payload.
+    pub fn parse(payload: &[u8]) -> Result<Push, GnuError> {
+        if payload.len() < Self::FIXED {
+            return Err(GnuError::WrongSize {
+                what: "Push",
+                want: Self::FIXED,
+                got: payload.len(),
+            });
+        }
+        let mut servent_id = [0u8; 16];
+        servent_id.copy_from_slice(&payload[..16]);
+        let file_index = u32::from_le_bytes([payload[16], payload[17], payload[18], payload[19]]);
+        let ip = [payload[20], payload[21], payload[22], payload[23]];
+        let port = u16::from_le_bytes([payload[24], payload[25]]);
+        let ggep = if payload.len() > Self::FIXED {
+            Some(payload[Self::FIXED..].to_vec())
+        } else {
+            None
+        };
+        Ok(Push {
+            servent_id,
+            file_index,
+            ip,
+            port,
+            ggep,
+        })
+    }
+
+    /// Serialise the payload.
+    pub fn encode(&self) -> Vec<u8> {
+        let mut out = Vec::with_capacity(Self::FIXED);
+        out.extend_from_slice(&self.servent_id);
+        out.extend_from_slice(&self.file_index.to_le_bytes());
+        out.extend_from_slice(&self.ip);
+        out.extend_from_slice(&self.port.to_le_bytes());
+        if let Some(g) = &self.ggep {
+            out.extend_from_slice(g);
+        }
+        out
+    }
+}
+
+/// A Bye: an optional notice before disconnecting (§2.4.? / Bye).
+///
+/// A 2-byte status code followed by a NUL-terminated description. `1xx` is informational,
+/// `2xx` is a graceful shutdown, `4xx` a client error, `5xx` a server error — the same
+/// families as HTTP, which the draft borrows deliberately.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Bye {
+    /// The status code.
+    pub code: u16,
+    /// The human-readable description, without its terminator.
+    pub description: String,
+}
+
+impl Bye {
+    /// Parse a Bye payload.
+    pub fn parse(payload: &[u8]) -> Result<Bye, GnuError> {
+        if payload.len() < 2 {
+            return Err(GnuError::Truncated {
+                what: "Bye code",
+                need: 2,
+                got: payload.len(),
+            });
+        }
+        let code = u16::from_le_bytes([payload[0], payload[1]]);
+        let rest = &payload[2..];
+        let end = rest.iter().position(|b| *b == 0).ok_or(GnuError::MissingNul)?;
+        let description = std::str::from_utf8(&rest[..end])
+            .map_err(|_| GnuError::NotUtf8)?
+            .to_string();
+        Ok(Bye { code, description })
+    }
+
+    /// Serialise the payload, writing the terminator.
+    pub fn encode(&self) -> Vec<u8> {
+        let mut out = Vec::with_capacity(3 + self.description.len());
+        out.extend_from_slice(&self.code.to_le_bytes());
+        out.extend_from_slice(self.description.as_bytes());
+        out.push(0);
+        out
+    }
+}
+
 /// A parsed descriptor.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Descriptor {
     Ping,
     Pong(Pong),
     Query(Query),
+    QueryHit(QueryHit),
+    Push(Push),
+    Bye(Bye),
     /// A type this crate does not model, kept as raw bytes so it can be forwarded.
     Unknown { kind: u8, payload: Vec<u8> },
 }
@@ -299,6 +594,9 @@ impl Descriptor {
                     extensions: rest[nul + 1..].to_vec(),
                 }))
             }
+            kind::QUERY_HIT => Ok(Descriptor::QueryHit(QueryHit::parse(payload)?)),
+            kind::PUSH => Ok(Descriptor::Push(Push::parse(payload)?)),
+            kind::BYE => Ok(Descriptor::Bye(Bye::parse(payload)?)),
             other => Ok(Descriptor::Unknown {
                 kind: other,
                 payload: payload.to_vec(),
@@ -312,6 +610,9 @@ impl Descriptor {
             Descriptor::Ping => kind::PING,
             Descriptor::Pong(_) => kind::PONG,
             Descriptor::Query(_) => kind::QUERY,
+            Descriptor::QueryHit(_) => kind::QUERY_HIT,
+            Descriptor::Push(_) => kind::PUSH,
+            Descriptor::Bye(_) => kind::BYE,
             Descriptor::Unknown { kind, .. } => *kind,
         }
     }
@@ -336,6 +637,9 @@ impl Descriptor {
                 out.extend_from_slice(&q.extensions);
                 out
             }
+            Descriptor::QueryHit(h) => h.encode(),
+            Descriptor::Push(p) => p.encode(),
+            Descriptor::Bye(b) => b.encode(),
             Descriptor::Unknown { payload, .. } => payload.clone(),
         }
     }

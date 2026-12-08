@@ -61,21 +61,67 @@ fn every_claim_of_this_crate_obeys_the_evidence_rule() {
             Tier::Derived,
         )
         .with(Evidence::probe("Gnutella 0.6 draft section 2.3: servents MUST pass on GGEP blocks inside messages"))
-        .with(Evidence::probe("tests/descriptors.rs::a_query_hits_payload_is_preserved_as_unknown")),
-        // -- not implemented, named so the module list cannot imply otherwise
+        .with(Evidence::probe("tests/descriptors.rs::a_query_hit_is_parsed_rather_than_forwarded_as_raw_bytes, which also keeps the forwarding guarantee for an unmodelled type 0x55")),
+        // -- the bodies, implemented from the draft's own byte-offset tables
         Claim::new(
-            "gnutella.query_hit",
-            "UNVERIFIED, not implemented: the QueryHit result set (result count, per-file index/size/name, the servent id, and the trailing push endpoints)",
-            Tier::Unverified,
-        ),
+            "gnutella.query_hit.layout",
+            "a QueryHit is a 1-byte hit count, port (LE), IP (BE), speed (LE), then one result entry per hit, then a 16-byte servent id",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("rfc-gnutella.sourceforge.net/developer/testing/messageArchitecture.html section 2.4.5, the 'Bytes:' column: 0 count, 1-2 port, 3-6 IP, 7-10 speed, 11- results, last 16 servent id"))
+        .with(Evidence::probe("tests/descriptor_bodies.rs::a_query_hit_header_uses_the_drafts_offsets_and_byte_orders"))
+        .with(Evidence::probe("mutation: 'queryhit port big-endian' and 'queryhit ip byte-swapped' are both CAUGHT")),
+        Claim::new(
+            "gnutella.query_hit.mixed_byte_order",
+            "port is little-endian while the IP is big-endian, in the same message header",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("section 2.4.5: 'IP Address ... Note: This field is in big-endian format', against the draft's global little-endian rule for header integers"))
+        .with(Evidence::probe("tests/descriptor_bodies.rs::the_port_is_little_endian_and_the_ip_is_not pins both as a pair, so making them agree breaks it"))
+        .with(Evidence::probe("mutation: 'queryhit port big-endian' CAUGHT, 'queryhit ip byte-swapped' CAUGHT")),
+        Claim::new(
+            "gnutella.query_hit.entry_has_two_terminators",
+            "a result entry ends with the name's NUL and then the extensions block's own NUL, so a no-extensions entry ends in two zero bytes",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("section 2.4.5: 'Extensions block ... This field is terminated by a null (0x00), even if there are no extensions (resulting in a double null)'"))
+        .with(Evidence::probe("tests/descriptor_bodies.rs::several_result_entries_do_not_desynchronise keeps three entries aligned"))
+        .with(Evidence::probe("mutation: 'entry consumed count drops ext null' CAUGHT"))
+        .with(Evidence::probe("mutation: 'entry reads one null only' CAUGHT only after adding a_result_entry_with_no_extensions_has_none_not_an_empty_block, which pins None vs Some(empty)"))
+        .with(Evidence::probe("the earlier a_result_name_that_runs_off_the_end_is_a_parse_error test was VACUOUS and was rewritten: its payload was shorter than 11+16, so it failed the length check and never reached the name parser")),
+        Claim::new(
+            "gnutella.query_hit.hit_count_must_agree",
+            "the declared Number of Hits is checked against the entries actually decodable, and a mismatch is an error rather than a silent truncation",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("section 2.4.5 defines the count as the number of elements in the result set, so a disagreement means one of the two is malformed"))
+        .with(Evidence::probe("tests/descriptor_bodies.rs::the_number_of_hits_field_is_authoritative_and_a_mismatch_is_a_parse_error"))
+        .with(Evidence::probe("mutation: 'hit count not checked' CAUGHT")),
+        Claim::new(
+            "gnutella.push.layout",
+            "a Push is a 16-byte servent id, 4-byte file index, big-endian IP, little-endian port, then an optional GGEP block",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("section 2.4.6, the 'Bytes:' column: 0-15 sid, 16-19 index, 20-23 IP big-endian, 24-25 port, 26- optional GGEP"))
+        .with(Evidence::probe("tests/descriptor_bodies.rs::a_push_body_uses_the_drafts_offsets and ::a_push_body_may_carry_a_trailing_ggep_block"))
+        .with(Evidence::probe("mutation: 'push length 24 not 26' CAUGHT, 'push ip swapped' CAUGHT, 'push ggep ignored' CAUGHT")),
+        Claim::new(
+            "gnutella.bye.layout",
+            "a Bye is a 2-byte status code and a NUL-terminated description, with the same code families as HTTP",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("the Bye section of the draft: '2- NULL-terminated Description String', and the 4xx/5xx families quoted there"))
+        .with(Evidence::probe("tests/descriptor_bodies.rs::a_bye_body_is_a_code_and_a_null_terminated_description"))
+        .with(Evidence::probe("mutation: 'bye code big-endian' CAUGHT, 'bye terminator optional' CAUGHT")),
+        // -- still not implemented, named so the module list cannot imply otherwise
         Claim::new(
             "gnutella.handshake",
             "UNVERIFIED, not implemented: the connection handshake headers (GNUTELLA CONNECT/OK, X-Try, Pong-Caching, and the rest)",
             Tier::Unverified,
         ),
         Claim::new(
-            "gnutella.push_and_bye",
-            "UNVERIFIED, not implemented: Push (0x40) and Bye (0x02) descriptor bodies",
+            "gnutella.query_hit.eqhd_block",
+            "UNVERIFIED, not implemented: the RECOMMENDED vendor block that may follow a result set (Vendor Code, Open Data Size, the two flag bytes with their reversed push bit, then private and optional XML data). The parser stops at the servent id and does not model it",
             Tier::Unverified,
         ),
         Claim::new(
@@ -96,9 +142,8 @@ fn every_claim_of_this_crate_obeys_the_evidence_rule() {
         .map(|c| c.id.as_str())
         .collect();
     for must in [
-        "gnutella.query_hit",
         "gnutella.handshake",
-        "gnutella.push_and_bye",
+        "gnutella.query_hit.eqhd_block",
         "gnutella.live",
     ] {
         assert!(unverified.contains(&must), "{must} must be declared Unverified");

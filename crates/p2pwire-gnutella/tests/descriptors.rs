@@ -269,21 +269,42 @@ fn an_empty_search_string_is_valid() {
 }
 
 #[test]
-fn a_query_hits_payload_is_preserved_as_unknown() {
-    // QueryHit's result set is not modelled, so it must round-trip as raw bytes rather
-    // than being dropped - a servent that cannot forward a QueryHit cannot be a useful
-    // servent.
-    let payload = b"some queryhit bytes".to_vec();
+fn a_query_hit_is_parsed_rather_than_forwarded_as_raw_bytes() {
+    // This test used to assert the opposite: that QueryHit's payload stayed `Unknown` and
+    // round-tripped as opaque bytes, because the result set was not modelled. It is modelled
+    // now (`descriptor_bodies.rs`), so the assertion is inverted: a well-formed QueryHit must
+    // come back as `Descriptor::QueryHit`, and its re-encoded bytes must match the input.
+    //
+    // The forwarding guarantee it was protecting is kept: a QueryHit this crate CAN parse
+    // still re-encodes to the same bytes, so a relay is unaffected. Only descriptors the
+    // crate still does not model (e.g. a vendor type) remain `Unknown`.
+    let mut payload = vec![1u8];
+    payload.extend_from_slice(&6346u16.to_le_bytes());
+    payload.extend_from_slice(&[10, 1, 2, 3]);
+    payload.extend_from_slice(&1000u32.to_le_bytes());
+    payload.extend_from_slice(&1u32.to_le_bytes());
+    payload.extend_from_slice(&99u32.to_le_bytes());
+    payload.extend_from_slice(b"f.mp3\0\0");
+    payload.extend_from_slice(&[7u8; 16]);
+
     let d = Descriptor::parse(kind::QUERY_HIT, &payload).unwrap();
-    assert_eq!(
-        d,
-        Descriptor::Unknown {
-            kind: kind::QUERY_HIT,
-            payload: payload.clone()
-        }
+    assert!(
+        matches!(d, Descriptor::QueryHit(_)),
+        "a well-formed QueryHit must be parsed, not forwarded blind"
     );
     assert_eq!(d.kind(), kind::QUERY_HIT);
-    assert_eq!(d.encode(), payload);
+    assert_eq!(d.encode(), payload, "and must re-encode to the same bytes");
+
+    // A descriptor this crate genuinely does not model is still preserved verbatim.
+    let other = Descriptor::parse(0x55, b"vendor bytes").unwrap();
+    assert_eq!(
+        other,
+        Descriptor::Unknown {
+            kind: 0x55,
+            payload: b"vendor bytes".to_vec()
+        }
+    );
+    assert_eq!(other.encode(), b"vendor bytes");
 }
 
 #[test]
