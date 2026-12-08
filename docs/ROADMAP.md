@@ -21,7 +21,7 @@ line of gate output.
 | # | step | gate |
 | --- | --- | --- |
 | 1 | `p2pwire-bittorrent` — **partial**: metainfo + v1/v2 info hashes are implemented (`fc9d654`, 54 tests); the remaining clause is the real-`.torrent` witness | obtain a real `.torrent` and confirm its v1/v2 info hashes reproduce. Blocked on: no `.torrent` on this host and `librqbit` 9.1 fails to compile here (E0080), so the witness is unavailable — NOT done |
-| 2 | one crate per remaining census protocol — Japanese networks (Winny/Share), WinMX, Syncthing BEP, Tribler, RetroShare, Ares, Filetopia, IPFS, Hypercore, Tox, Freenet, I2P, GNUnet, NNTP, OpenNap, FastTrack, Overnet, APPN, WebRTC/WebTorrent, OpenFT, DarkMX-over-Tor | each crate carries its own `tests/claims.rs` and a suite that runs its claims rule |
+| 2 | one crate per remaining census protocol — Japanese networks (Winny/Share), WinMX, Syncthing BEP, Tribler, RetroShare, Ares, Filetopia, IPFS, Hypercore, Freenet, I2P, GNUnet, NNTP, OpenNap, FastTrack, Overnet, APPN, WebRTC/WebTorrent, OpenFT, DarkMX-over-Tor | each crate carries its own `tests/claims.rs` and a suite that runs its claims rule |
 | 3 | `p2pwire-blocks` — piece scheduling and verification, extracted once ed2k **and** BitTorrent both exist | extracted from two real implementations, not designed in advance; both crates' suites stay green after the move |
 | 4 | body-parsing for the crates that frame only: gnutella QueryHit/handshake/Push/Bye, G2's packet bodies | a live exchange, or a captured message set, for the descriptors listed in each crate's `tests/claims.rs` as Unverified |
 
@@ -37,6 +37,7 @@ line of gate output.
 | 6 | `p2pwire-soulseek` — framings, login, peer negotiation, zlib search responses | `2ab3346` | `cargo test -p p2pwire-soulseek` -> `45 passed, 0 failed`; the spec's login byte stream reproduces exactly; 6 CPython zlib streams decode incl. 2 dynamic-Huffman; clippy 0 warnings; 11/11 mutants caught |
 | 7 | `p2pwire-gnutella` — 23-byte descriptor header, Ping/Pong/Query, GGEP block | `f1fab5c` | `cargo test -p p2pwire-gnutella` -> `31 passed, 0 failed`; clippy 0 warnings; 12/12 mutants caught |
 | 8 | `p2pwire-gnutella2` — control-byte framing, nested packets, three-block hub handshake | `a375922` | `cargo test -p p2pwire-gnutella2` -> `39 passed, 0 failed`; clippy 0 warnings; 14/14 mutants caught; Shareaza's `0x48 0x10 'T' 'O'` vector parses |
+| 9 | `p2pwire-tox` — NaCl `crypto_box` from its primitives, DHT packet framing, packed nodes, LAN discovery | `d8f3e54` | `cargo test -p p2pwire-tox` -> `30 passed, 0 failed`; clippy 0 warnings; 19/20 mutants caught (survivor provably equivalent: `& 0x7f` on a 2-or-10 family); seal reproduces libsodium 1.0.22 `0eb45bb6…581b` byte for byte |
 
 A step is done because its gate ran and printed, not because it merged. Quote the
 command and its output line in the commit.
