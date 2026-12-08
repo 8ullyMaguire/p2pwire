@@ -333,6 +333,18 @@ fn every_claim_of_this_crate_obeys_the_evidence_rule() {
         .with(Evidence::probe("tests/pong.rs, 7 tests"))
         .with(Evidence::probe("NOT MEASURED: no ping exchange has been captured on a wire")),
 
+        Claim::new(
+            "g2.discovery_request_and_its_answer",
+            "a DIS is a bare five-byte datagram, and the answer is a KHL holding the responder as /CH and the asker's address as /YOURIP",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("Shareaza DiscoveryServices.cpp:985 `Datagrams.Send( &addr, CG2Packet::New( G2_PACKET_DISCOVERY ), TRUE, 0, FALSE )` — no body"))
+        .with(Evidence::probe("Shareaza G2Packet.cpp:1280 OnDiscovery — builds CreateKHLPacket(), appends a /CH declaring 18 bytes, then /YOURIP with `WriteLongLE( pHost->sin_addr )`"))
+        .with(Evidence::probe("scratch/discovery_writer.py, a transcription of that block, produces the same 22-byte /CH (body exactly 18) and the same 12-byte /YOURIP"))
+        .with(Evidence::probe("tests/discovery.rs, 4 tests; 6 mutants 6 caught 0 survived (scratch/discovery_mutate.py)"))
+        .with(Evidence::probe("NOT IMPLEMENTED, and not guessed: DISCA, DISCH, DISCL and DISCR are declared in G2Packet.h:87-90 and constructed nowhere in the trunk — `grep -rn G2_PACKET_DISCOVERY_ANS` over Shareaza's sources finds the declaration and no use"))
+        .with(Evidence::probe("NOT MEASURED: no discovery datagram has been captured on a wire")),
+
     ];
 
     for c in &claims {

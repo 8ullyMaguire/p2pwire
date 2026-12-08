@@ -62,6 +62,11 @@ pub struct Khl {
     pub hubs: Vec<Hub>,
     /// `/TS` at the root, the sender's clock, used by Shareaza to adjust `seen`.
     pub timestamp: Option<u32>,
+    /// `/YOURIP`, the address the receiver's datagram appeared to come from.
+    ///
+    /// `OnDiscovery` appends this to the answer, which is the only way a firewalled peer
+    /// learns what the network sees it as.
+    pub your_ip: Option<[u8; 4]>,
 }
 
 impl Khl {
@@ -79,6 +84,11 @@ impl Khl {
                     if let Some(hub) = hub_from_packet(child, child.name == b"NH")? {
                         out.hubs.push(hub);
                     }
+                }
+                b"YOURIP" if child.payload.len() >= 4 => {
+                    let mut ip = [0u8; 4];
+                    ip.copy_from_slice(&child.payload[..4]);
+                    out.your_ip = Some(ip);
                 }
                 b"TS" if child.payload.len() >= 4 => {
                     out.timestamp =
@@ -126,6 +136,9 @@ impl Khl {
             }
             node.payload = tail;
             p = p.child(node);
+        }
+        if let Some(ip) = self.your_ip {
+            p = p.child(Packet::with_payload("YOURIP", ip.to_vec()));
         }
         if let Some(ts) = self.timestamp {
             p = p.child(Packet::with_payload("TS", ts.to_be_bytes().to_vec()));

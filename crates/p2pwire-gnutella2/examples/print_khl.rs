@@ -7,6 +7,7 @@ fn main() {
             Hub { neighbour: false, addr: [10, 0, 0, 5], port: 5000, leafs: Some(3), leaf_limit: None, vendor: None, key: Some(0x11223344), seen: Some(1700000000) },
         ],
         timestamp: Some(1700000123),
+        your_ip: None,
     };
     for b in k.to_packet().unwrap().encode().unwrap() { print!("{b:02x}"); }
     println!();

@@ -45,6 +45,7 @@
 pub mod bodies;
 pub mod handshake;
 pub mod crawl;
+pub mod discovery;
 pub mod haw;
 pub mod hit;
 pub mod khl;
@@ -56,6 +57,7 @@ pub use handshake::{
 };
 pub use hit::{Hash, Hit, QueryHit};
 pub use crawl::{CrawlAnswer, CrawlKind, CrawlNode, CrawlRequest, Gps};
+pub use discovery::Discovery;
 pub use haw::Haw;
 pub use khl::{Hub, Khl};
 pub use ping::{Ping, Pong};

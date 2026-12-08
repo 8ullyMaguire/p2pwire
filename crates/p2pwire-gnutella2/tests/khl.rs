@@ -153,6 +153,7 @@ fn encoding_round_trips_through_a_guest_transcription() {
             },
         ],
         timestamp: Some(1_700_000_123),
+        your_ip: None,
     };
     let bytes = khl.to_packet().expect("packet").encode().expect("encode");
     let (packet, used) = Packet::parse(&bytes, false).expect("parse");
@@ -174,12 +175,12 @@ fn a_vendor_code_longer_than_four_characters_is_refused_because_peers_read_four(
         seen: None,
     };
     assert_eq!(
-        Khl { hubs: vec![hub.clone()], timestamp: None }.to_packet().unwrap_err(),
+        Khl { hubs: vec![hub.clone()], timestamp: None, your_ip: None }.to_packet().unwrap_err(),
         G2Error::BadVendor("TOOLONG".to_string())
     );
 
     hub.vendor = Some("TOOL".to_string());
-    assert!(Khl { hubs: vec![hub], timestamp: None }.to_packet().is_ok());
+    assert!(Khl { hubs: vec![hub], timestamp: None, your_ip: None }.to_packet().is_ok());
 }
 
 #[test]
@@ -198,6 +199,7 @@ fn a_neighbour_hub_carries_no_timestamp_so_its_tail_is_six_bytes() {
             seen: Some(123),
         }],
         timestamp: None,
+        your_ip: None,
     };
     let bytes = khl.to_packet().expect("packet").encode().expect("encode");
     let (packet, _) = Packet::parse(&bytes, false).expect("parse");
@@ -223,6 +225,7 @@ fn a_query_key_rides_in_the_hub_and_comes_back() {
             seen: Some(1),
         }],
         timestamp: None,
+        your_ip: None,
     };
     let bytes = khl.to_packet().expect("packet").encode().expect("encode");
     let (packet, _) = Packet::parse(&bytes, false).expect("parse");
@@ -277,6 +280,7 @@ fn a_two_character_vendor_still_occupies_four_bytes() {
             seen: None,
         }],
         timestamp: None,
+        your_ip: None,
     };
     let bytes = khl.to_packet().expect("packet").encode().expect("encode");
     let (packet, _) = Packet::parse(&bytes, false).expect("parse");
