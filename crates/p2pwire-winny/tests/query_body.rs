@@ -30,7 +30,8 @@ fn key() -> p2pwire_winny::KeyEntry {
         unk11: 0x9876_5432,
         time: 1_700_000_000,
         flag002: true,
-        flag12: false,
+        flag12: 0,
+        indirect: false,
     }
 }
 
@@ -172,4 +173,82 @@ fn several_hosts_and_keys_keep_their_order() {
     assert_eq!(back.keys[0].hash, [0xAB; 16]);
     assert_eq!(back.keys[1].hash, [0xCD; 16]);
     assert_eq!(back, q);
+}
+
+#[test]
+fn the_lead_byte_is_the_message_tag_thirteen() {
+    // `mf_CQuery_0070` opens `arg_0[0]=13;` — the byte is not a caller's choice, it is
+    // the tag that makes the body a query. The reader skips it, so a relay must keep
+    // whatever arrived; a body composed from scratch must carry thirteen.
+    assert_eq!(Query::default().lead, 13);
+    assert_eq!(Query::default().encode()[0], 13, "a fresh query starts with its tag");
+    // And it survives a parse, because a relay re-emits it rather than re-deriving it.
+    let mut wire = Query::default().encode();
+    wire[0] = 7;
+    assert_eq!(Query::parse(&wire).expect("decode").0.lead, 7);
+}
+
+#[test]
+fn an_indirect_record_zeroes_its_second_address_and_keeps_twelve_bytes() {
+    // `mf_CQuery_0070`, the `arg_1` branch: an address, its port, then `memset(...,0,6)`.
+    // Four plus two plus six is twelve, the same as the two-address form, so the two are
+    // told apart by value and never by length.
+    let direct = p2pwire_winny::KeyEntry {
+        addr1: masked_addr([192, 168, 1, 9]), port1: 8080,
+        addr2: masked_addr([10, 0, 0, 7]), port2: 9000,
+        ..key()
+    };
+    let indirect = p2pwire_winny::KeyEntry { indirect: true, ..direct.clone() };
+    assert!(!direct.is_indirect());
+    assert!(indirect.is_indirect());
+    assert_eq!(
+        indirect.encode_key_record().len(),
+        direct.encode_key_record().len(),
+        "both forms are twelve bytes before the word that follows"
+    );
+    let w = indirect.encode_key_record();
+    assert_eq!(&w[6..12], &[0u8; 6], "the second address and its port are zero");
+}
+
+#[test]
+fn a_key_whose_flag_exceeds_four_is_dropped_from_the_body_but_counted_apart() {
+    // `if (*(unsigned char *)&local_06->m_flg_unk12 > 4) continue;` — a record past four
+    // is stale and is not written, and the count written is the number kept.
+    let mut fresh = key();
+    fresh.flag12 = 4;
+    let mut stale = key();
+    stale.flag12 = 5;
+    let q = Query { keys: vec![fresh, stale], ..Query::default() };
+    let wire = q.encode();
+    let (back, _) = Query::parse(&wire).expect("decode");
+    assert_eq!(back.keys.len(), 1, "the stale key is not on the wire");
+    assert_eq!(back.keys[0].flag12, 4);
+    assert_eq!(p2pwire_winny::KEEP_MAX_FLAG12, 4);
+}
+
+#[test]
+fn the_artefacts_writer_and_reader_disagree_by_two_bytes() {
+    // `mf_CQuery_0070` (the writer) does
+    //     local_01 = strlen(m_sz_filename__);
+    //     memcpy(arg_0+local_00, this, local_01);   local_00 += local_01;
+    // and `mf_CQuery_0080` (the reader) does
+    //     memcpy(m_sz_filename_, arg_0, filenamelen + 2);   arg_0 += 2 + filenamelen;
+    // Same struct, same file, two bytes apart. A body the artefact writes is therefore
+    // desynchronised by two bytes when the artefact reads it — from the filename onward.
+    // Its *key* record does not have the defect: there it copies `local_08 + 2`.
+    //
+    // This crate writes the reader's form, because the reader is what will consume it.
+    // Both offsets are asserted here so the disagreement is pinned rather than assumed.
+    let name = b"a query string";
+    let q = Query { filename: name.to_vec(), unk1: *b"abcdefghijk", ..Query::default() };
+    let wire = q.encode();
+    let reader_offset = 10 + name.len() + 2;   // where mf_CQuery_0080 resumes
+    let writer_offset = 10 + name.len();       // where mf_CQuery_0070 resumes
+    assert_eq!(&wire[reader_offset..reader_offset + 11], b"abcdefghijk");
+    assert_eq!(wire[writer_offset], 0, "the writer's offset lands on the first pad byte");
+    assert_eq!(reader_offset - writer_offset, 2);
+    // For the full fixture (one host, one key) a second transcription of the writer
+    // builds 121 bytes and this crate builds 123, the writer's bytes with two zeros at
+    // the writer's own offset. This keyless body is 40 rather than 38 for the same reason.
+    assert_eq!(wire.len(), 40);
 }

@@ -198,6 +198,35 @@ fn winny_claims_are_backed_by_a_reimplementation() {
         .with(Evidence::probe("tests/query_body.rs::a_peer_address_is_masked_with_0x5e_on_its_first_three_octets, and the round-trip fixture uses masked addresses so a fourth-octet mask would be caught"))
         .with(Evidence::probe("NOT MEASURED: whether the receiver unmasks before use is not visible in this function, which stores the bytes as they arrive")),
 
+        Claim::new(
+            "winny.query_tag_and_indirect_record",
+            "byte zero of a query is the constant tag 13, and a relayed key record is an address, its port, then six zero bytes — twelve bytes, the same length as the two-address form, so the forms are distinguished by value and never by length",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("71/CQuery.cpp mf_CQuery_0070 — `arg_0[0]=13;` and the `arg_1` branch's `memset(arg_0+local_00,0,6)`"))
+        .with(Evidence::probe("tests/query_body.rs::the_lead_byte_is_the_message_tag_thirteen and ::an_indirect_record_zeroes_its_second_address_and_keeps_twelve_bytes"))
+        .with(Evidence::probe("NOT MEASURED: the writer's NAT branches substitute the local address for the remote one, and which branch a real client takes is not observable here")),
+
+        Claim::new(
+            "winny.query_stale_key_drop_rule",
+            "a key record whose m_flg_unk12 exceeds 4 is omitted from the body and excluded from the count that precedes the records",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("71/CQuery.cpp mf_CQuery_0070 — two passes: `if (... m_flg_unk12>4) continue;` counting into local_05, then writing only those"))
+        .with(Evidence::probe("tests/query_body.rs::a_key_whose_flag_exceeds_four_is_dropped_from_the_body_but_counted_apart"))
+        .with(Evidence::probe("mutant \"stale keys are written anyway\" is caught")),
+
+        Claim::new(
+            "winny.query_artefact_writer_reader_divergence",
+            "the artefact's query writer emits a top-level filename as its length in bytes, while its own reader consumes length plus two — so the artefact cannot round-trip a query body it wrote, from the filename onward",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("71/CQuery.cpp mf_CQuery_0070 — `memcpy(arg_0+local_00,this,local_01)` where `local_01=strlen(...)`, then `local_00+=local_01`"))
+        .with(Evidence::probe("71/CQuery.cpp mf_CQuery_0080 — `memcpy(..., filenamelen+2)` and `arg_0 += 2 + filenamelen`"))
+        .with(Evidence::probe("scratch/winny_query_write.py, a transcription of the writer, builds 121 bytes for the fixture; scratch/winny_query_parse.py, a transcription of the reader, consumes 123 from the crate's body and agrees field by field. The crate's bytes are the writer's with two zeros at offset 24, the writer's own resume offset"))
+        .with(Evidence::probe("tests/query_body.rs::the_artefacts_writer_and_reader_disagree_by_two_bytes asserts both resume offsets"))
+        .with(Evidence::probe("NOT MEASURED: which form a real Winny 2.x accepts; the artefact's key record writes length+2, so the defect is in the top-level field alone")),
+
     ];
 
     for c in &claims {

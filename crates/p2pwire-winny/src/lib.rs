@@ -68,7 +68,9 @@ pub const RECV_CHUNK: usize = 0x0001_FFFC;
 
 pub mod query;
 
-pub use query::{masked_addr, HostEntry, KeyEntry, Query, ADDRESS_MASK};
+pub use query::{
+    masked_addr, HostEntry, KeyEntry, Query, ADDRESS_MASK, KEEP_MAX_FLAG12, QUERY_TAG,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WinnyError {

@@ -20,6 +20,13 @@ use crate::WinnyError;
 /// The mask `mf_CQuery_0030` applies to a peer address, on the first three octets.
 pub const ADDRESS_MASK: u8 = b'^';
 
+/// The tag `mf_CQuery_0070` writes in byte zero: `arg_0[0]=13;`.
+pub const QUERY_TAG: u8 = 13;
+
+/// A key record whose `m_flg_unk12` is above this is stale and is not written:
+/// `if (*(unsigned char *)&local_06->m_flg_unk12 > 4) continue;`.
+pub const KEEP_MAX_FLAG12: u8 = 4;
+
 /// Mask or unmask an address; the operation is its own inverse.
 pub fn masked_addr(addr: [u8; 4]) -> [u8; 4] {
     [
@@ -68,14 +75,21 @@ pub struct KeyEntry {
     pub time: u32,
     /// `m__unknown_002`.
     pub flag002: bool,
-    /// `m_flg_unk12`.
-    pub flag12: bool,
+    /// `m_flg_unk12`, a counter rather than a flag: a record above
+    /// [`KEEP_MAX_FLAG12`] is dropped from the body.
+    pub flag12: u8,
+    /// The form `mf_CQuery_0070` emits when it relays: an address and port, then six
+    /// zero bytes where the second address and its port would be. Twelve bytes either
+    /// way, so the two forms are told apart by value, never by length.
+    pub indirect: bool,
 }
 
 /// A query body.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Query {
-    /// The byte the reader skips, preserved so a relay can re-emit it unchanged.
+    /// The byte the reader skips. `mf_CQuery_0070` writes a constant [`QUERY_TAG`]
+    /// here, and [`Query::default`] therefore starts with one; a relay re-emits whatever
+    /// arrived rather than re-deriving it.
     pub lead: u8,
     /// The first flag byte.
     pub unk02: bool,
@@ -95,6 +109,60 @@ pub struct Query {
     pub hosts: Vec<HostEntry>,
     /// `m_vectorCKeyHeader_`.
     pub keys: Vec<KeyEntry>,
+}
+
+impl KeyEntry {
+    /// Whether this record carries a relayed address rather than two of its own.
+    pub fn is_indirect(&self) -> bool {
+        self.indirect || (self.addr2 == [0; 4] && self.port2 == 0)
+    }
+
+    /// The record as `mf_CQuery_0070` writes it, without the enclosing counts.
+    pub fn encode_key_record(&self) -> Vec<u8> {
+        let mut out = Vec::new();
+        out.extend_from_slice(&self.addr1);
+        out.extend_from_slice(&self.port1.to_le_bytes());
+        if self.indirect {
+            // `memset(arg_0 + local_00, 0, 6);`
+            out.extend_from_slice(&[0; 6]);
+        } else {
+            out.extend_from_slice(&self.addr2);
+            out.extend_from_slice(&self.port2.to_le_bytes());
+        }
+        out.extend_from_slice(&self.unk0.to_le_bytes());
+        out.extend_from_slice(&self.hash);
+        out.push(self.filename.len().min(255) as u8);
+        out.extend_from_slice(&self.filename[..self.filename.len().min(255)]);
+        // The key filename is `memcpy(..., local_08 + 2)` — the form the reader wants.
+        out.extend_from_slice(&[0, 0]);
+        out.extend_from_slice(&self.unk1);
+        let n = self.unk2.len().min(11);
+        out.push(n as u8);
+        out.extend_from_slice(&self.unk2[..n]);
+        out.extend_from_slice(&self.unk10.to_le_bytes());
+        out.extend_from_slice(&self.unk11.to_le_bytes());
+        out.extend_from_slice(&self.time.to_le_bytes());
+        out.push(u8::from(self.flag002));
+        out.push(self.flag12);
+        out
+    }
+}
+
+impl Default for Query {
+    fn default() -> Query {
+        Query {
+            lead: QUERY_TAG,
+            unk02: false,
+            unk01: false,
+            unk03: false,
+            bbs: false,
+            unk2: 0,
+            filename: Vec::new(),
+            unk1: [0; 11],
+            hosts: Vec::new(),
+            keys: Vec::new(),
+        }
+    }
 }
 
 struct Cursor<'a> {
@@ -193,7 +261,8 @@ impl Query {
                 unk11: c.u32()?,
                 time: c.u32()?,
                 flag002: c.u8()? != 0,
-                flag12: c.u8()? != 0,
+                flag12: c.u8()?,
+                indirect: addr2 == [0; 4] && port2 == 0,
             });
         }
 
@@ -232,26 +301,15 @@ impl Query {
             out.extend_from_slice(&h.addr);
             out.extend_from_slice(&h.unk.to_le_bytes());
         }
-        out.extend_from_slice(&(self.keys.len() as u16).to_le_bytes());
-        for k in &self.keys {
-            out.extend_from_slice(&k.addr1);
-            out.extend_from_slice(&k.port1.to_le_bytes());
-            out.extend_from_slice(&k.addr2);
-            out.extend_from_slice(&k.port2.to_le_bytes());
-            out.extend_from_slice(&k.unk0.to_le_bytes());
-            out.extend_from_slice(&k.hash);
-            out.push(k.filename.len() as u8);
-            out.extend_from_slice(&k.filename);
-            out.extend_from_slice(&[0, 0]);
-            out.extend_from_slice(&k.unk1);
-            let n = k.unk2.len().min(11);
-            out.push(n as u8);
-            out.extend_from_slice(&k.unk2[..n]);
-            out.extend_from_slice(&k.unk10.to_le_bytes());
-            out.extend_from_slice(&k.unk11.to_le_bytes());
-            out.extend_from_slice(&k.time.to_le_bytes());
-            out.push(u8::from(k.flag002));
-            out.push(u8::from(k.flag12));
+        // `local_05` counts only what is kept, and that count is what goes on the wire.
+        let kept: Vec<&KeyEntry> = self
+            .keys
+            .iter()
+            .filter(|k| k.flag12 <= KEEP_MAX_FLAG12)
+            .collect();
+        out.extend_from_slice(&(kept.len() as u16).to_le_bytes());
+        for k in kept {
+            out.extend_from_slice(&k.encode_key_record());
         }
         out
     }
