@@ -10,6 +10,37 @@
 
 ---
 
+## Ledger — the only state list
+
+The loops reads this table. Prose sections below carry the reasoning; this table
+carries the state. A crate that shipped moves to `### Done` with its commit and one
+line of gate output.
+
+### Open
+
+| # | step | gate |
+| --- | --- | --- |
+| 1 | `p2pwire-bittorrent` — canonical bencode codec (reject duplicate keys, unsorted dict, malformed lengths; encoder writes canonical only) | `bencode` round-trip suite green incl. the duplicate-key and unsorted-dict rejection tests |
+| 2 | `p2pwire-bittorrent` — metainfo with **both** v1 SHA-1 and v2 SHA-256 info hashes (BEP 52), cross-checked against a real `.torrent` | a real torrent's v1 and v2 info hashes reproduce, and a v2-only torrent's hash matches `mktorrent`/`libtorrent`'s value |
+| 3 | `p2pwire-bittorrent` — peer wire handshake + message framing (length-prefixed, keep-alive) | handshake round-trip and framing suite green; a real peer's handshake bytes parse |
+| 4 | `p2pwire-bittorrent` — BEP 10 extension protocol + BEP 9 `ut_metadata` codec | extension handshake dict round-trips; `ut_metadata` piece decode proven against a pinned sample |
+| 5 | `p2pwire-dc` — NMDC `$Key Value\|` codec, both hub and client directions | lock/hello codec suite green both directions; a real hub's `$Lock` parses |
+| 6 | `p2pwire-dc` — ADC `B`-prefixed codec with its own escaping rules | ADC message round-trip suite green incl. escaping edge cases |
+| 7 | `p2pwire-soulseek` — message codec (4-byte code + typed body), login/peer/branch families | codec round-trip suite green; diffed against `soulseek-rs-lib` for one real message |
+| 8 | `p2pwire-gnutella` — servent framing, descriptor set, query/query-hit | descriptor en/decode suite green against a captured servent message |
+| 9 | `p2pwire-gnutella2` — G2's own framing and descriptors (a distinct protocol, not a variant) | G2 framing suite green; hub handshake parses |
+| 10 | one crate per remaining census protocol — Japanese networks, WinMX, Syncthing BEP, Tribler, RetroShare, Ares, Filetopia, IPFS, Hypercore, Tox, Freenet, I2P, GNUnet, NNTP | each crate carries its own `tests/claims.rs` and a suite that runs its claims rule |
+| 11 | `p2pwire-blocks` — piece scheduling and verification, extracted once ed2k **and** BitTorrent both exist | extracted from two real implementations, not designed in advance; both crates' suites stay green after the move |
+
+### Done
+
+*(empty in this table — the shipped crates are documented in the sections below)*
+
+A step is done because its gate ran and printed, not because it merged. Quote the
+command and its output line in the commit.
+
+---
+
 ## shipped — `p2pwire-ed3k` (foundation)
 
 The [ed3k specification](https://github.com/ed3k-protocol/ed3k-spec) is a draft
@@ -96,14 +127,6 @@ a foundation, not a client.
 
 ---
 
-## next — `p2pwire-bittorrent`
-
-**The largest gap in the census by user count**, and the one where an existing
-crate is best beaten on strictness rather than features — see the BitTorrent section
-below for what that means concretely.
-
----
-
 ## planned — `p2pwire-dc`
 
 No NMDC crate and no ADC crate exist, on a live network, with both protocols
@@ -117,7 +140,20 @@ crate models both directions rather than a client half with a hub-shaped hole.
 
 ---
 
-## planned — `p2pwire-bittorrent`
+### Why BitTorrent is next, and the consumer that already exists
+
+`p2pwire-ed2k` shipped (`3742e01`) with `p2pwire-ed3k` cross-checking its user hash byte
+for byte — the workspace now has a precedent for how a second implementation is tested:
+against a *different* implementation, never against itself.
+
+The BitTorrent client already running in the estate is the Spacedrive fork's transport
+layer, which gates `librqbit` behind a Cargo feature (`swarm = ["dep:librqbit"]`,
+`default = []`). That fork is the target consumer for this crate's strict half, because
+`librqbit` is the *client* and this is the layer beneath it.
+
+---
+
+## next — `p2pwire-bittorrent`
 
 The strict, spec-shaped half: canonical bencode (shortest varints, sorted dictionary
 keys, duplicate-key rejection, and a decoder that accepts any valid encoding while
