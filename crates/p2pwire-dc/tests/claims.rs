@@ -59,8 +59,51 @@ fn every_claim_carries_its_evidence() {
             Tier::Unverified,
         ),
         Claim::new(
-            "dc.adc.codec",
-            "UNVERIFIED, not implemented: the ADC B-prefixed binary codec (row 3 of the Ledger)",
+            "dc.adc.escapes",
+            "exactly three escapes (\\s, \\n, \\\\) are defined, and §3.1 requires a message containing any other to be discarded",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("ADC Protocol §3.1 and §3.2 (https://adc.sourceforge.io/ADC.html)"))
+        .with(Evidence::probe("tests/adc_codec.rs::an_unknown_escape_discards_the_message"))
+        .with(Evidence::probe("tests/adc_codec.rs::a_trailing_backslash_is_not_a_backslash")),
+        Claim::new(
+            "dc.adc.type_drives_header",
+            "the routing letter decides whether my_sid, target_sid, my_cid or a feature list follows, so it must be read before parameters",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("ADC Protocol §3.2 message syntax: b/cih/de/f/u_message_header"))
+        .with(Evidence::probe("tests/adc_codec.rs::a_client_message_has_no_sid"))
+        .with(Evidence::probe("mutation: 'F has no sid' and 'D has no target' are both CAUGHT")),
+        Claim::new(
+            "dc.adc.feature_sign",
+            "an F broadcast's + and - prefixes mean required and excluded, so the sign is semantic and is not flattened",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("ADC Protocol §3.3: the F type sends to clients supporting all + and no - features"))
+        .with(Evidence::probe("tests/adc_codec.rs::a_feature_broadcast_collects_its_plus_and_minus_names")),
+        Claim::new(
+            "dc.adc.named_value_colon",
+            "a named parameter's value is introduced by `:`, which is syntax and not part of the value; a bare name means no information",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("ADC Protocol §3.2 named_parameter ::= parameter_name parameter_value?"))
+        .with(Evidence::probe("tests/adc_codec.rs::a_named_parameter_with_no_value_is_present_but_empty")),
+        Claim::new(
+            "dc.adc.positional_vs_named_undecidable",
+            "positional-vs-named cannot be decided without the command schema, because a positional may begin with 2-4 uppercase characters; `fields` is the unambiguous view",
+            Tier::Measured,
+        )
+        .with(Evidence::probe("tests/adc_codec.rs::every_parameter_is_also_available_unsplit: SUP's BASE positional is indistinguishable from a bare name"))
+        .with(Evidence::probe("tests/adc_codec.rs::a_feature_broadcast_collects_its_plus_and_minus_names")),
+        Claim::new(
+            "dc.adc.round_trip",
+            "each of the eight routing kinds round-trips through parse and encode unchanged",
+            Tier::Measured,
+        )
+        .with(Evidence::probe("tests/adc_codec.rs::a_message_round_trips_through_encode")),
+        Claim::new(
+            "dc.adc.not_schema_aware",
+            "UNVERIFIED: no ADC command's parameter schema is modelled, so `named` is a heuristic for commands whose positionals are not name-shaped",
             Tier::Unverified,
         ),
         Claim::new(
@@ -80,7 +123,7 @@ fn every_claim_carries_its_evidence() {
         .filter(|c| c.tier == Tier::Unverified)
         .map(|c| c.id.as_str())
         .collect();
-    for must in ["dc.adc.codec", "dc.nmdc.hub_state", "dc.transfer"] {
+    for must in ["dc.adc.not_schema_aware", "dc.nmdc.hub_state", "dc.transfer"] {
         assert!(unverified.contains(&must), "{must} must be declared Unverified");
     }
 }

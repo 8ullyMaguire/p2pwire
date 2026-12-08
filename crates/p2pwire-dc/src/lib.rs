@@ -24,6 +24,8 @@
 
 #![deny(unsafe_code)]
 
+pub mod adc;
 pub mod nmdc;
 
+pub use adc::{AdcError, Kind, Message as AdcMessage};
 pub use nmdc::{lock2key, Command, NmdcError, COMMAND_END, COMMAND_START, SPACE_ESCAPE};
