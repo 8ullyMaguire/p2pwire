@@ -187,6 +187,52 @@ fn every_claim_of_this_crate_obeys_the_evidence_rule() {
             "UNVERIFIED: nothing here has been exercised against a live G2 node; the witness is Shareaza's source and the G2 project's spec pages",
             Tier::Unverified,
         ),
+        Claim::new(
+            "g2.qh2_hit_descriptor",
+            "a QH2 hit is an H descriptor whose children are URN digests, DN name and size, SZ for sizes at or above 4 GiB, URL, G, ID, CSC, PART, COLLECT, BOGUS and PVU",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("Shareaza QueryHit.cpp:1297 CQueryHit::ReadG2Packet — the switch over child types, the per-name minimum digest lengths, and the trailing `if ( ! HasHash() ) AfxThrowUserException()`"))
+        .with(Evidence::probe("Shareaza LocalSearch.cpp:436 CLocalSearch::AddHitG2 — the write order, the `sizeof(prefix)` NUL-terminated URN names, and the 4 GiB split that moves the size into SZ"))
+        .with(Evidence::probe("tests/qh2.rs::shareazas_own_bytes_decode_to_the_same_hit — 113 bytes from scratch/qh2_writer.py, an independent transcription sharing no code with this crate"))
+        .with(Evidence::probe("tests/qh2.rs, 14 mutants, 14 caught 0 survived (scratch/qh2_mutate.py)")),
+
+        Claim::new(
+            "g2.qh2_sz_is_endian_dependent",
+            "an eight-byte SZ honours the packet's big-endian flag, so an unflagged hit carries a little-endian size while the four-byte DN prefix is unconditionally big-endian",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("Shareaza Packet.h:265 ReadInt64 and Packet.h:420 WriteInt64 both branch on m_bBigEndian; ReadLongBE, used for the four-byte DN prefix, does not"))
+        .with(Evidence::probe("tests/qh2.rs::a_file_over_four_gigabytes_moves_its_size_into_sz_and_leaves_dn_nameless and ::a_big_endian_hit_carries_a_big_endian_size"))
+        .with(Evidence::probe("NOT MEASURED: no Shareaza peer has been observed sending a file at or above 4 GiB")),
+
+        Claim::new(
+            "g2.q2_query_body",
+            "a Q2 carries UDP or QKY, then URN digests, DN keywords only when no digest is present, MD, SZR, I, NAT, and finally the 16-byte GUID as payload",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("Shareaza QuerySearch.cpp:303 CQuerySearch::ToG2Packet — every WritePacket call in order, including the `else if` that makes UDP and QKY exclusive"))
+        .with(Evidence::probe("tests/q2.rs::every_child_precedes_the_zero_separator and ::a_query_round_trips_through_its_own_wire_form"))
+        .with(Evidence::probe("scratch/q2_writer.py, an independent transcription of the same function, produces bytes identical to the crate's for a query with UDP, bitprint, a size range and two interest flags"))
+        .with(Evidence::probe("tests/q2.rs, 14 mutants, 14 caught 0 survived (scratch/q2_mutate.py)")),
+
+        Claim::new(
+            "g2.q2_udp_address_is_little_endian",
+            "the UDP child's IPv4 address is written little-endian while its port is big-endian, because the source calls WriteLongLE(sin_addr) then WriteShortBE(htons(sin_port))",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("Shareaza QuerySearch.cpp:313-316 — WriteLongLE for the address, WriteShortBE for the pre-swapped port"))
+        .with(Evidence::probe("tests/q2.rs::a_udp_endpoint_is_a_little_endian_address_then_a_big_endian_port pins the exact six bytes c0 00 02 07 18 ca"))
+        .with(Evidence::probe("NOT MEASURED: no Shareaza query has been captured on a wire")),
+
+        Claim::new(
+            "g2.q2_size_restriction_rounds_outward",
+            "SZR rounds the minimum down and the maximum up to a 1 MiB boundary, so a peer is never asked for a narrower range than the searcher meant",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("Shareaza QuerySearch.cpp:397-420 — `m_nMinSize & 0xfffffffffff00000` and `m_nMaxSize | 0x00000000000fffff`"))
+        .with(Evidence::probe("tests/q2.rs::a_size_restriction_is_eight_bytes_and_rounds_outward_to_one_megabyte")),
+
     ];
 
     for c in &claims {

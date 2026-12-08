@@ -44,10 +44,14 @@
 
 pub mod bodies;
 pub mod handshake;
+pub mod hit;
+pub mod query;
 
 pub use handshake::{
     Block, Decision, ErrorLine, HandshakeError, StatusKind,
 };
+pub use hit::{Hash, Hit, QueryHit};
+pub use query::{Query, UdpEndpoint};
 
 /// The largest a length field may be, per Shareaza's `ASSERT( nLength <= 0xFFFFFF )`.
 pub const MAX_LENGTH: usize = 0xff_ffff;
@@ -98,6 +102,18 @@ pub enum G2Error {
     ReservedFlag(u8),
     /// A child packet extended beyond its parent.
     ChildOverrunsParent,
+    /// A `URN` child named a digest Shareaza does not know, or carried a digest
+    /// shorter than that name requires. The string says which.
+    BadUrn(String),
+    /// A `Q2` query carried neither a digest nor keywords, so there is nothing to
+    /// match on. Shareaza's `ToG2Packet` would emit a query no peer can answer.
+    QueryWithoutCriteria,
+    /// A hit descriptor carried no `URN`, so it names no file. Shareaza ends its
+    /// reader with `if ( ! HasHash() ) AfxThrowUserException()`.
+    HitWithoutHash,
+    /// A hit's group identifier was above 7. Readers clamp; this crate refuses to
+    /// write a value that means something else on the wire.
+    BadGroup(u8),
     /// A packet body was shorter than the field it was supposed to contain.
     BodyTooShort {
         /// Which packet and child, e.g. `LNI/NA`.
@@ -120,6 +136,10 @@ impl std::fmt::Display for G2Error {
                 write!(f, "reserved control-byte bit set: {b:#04x}")
             }
             G2Error::ChildOverrunsParent => write!(f, "a child packet extends past its parent"),
+            G2Error::BadUrn(s) => write!(f, "URN {s} is not one Shareaza accepts"),
+            G2Error::QueryWithoutCriteria => write!(f, "query carries no hash and no keywords"),
+            G2Error::HitWithoutHash => write!(f, "hit descriptor carries no URN"),
+            G2Error::BadGroup(g) => write!(f, "group identifier {g} is above 7"),
             G2Error::BodyTooShort { what, want, got } => {
                 write!(f, "{what} needs {want} bytes, got {got}")
             }

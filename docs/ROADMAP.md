@@ -21,7 +21,7 @@ line of gate output.
 | # | step | gate |
 | --- | --- | --- |
 | 2 | one crate per remaining census protocol — **Winny** message bodies (transport shipped, `eef45b2`), **Share (P2P)**, **WinMX PNP**, **Filetopia**, **Perfect Dark**. APPN struck: `docs/PROTOCOLS.md` excludes it as SNA peer networking. DarkMX struck: not in the census. **Share is staged, not blocked**: the handshake bytes are pinned from eEye's "Inside Share" deck and recorded in `docs/PROTOCOLS.md`, but its RC6 variant's block size is 4 bytes (not standard RC6's 16), and the round count and schedule constants are absent from every accessible source — building on a guess would not interoperate. **Perfect Dark has no artefact**: the `perfect-dark` repositories are decompilations of the N64 game, a name collision | each crate carries its own `tests/claims.rs` and a suite that runs its claims rule |
-| 3 | body-parsing for the crates that frame only — **partly done**: gnutella QueryHit/Push/Bye (`f0cb678`) and G2 LNI/PUSH (`7533e5a`) are implemented and mutated; still open: G2's Q2, QH2, QHT, PO, KHL, HAW, CRAWL\*/DISC\* bodies, and gnutella's connection handshake | a live exchange or captured message set for the descriptors each crate's `tests/claims.rs` still lists as Unverified |
+| 3 | body-parsing for the crates that frame only — **partly done**: gnutella QueryHit/Push/Bye (`f0cb678`), G2 LNI/PUSH (`7533e5a`), and G2 **Q2 + QH2** (`PENDING`) are implemented and mutated; still open: G2's QHT, PO, KHL, HAW, CRAWL\*/DISC\* bodies, and gnutella's connection handshake | a live exchange or captured message set for the descriptors each crate's `tests/claims.rs` still lists as Unverified |
 
 
 ### Done
