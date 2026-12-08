@@ -2,6 +2,10 @@
 
 Interoperable pieces of peer-to-peer file-sharing protocols, as Rust crates.
 
+[![crates](https://img.shields.io/badge/crates-p2pwire--core%20%7C%20p2pwire--fixtures%20%7C%20p2pwire--fopnu-blue)](#crates)
+[![license](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE)
+[![tests](https://img.shields.io/badge/tests-61%20passing-brightgreen)](crates/p2pwire-fopnu/tests/published.rs)
+
 p2pwire is a workspace of small, independently usable crates built from
 **measurement**: packet captures, disassembly, debugger traces and live exchanges
 against real clients. It exists so that the next person writing a BitTorrent,
@@ -43,7 +47,11 @@ crate cannot drift away from its evidence without going red.
 | `p2pwire-fopnu` | Fopnu v1.68 datagram format, recovered by measurement | usable |
 
 Planned, in this order: `p2pwire-bittorrent`, `p2pwire-ed2k`, `p2pwire-ed3k`,
-`p2pwire-gnutella`, `p2pwire-dc`, `p2pwire-soulseek`.
+`p2pwire-gnutella`, `p2pwire-dc`, `p2pwire-soulseek`. Each one's sources, scope and
+the reason for its position in the queue are in [docs/ROADMAP.md](docs/ROADMAP.md).
+
+Contributions follow one rule and a fixtures policy; see
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Why Fopnu first
 
