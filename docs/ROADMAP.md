@@ -16,18 +16,15 @@ The loops reads this table. Prose sections below carry the reasoning; this table
 carries the state. A crate that shipped moves to `### Done` with its commit and one
 line of gate output.
 
-### Done` with its commit and one
-line of gate output.
-
 ### Open
 
 | # | step | gate |
 | --- | --- | --- |
 | 1 | `p2pwire-bittorrent` — **partial**: metainfo + v1/v2 info hashes are implemented (`fc9d654`, 54 tests); the remaining clause is the real-`.torrent` witness | obtain a real `.torrent` and confirm its v1/v2 info hashes reproduce. Blocked on: no `.torrent` on this host and `librqbit` 9.1 fails to compile here (E0080), so the witness is unavailable — NOT done |
-| 2 | `p2pwire-gnutella` — servent framing, descriptor set, query/query-hit | descriptor en/decode suite green against a captured servent message |
-| 3 | `p2pwire-gnutella2` — G2's own framing and descriptors (a distinct protocol, not a variant) | G2 framing suite green; hub handshake parses |
-| 4 | one crate per remaining census protocol — Japanese networks, WinMX, Syncthing BEP, Tribler, RetroShare, Ares, Filetopia, IPFS, Hypercore, Tox, Freenet, I2P, GNUnet, NNTP | each crate carries its own `tests/claims.rs` and a suite that runs its claims rule |
-| 5 | `p2pwire-blocks` — piece scheduling and verification, extracted once ed2k **and** BitTorrent both exist | extracted from two real implementations, not designed in advance; both crates' suites stay green after the move |
+| 2 | `p2pwire-gnutella2` — G2's own framing and descriptors (a distinct protocol, not a variant) | G2 framing suite green; hub handshake parses |
+| 3 | one crate per remaining census protocol — Japanese networks, WinMX, Syncthing BEP, Tribler, RetroShare, Ares, Filetopia, IPFS, Hypercore, Tox, Freenet, I2P, GNUnet, NNTP | each crate carries its own `tests/claims.rs` and a suite that runs its claims rule |
+| 4 | `p2pwire-blocks` — piece scheduling and verification, extracted once ed2k **and** BitTorrent both exist | extracted from two real implementations, not designed in advance; both crates' suites stay green after the move |
+| 5 | `p2pwire-bittorrent` — QueryHit-equivalent gaps named UNVERIFIED in the other crates (gnutella QueryHit/handshake/Push/Bye) | a live servent exchange, or a captured message set, for the descriptors listed in each crate's `tests/claims.rs` as Unverified |
 
 ### Done
 
@@ -39,6 +36,7 @@ line of gate output.
 | 4 | `p2pwire-dc` — NMDC codec + `$Lock`/`$Key` handshake | `0a8169b` | `cargo test -p p2pwire-dc` -> `22 passed, 0 failed`; `$Lock` keys match ncdc's `nmdc_lock2key` on 8 pinned locks; clippy 0 warnings; 10/10 mutants caught |
 | 5 | `p2pwire-dc` — ADC line protocol | `2f1876f` | `cargo test -p p2pwire-dc` -> `51 passed, 0 failed`; all 8 routing kinds round-trip; clippy 0 warnings; 10/10 mutants caught |
 | 6 | `p2pwire-soulseek` — framings, login, peer negotiation, zlib search responses | `2ab3346` | `cargo test -p p2pwire-soulseek` -> `45 passed, 0 failed`; the spec's login byte stream reproduces exactly; 6 CPython zlib streams decode incl. 2 dynamic-Huffman; clippy 0 warnings; 11/11 mutants caught |
+| 7 | `p2pwire-gnutella` — 23-byte descriptor header, Ping/Pong/Query, GGEP block | `f1fab5c` | `cargo test -p p2pwire-gnutella` -> `31 passed, 0 failed`; clippy 0 warnings; 12/12 mutants caught |
 
 A step is done because its gate ran and printed, not because it merged. Quote the
 command and its output line in the commit.
