@@ -129,6 +129,28 @@ fn every_claim_of_this_crate_obeys_the_evidence_rule() {
             "UNVERIFIED: nothing here has been exercised against a live servent; every check is against the draft text and this crate's own bytes",
             Tier::Unverified,
         ),
+        Claim::new(
+            "gnutella.handshake.header_rules",
+            "the handshake is a start line, RFC 822 headers and a blank line: a leading space continues the previous field, a repeated field is comma-joined, and lookup is case-insensitive",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("gtk-gnutella src/lib/header.c:477 header_append — a space starts a continuation whose leading spaces are stripped; a blank line sets HEAD_F_EOH"))
+        .with(Evidence::probe("gtk-gnutella src/lib/header.c:420 add_header — an existing field gets `\", \"` and the new text, \"according to RFC2616\""))
+        .with(Evidence::probe("gtk-gnutella src/lib/header.c:272 `htable_create_any(ascii_strcase_hash, NULL, ascii_strcase_eq)` — lookup ignores case"))
+        .with(Evidence::probe("tests/handshake.rs, 17 tests; 15 mutants 15 caught 0 survived (scratch/handshake_mutate.py)"))
+        .with(Evidence::probe("scratch/handshake_parse.py, a second transcription of the same source, agrees on all 10 corpus blocks: duplicates, continuations with spaces and tabs, a space before the colon, LF-only endings, a value containing a colon, an empty value, a dotted name")),
+
+        Claim::new(
+            "gnutella.handshake.version_and_code",
+            "the start line is GNUTELLA CONNECT/<major>.<minor> for a request and GNUTELLA/<major>.<minor> <code> <reason> for an answer; an unparsable version is 0.4 rather than an error",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("gtk-gnutella src/core/nodes.c:2096 get_protocol_version — `parse_major_minor` failure leaves major 0, minor 4 and only warns"))
+        .with(Evidence::probe("gtk-gnutella src/core/nodes.c:10187 `\"%s%d.%d\\r\\n\"` with GNUTELLA_HELLO, and :7276 `\"GNUTELLA/0.6 200 OK\\r\\n\"`"))
+        .with(Evidence::probe("gtk-gnutella src/lib/parse.c:375 parse_major_minor — a missing '.' or an empty minor is EINVAL, and text after the version is reported through endptr and never inspected"))
+        .with(Evidence::probe("tests/handshake.rs::an_unparsable_version_falls_back_to_0_4, ::a_version_with_a_dot_and_no_minor_is_not_a_version and ::the_request_line_is_exactly_what_gtk_gnutella_emits"))
+        .with(Evidence::probe("NOT MEASURED: no Gnutella servent has been contacted, so no handshake has been exchanged with a live peer")),
+
     ];
 
     for c in &claims {

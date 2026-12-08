@@ -31,9 +31,11 @@
 //! `tests/claims.rs` names them UNVERIFIED.
 
 pub mod ggep;
+pub mod handshake;
 
 #[allow(unused_imports)]
 pub use ggep::{GgepBlock, GgepError};
+pub use handshake::{Handshake, Headers, Parsed, Start};
 
 /// The header length, from the drafts' byte offsets: 16 + 1 + 1 + 1 + 4.
 pub const HEADER_LEN: usize = 23;
@@ -81,6 +83,14 @@ pub enum GnuError {
         /// How many were available.
         got: usize,
     },
+    /// A start line was neither a `GNUTELLA CONNECT/` request nor a `GNUTELLA/` answer.
+    BadStartLine(String),
+    /// A header line had no field name before its colon.
+    BadHeader(String),
+    /// A continuation line arrived before any field to continue.
+    UnexpectedContinuation,
+    /// More header lines than [`handshake::MAX_HEADER_LINES`].
+    TooManyHeaders(usize),
     /// A QueryHit's `Number of Hits` disagreed with the entries actually present.
     HitCountMismatch {
         /// The count the payload declared.
@@ -93,6 +103,16 @@ pub enum GnuError {
 impl std::fmt::Display for GnuError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            GnuError::BadStartLine(l) => write!(f, "not a handshake start line: {l}"),
+            GnuError::BadHeader(l) => write!(f, "malformed header line: {l}"),
+            GnuError::UnexpectedContinuation => {
+                write!(f, "continuation line with no field before it")
+            }
+            GnuError::TooManyHeaders(n) => write!(
+                f,
+                "{n} header lines, the block holds at most {}",
+                handshake::MAX_HEADER_LINES
+            ),
             GnuError::MissingNul => write!(f, "descriptor payload has no terminating NUL"),
             GnuError::WrongSize { what, want, got } => {
                 write!(f, "{what} is {got} bytes, the draft requires {want}")
