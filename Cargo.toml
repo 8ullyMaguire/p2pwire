@@ -14,6 +14,7 @@ members = [
     "crates/p2pwire-tox",
     "crates/p2pwire-hypercore",
     "crates/p2pwire-blocks",
+    "crates/p2pwire-syncthing",
 ]
 
 [workspace.package]
