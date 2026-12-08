@@ -3,8 +3,11 @@
 //! The pieces here are the ones every eD2K implementation needs and gets subtly
 //! wrong at least once:
 //!
-//! * [`hash`] — the **two-level** MD4 file hash over 9,728,000-byte parts, and the
-//!   part hashes. A file hash is `MD4(part hashes)`, never `MD4(file)`.
+//! * [`hash`] — the two-level MD4 file hash over 9,728,000-byte parts, and the part
+//!   hashes. Two rules look tidier than they are: a file has `size / part + 1`
+//!   parts (**not** `ceil`), so an exact multiple gets an empty trailing part; and
+//!   a file under one part is hashed **once**, so its file hash *is* `MD4(file)`.
+//!   Only a multi-part file is `MD4(part_hash_0 ‖ …)`.
 //! * [`userhash`] — the 16-byte user hash, including the form ed3k derives from a
 //!   node ID so a dual-protocol client is still classified as eMule.
 //! * [`link`] — `ed2k://` file, server and serverlist links.
