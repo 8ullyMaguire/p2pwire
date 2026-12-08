@@ -20,7 +20,7 @@ line of gate output.
 
 | # | step | gate |
 | --- | --- | --- |
-| 1 | `p2pwire-bittorrent` — metainfo with **both** v1 SHA-1 and v2 SHA-256 info hashes (BEP 52), cross-checked against a real `.torrent` | a real torrent's v1 and v2 info hashes reproduce, and a v2-only torrent's hash matches `mktorrent`/`libtorrent`'s value |
+| 1 | `p2pwire-bittorrent` — **partial**: metainfo + v1/v2 info hashes are implemented (`fc9d654`, 54 tests); the remaining clause is the real-`.torrent` witness | obtain a real `.torrent` and confirm its v1/v2 info hashes reproduce. Blocked on: no `.torrent` on this host and `librqbit` 9.1 fails to compile here (E0080), so the witness is unavailable — NOT done |
 | 2 | `p2pwire-bittorrent` — peer wire handshake + message framing (length-prefixed, keep-alive) | handshake round-trip and framing suite green; a real peer's handshake bytes parse |
 | 3 | `p2pwire-bittorrent` — BEP 10 extension protocol + BEP 9 `ut_metadata` codec | extension handshake dict round-trips; `ut_metadata` piece decode proven against a pinned sample |
 | 4 | `p2pwire-dc` — NMDC `$Key Value\|` codec, both hub and client directions | lock/hello codec suite green both directions; a real hub's `$Lock` parses |

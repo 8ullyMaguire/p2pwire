@@ -68,17 +68,49 @@ fn every_claim_of_this_crate_obeys_the_evidence_rule() {
             Tier::Measured,
         )
         .with(Evidence::probe("tests/bencode_rules.rs::encoding_a_dict_built_backwards_still_produces_sorted_output")),
+        Claim::new(
+            "bittorrent.metainfo.info_hash_span",
+            "the info hash is taken over the ORIGINAL bytes of the info dict, not a re-encoding",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("BEP 3: the info hash is the SHA-1 of the bencoded info value"))
+        .with(Evidence::probe("tests/metainfo_and_hashes.rs::the_info_hash_covers_the_info_dict_only")),
+        Claim::new(
+            "bittorrent.metainfo.dual_hashes",
+            "a torrent gets a v1 hash only if it has `pieces`, a v2 hash only if `meta version` is 2, and a v2-only torrent gets no v1 hash",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("BEP 52 sections on hybrid torrents and the v2-only form"))
+        .with(Evidence::probe("tests/metainfo_and_hashes.rs: v1-only, v2-only and hybrid tests")),
+        Claim::new(
+            "bittorrent.metainfo.span_equals_reencode_under_strictness",
+            "because the decoder is strict, encode(decode(x)) == x for every accepted x, so the span and a re-encode provably agree",
+            Tier::Measured,
+        )
+        .with(Evidence::probe("tests/roundtrip_identity.rs: 19 hand-picked canonical inputs + a 500-value sweep + 300 generated dicts"))
+        .with(Evidence::probe("UNVERIFIED for a non-canonical source, which this decoder refuses to accept")),
+        Claim::new(
+            "bittorrent.peer_wire.handshake",
+            "68 fixed bytes: 19, protocol string, 8 reserved, 20 info hash, 20 peer id; not length-prefixed",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("BEP 3 handshake diagram"))
+        .with(Evidence::probe("tests/wire_protocol.rs::the_handshake_fields_sit_at_the_documented_offsets")),
+        Claim::new(
+            "bittorrent.peer_wire.framing",
+            "4-byte big-endian length counting the type byte; length 0 is a keep-alive with no type byte",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("BEP 3 message framing; the keep-alive rule is stated separately"))
+        .with(Evidence::probe("tests/wire_protocol.rs::a_keep_alive_does_not_eat_the_next_messages_length")),
+        Claim::new(
+            "bittorrent.peer_wire.reserved_bits",
+            "extension protocol at byte 5 bit 0x10, DHT at byte 7 bit 0x01, fast at byte 7 bit 0x04",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("BEP 10 / BEP 5 / BEP 6 reserved-bit tables"))
+        .with(Evidence::probe("tests/wire_protocol.rs::reserved_bits_are_read_from_the_right_places")),
         // -- not implemented yet, stated so the module list cannot imply otherwise
-        Claim::new(
-            "bittorrent.metainfo",
-            "UNVERIFIED, not implemented: metainfo parsing with v1 SHA-1 and v2 SHA-256 info hashes (BEP 52)",
-            Tier::Unverified,
-        ),
-        Claim::new(
-            "bittorrent.peer_wire",
-            "UNVERIFIED, not implemented: the peer wire handshake and message framing",
-            Tier::Unverified,
-        ),
         Claim::new(
             "bittorrent.extension_protocol",
             "UNVERIFIED, not implemented: BEP 10 extension handshake and BEP 9 ut_metadata",
@@ -96,14 +128,12 @@ fn every_claim_of_this_crate_obeys_the_evidence_rule() {
         .filter(|c| c.tier == Tier::Unverified)
         .map(|c| c.id.as_str())
         .collect();
-    for must in [
-        "bittorrent.metainfo",
-        "bittorrent.peer_wire",
-        "bittorrent.extension_protocol",
-    ] {
-        assert!(
-            unverified.contains(&must),
-            "{must} must be declared Unverified while it is unimplemented"
-        );
-    }
+    // Only the pieces that genuinely are not implemented. `metainfo` and
+    // `peer_wire` came off this list when they landed, which is the point: the
+    // assertion tracks the crate, it does not memorialise an old shape.
+    let must = "bittorrent.extension_protocol";
+    assert!(
+        unverified.contains(&must),
+        "{must} must be declared Unverified while it is unimplemented"
+    );
 }
