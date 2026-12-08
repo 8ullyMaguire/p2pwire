@@ -12,6 +12,7 @@ keywords.workspace = true
 categories.workspace = true
 
 [dependencies]
+p2pwire-blocks = { path = "../p2pwire-blocks", version = "0.1.0" }
 md4.workspace = true
 blake3.workspace = true
 hex.workspace = true

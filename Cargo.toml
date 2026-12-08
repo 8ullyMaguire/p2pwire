@@ -13,6 +13,7 @@ members = [
     "crates/p2pwire-bittorrent",
     "crates/p2pwire-tox",
     "crates/p2pwire-hypercore",
+    "crates/p2pwire-blocks",
 ]
 
 [workspace.package]

@@ -12,6 +12,7 @@ keywords.workspace = true
 categories.workspace = true
 
 [dependencies]
+p2pwire-blocks = { path = "../p2pwire-blocks", version = "0.1.0" }
 p2pwire-core = { path = "../p2pwire-core", version = "0.1.0" }
 
 [dev-dependencies]

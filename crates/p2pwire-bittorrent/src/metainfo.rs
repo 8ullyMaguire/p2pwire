@@ -69,7 +69,33 @@ pub struct Torrent {
     /// The total size in bytes, summed over `files` or taken from `length`.
     pub total_length: Option<u64>,
     /// The number of pieces declared by the v1 `pieces` field (20 bytes each).
+    ///
+    /// This is the count the *torrent* declares, which is the authority: it comes from the
+    /// length of `pieces`, not from arithmetic on the file size. `piece_count_for_size`
+    /// computes the arithmetic separately, and a test asserts the two agree on well-formed
+    /// torrents — a torrent whose `pieces` length disagrees with `ceil(size/piece length)`
+    /// is malformed, and knowing which of the two is off is the point of keeping both.
     pub piece_count: Option<usize>,
+}
+
+impl Torrent {
+    /// The piece count implied by the size and the piece length, computed with the shared
+    /// chunker rather than with a second copy of the `ceil` rule.
+    ///
+    /// `None` when the torrent declares no `piece length` or no total length. Note that an
+    /// empty torrent computes to **zero** pieces, which is BitTorrent's rule, not eD2K's.
+    pub fn piece_count_for_size(&self) -> Option<u64> {
+        let pairs = match &self.info {
+            Value::Dict(p) => p,
+            _ => return None,
+        };
+        let piece_length = match get(pairs, b"piece length") {
+            Some(Value::Int(n)) if *n > 0 => *n as u64,
+            _ => return None,
+        };
+        let size = self.total_length?;
+        Some(p2pwire_blocks::Chunking::bittorrent(size, piece_length).count())
+    }
 }
 
 /// Why a torrent could not be read.

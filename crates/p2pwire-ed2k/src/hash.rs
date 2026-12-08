@@ -36,6 +36,13 @@ use md4::Digest;
 /// The eD2K part size: 9,728,000 bytes (9500 KiB).
 pub const PART_SIZE: usize = 9_728_000;
 
+/// The part size, as the shared chunker sees it.
+///
+/// This is deliberately the same number as [`PART_SIZE`] and a test asserts they agree: the
+/// chunk arithmetic now lives in `p2pwire-blocks`, and a divergence between the two
+/// constants would produce part hashes that no peer agrees with.
+pub const PART_SIZE_U64: u64 = PART_SIZE as u64;
+
 /// The eD2K hash of a file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct FileHash(pub [u8; 16]);
@@ -62,7 +69,9 @@ impl PartHashes {
 /// Always `size / PART_SIZE + 1`: a file of exactly one part has **two** part
 /// hashes, the second of the empty tail. An empty file has one empty part.
 pub fn part_count(size: u64) -> u64 {
-    size / PART_SIZE as u64 + 1
+    // Delegated, not duplicated: `p2pwire-blocks` owns the `+ 1` rule and pins it against
+    // this crate's own vectors in `tests/agrees_with_its_sources.rs`.
+    p2pwire_blocks::Chunking::ed2k(size).count()
 }
 
 /// One part's MD4.
@@ -101,14 +110,14 @@ fn assemble(parts: &[[u8; 16]]) -> FileHash {
 
 /// Compute both the part hashes and the file hash of `data`.
 pub fn hash_file(data: &[u8]) -> (FileHash, PartHashes) {
-    let mut parts: Vec<[u8; 16]> = Vec::with_capacity(part_count(data.len() as u64) as usize);
-    for chunk in data.chunks(PART_SIZE) {
-        parts.push(md4(chunk));
-    }
-    // An exact multiple of the part size (including a zero-length file) gets the
-    // empty trailing part that the `+ 1` in `part_count` promises.
-    if data.len() % PART_SIZE == 0 {
-        parts.push(md4(b""));
+    // The chunk boundaries come from the shared chunker, so the empty tail is decided in one
+    // place rather than by an `% == 0` check here and a `+ 1` there.
+    let chunking = p2pwire_blocks::Chunking::ed2k(data.len() as u64);
+    let mut parts: Vec<[u8; 16]> = Vec::with_capacity(chunking.count() as usize);
+    for (start, len) in chunking.ranges() {
+        let start = start as usize;
+        let end = start + len as usize;
+        parts.push(md4(&data[start..end]));
     }
     let file = assemble(&parts);
     (file, PartHashes(parts))

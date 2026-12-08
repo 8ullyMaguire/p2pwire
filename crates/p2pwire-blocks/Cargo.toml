@@ -1,0 +1,18 @@
+[package]
+name = "p2pwire-blocks"
+description = "Piece and part arithmetic shared by the file-sharing protocols, with each protocol's counting rule explicit"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dev-dependencies]
+p2pwire-core = { path = "../p2pwire-core" }
+# The two implementations this crate was extracted from, so the wiring test can call them.
+p2pwire-ed2k = { path = "../p2pwire-ed2k" }
+p2pwire-bittorrent = { path = "../p2pwire-bittorrent" }
