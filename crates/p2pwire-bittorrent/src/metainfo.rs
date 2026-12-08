@@ -251,6 +251,37 @@ impl Torrent {
     }
 }
 
+impl Torrent {
+    /// The `piece length` in bytes, when the torrent declares one.
+    ///
+    /// A v1 torrent must have this; a v2-only torrent may not, since its piece boundaries
+    /// come from the block size instead.
+    pub fn piece_length(&self) -> Option<u64> {
+        match &self.info {
+            Value::Dict(p) => match get(p, b"piece length") {
+                Some(Value::Int(n)) if *n > 0 => Some(*n as u64),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
+    /// The byte length of the raw `pieces` field: 20 per v1 piece, or 32 per v2 piece.
+    ///
+    /// Returned rather than the count because the length is what a strict parser must
+    /// validate: `pieces.len() % 20 != 0` is a malformed torrent, and truncating it to a
+    /// count would hide that.
+    pub fn pieces_len(&self) -> Option<usize> {
+        match &self.info {
+            Value::Dict(p) => match get(p, b"pieces") {
+                Some(Value::Bytes(b)) => Some(b.len()),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+}
+
 fn get<'a>(pairs: &'a [(Vec<u8>, Value)], key: &[u8]) -> Option<&'a Value> {
     pairs.iter().find(|(k, _)| k.as_slice() == key).map(|(_, v)| v)
 }
