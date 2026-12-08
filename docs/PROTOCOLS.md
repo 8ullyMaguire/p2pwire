@@ -1,89 +1,102 @@
 # Protocol census
 
-Every file-sharing protocol I could find, with two measurements per protocol:
+Every file-sharing protocol this workspace will cover, with two measurements per
+protocol:
 
-* **is it alive** — does a network still have users, and is there a client that
-  still works;
-* **is there already a Rust crate** — because a crate that exists is a crate we
-  should adopt, not rebuild.
+* **is it alive** — a network still has users and a client that still works;
+* **is there already a Rust crate** — which decides whether adopting is possible,
+  not whether we build.
 
-The second column changes the plan more than the first. A protocol with a good
-crate is not a project; it is a dependency.
+Measurement date: 2026-12-08. Crate data from the crates.io API
+(`/api/v1/crates?q=<protocol>`), download counts included; re-run the query before
+trusting the numbers. Liveness is a judgement from client release activity and is
+marked where it was not verified.
 
-Measurement date: 2026-12-08. The crate data is from the crates.io API
-(`/api/v1/crates?q=<protocol>`), download counts included; re-run the query
-before trusting the numbers. Liveness is a judgement from client release
-activity and is marked where I did not verify it.
+**Scope decision (owner, 2026-12-08): every protocol on this list gets a crate**,
+including the ones with existing Rust implementations. The "existing crate" column
+therefore records *interoperability targets and prior art*, not a reason to skip.
+A second implementation is how a wire format gets tested against something other
+than itself, and several existing crates are client-first libraries whose protocol
+layer cannot be used on its own.
 
 ---
 
-## The gap: alive, and nothing on crates.io
+## Status
 
-These are the reason the workspace exists. Ranked by how much a library is worth.
-
-| protocol | network | existing Rust crate | notes |
+| protocol | network | existing Rust crate | crate here |
 | --- | --- | --- | --- |
-| **eD2K / eDonkey2000** | alive; eMule still maintained, aMule active | **none for the wire.** `ed2k 1.0.1` (5.9k dl) is *the hash function only*; `shaul-ed2k` (104 dl) parses links and downloads — it wraps an engine, it is not a protocol crate | The largest gap in the entire census. A widely-used network with ~20 years of history and no interoperable Rust implementation of its messages. |
-| **Direct Connect (NMDC + ADC)** | alive; DC++ ecosystem, many hubs | **none.** No NMDC crate, no ADC crate | Two protocols in one crate, a public ADC spec, and a hub role that is distinct from the client role. |
-| **RetroShare** | alive; small but maintained | **none** | Friend-to-friend, not swarm. Different topology from everything else here. |
-| **Gnutella2 (G2)** | small; Shareaza lineage | **none** | Distinct from Gnutella — different framing, different descriptors. |
-| **Ares / MANOLITO** | thin, but clients still run | **none** | |
-| **WinMX PNP** | thin | **none** — the only protocol in the census with *zero* crates of any kind, not even a parser | |
-| **Perfect Dark** | alive in Japan | **none** | Encrypted shared storage between peers, no direct peer-to-peer transfer — architecturally unlike anything else here. |
-| **Winny** | legacy, historically important | **none** | The network that produced the first big P2P worm epidemic; its design is studied and implemented almost nowhere. |
-| **Share (P2P)** | legacy, Japanese | **none** | Winny's successor, with a hash-based cluster model. |
-| **Filetopia** | thin | **none** | |
-| **Syncthing BEP** | alive, large | **none for the protocol.** `syncthing 0.6.0` (8.9k dl) is a *controller for the Syncthing REST API*, not an implementation of Block Exchange Protocol | File sync rather than media sharing, but the spec is public and complete, which makes it cheap. |
-| **Tribler** | alive | **none** | BitTorrent plus onion routing and a torrent-discovery overlay. |
-| **GNUnet FS** | alive | **bindings only** — `gnunet 0.0.15`, `gnunet-sys`, all FFI to the C library | A pure-Rust implementation would be a different project; the bindings exist and are the right thing to use. |
+| **ed3k** | draft (alpha spec) | **none** — this is the first implementation anywhere | **`p2pwire-ed3k` — foundation shipped**: identity, routing IDs, obfs datagrams, hash tree, against the spec's own vectors |
+| **Fopnu** | alive | **none** | **`p2pwire-fopnu` — shipped** |
+| **eD2K / eDonkey2000** | alive; eMule maintained, aMule active | `ed2k 1.0.1` is the hash function only; `shaul-ed2k` parses links and wraps a download engine | next |
+| **Direct Connect (NMDC + ADC)** | alive; DC++ ecosystem | **none** | planned |
+| **BitTorrent** | alive, large | `librqbit` 248k dl, `librqbit-peer-protocol` 260k, `bendy` 1.06M, `bittorrent-primitives`, `torrust-bencode`, `bip_dht`, `dht` | planned |
+| **Soulseek** | alive | `soulseek-rs-lib 21.0.0`, `soulseek-proto 0.4.1`, `soulseek-client` | planned |
+| **Gnutella (0.4/0.6)** | legacy | `gnutella 1.0.0` (WIP, 3.3k dl) | planned |
+| **Gnutella2** | small; Shareaza lineage | **none** | planned |
+| **RetroShare** | alive, small | **none** | planned |
+| **Ares / MANOLITO** | thin | **none** | planned |
+| **WinMX PNP** | thin | **none** — no crate of any kind, not even a parser | planned |
+| **Perfect Dark** | alive in Japan | **none** | planned |
+| **Winny** | legacy, historically important | **none** | planned |
+| **Share (P2P)** | legacy, Japanese | **none** | planned |
+| **Filetopia** | thin | **none** | planned |
+| **Syncthing BEP** | alive, large | **none for the protocol**; `syncthing 0.6.0` talks to its REST API | planned |
+| **Tribler** | alive | **none** | planned |
+| **GNUnet FS** | alive | FFI bindings only (`gnunet`, `gnunet-sys`) | planned |
+| **IPFS** | alive, large | `ipfs-api` 418k dl, and libp2p itself | planned |
+| **Hypercore** | alive | `hypercore 0.17`, `hypercore-protocol`, `hypercore_handshake` | planned |
+| **Tox** | alive | `tox`, `tox_packet`, `tox_crypto` | planned |
+| **Freenet / Hyphanet** | alive | `freenet 0.2.174`, `freenet-scaffold`, `freenet-crypto` | planned |
+| **I2P** | alive | `i2p_client` 41k dl | planned |
+| **NNTP / Usenet** | alive (store-and-forward) | `nntp`, `nzb-nntp`, `yencoding`, `pesto-poster` | planned |
 
-## Covered: a crate already exists
+## Not a file-sharing protocol, not covered
 
-| protocol | crate | verdict |
-| --- | --- | --- |
-| **BitTorrent** | `librqbit 9.1.0` (248k dl), `librqbit-peer-protocol` (260k), `bittorrent-primitives` (65k), `bendy` (1.06M dl), `torrust-bencode` (53k), `bip_dht`, `dht` | **Saturated. Do not build `p2pwire-bittorrent`.** My earlier roadmap put this first; that was wrong. This workspace's own rule — look for the one that exists before building one — applies to us. |
-| **Soulseek** | `soulseek-rs-lib 21.0.0`, `soulseek-proto 0.4.1`, `soulseek-client 0.4.0` | Covered. Contribute or adopt; do not duplicate. |
-| **IPFS** | `ipfs-api` (418k dl), and libp2p itself | Covered. IPFS is a client of libp2p, not a protocol to reimplement. |
-| **Hypercore** | `hypercore 0.17`, `hypercore-protocol 0.8.0`, `hypercore_handshake` | Covered. |
-| **Tox** | `tox`, `tox_packet`, `tox_crypto` | Covered. |
-| **Freenet / Hyphanet** | `freenet 0.2.174` (32k dl), `freenet-scaffold`, `freenet-crypto` | Covered — and actively developed. |
-| **NNTP / Usenet** | `nntp`, `nzb-nntp`, `yencoding`, `pesto-poster` | Covered (Usenet is store-and-forward, not p2p, anyway). |
-| **I2P** | `i2p_client` (41k dl), `i2p` | Covered — transport, not a file-sharing protocol. |
-| **Gnutella (0.4/0.6)** | `gnutella 1.0.0` (3.3k dl, described by its author as WIP) | One thin crate. Contribute to it or supersede it; do not start a third. |
-
-## Rejected: not what this workspace is for
-
-| protocol | why not |
-| --- | --- |
-| APPN | SNA peer networking, not file sharing. |
-| OpenNap, Overnet, FastTrack | Effectively dead networks; the clients that used them are gone. |
-| WebRTC, libp2p | Transports and substrates, not file-sharing protocols. A `p2pwire` crate wrapping either would add nothing. |
-| Soribada | Defunct, and no protocol documentation survives. |
+APPN (SNA peer networking); WebRTC and libp2p (substrates other protocols run on —
+a crate wrapping either adds nothing); OpenNap, Overnet, FastTrack (networks whose
+clients are gone); Soribada (defunct, no documentation survives).
 
 ---
 
-## What this means for the order
+## What each existing crate means for ours
 
-The previous roadmap ordered crates by "how interesting the protocol is". That
-was wrong in one place and unmeasured everywhere.
+The second column specifies the job rather than vetoing it:
 
-The order that follows from the table above:
+* **`librqbit`** owns BitTorrent as a *client*. Its peer-protocol crate exists, but
+  the metainfo and bencode layers are spread across `bendy` and
+  `bittorrent-primitives`, and none implement BEP 52's dual v1/v2 hash with strict
+  canonical encoding. `p2pwire-bittorrent` is worth building as the strict,
+  spec-shaped half a client like `librqbit` could adopt.
+* **`soulseek-rs-lib`** is a working client library. A crate that exposes the
+  message codec alone is a different artifact — and two independent
+  implementations of a reverse-engineered protocol can be diffed against each
+  other, which is the only test such a protocol can have.
+* **`gnutella`** is one WIP crate; a second implementation is the test of its
+  framing.
+* **GNUnet, Freenet, Tox, I2P**: the mature implementations are prior art. Our
+  crates target the wire format as a separate, testable unit.
 
-1. **`p2pwire-ed2k`** — the largest gap, on a live network, with a public
-   reference implementation (eMule) to measure against. Nothing to adopt.
-2. **`p2pwire-dc`** — two public protocols, no crate, live network.
-3. **`p2pwire-ed3k`** — written here, published only after the spec's review
-   request is honoured. This one can be *first*, which no other crate can claim.
-4. **`p2pwire-gnutella`** — contribute to the existing WIP crate rather than
-   starting a competing one.
-5. **The Japanese networks** (`p2pwire-winny`, `p2pwire-perfectdark`,
-   `p2pwire-share`) — zero code exists anywhere, in any language, for the modern
-   ones. Highest knowledge value, lowest user count.
-6. **`p2pwire-syncthing`** — cheap, public spec, no protocol crate.
-7. ~~`p2pwire-bittorrent`~~ — **dropped.** `librqbit` owns this. If a
-   BitTorrent-shaped need appears, depend on it.
-8. ~~`p2pwire-soulseek`~~ — **dropped.** `soulseek-rs-lib` owns this.
+The rule that survives the scope change: **adopt what exists where it is better
+than ours; build where a standalone protocol layer is missing, or where being
+second is the test.** The census is how that is decided from evidence rather than
+taste.
 
-The rule the census enforces: a protocol gets a crate only when the answer to
-"does one already exist" is *no*, and the answer is checked against the registry
-rather than assumed.
+---
+
+## Order
+
+1. **`p2pwire-ed3k`** — started 2026-12-08, foundation shipped. Written here and
+   not published, per the spec's review request.
+2. **`p2pwire-ed2k`** — the largest gap: a live network, no wire crate, eMule's
+   public sources as a reference implementation.
+3. **`p2pwire-dc`** — two public protocols, no crate, live network, two roles.
+4. **`p2pwire-bittorrent`** — the strict half: canonical bencode, dual v1/v2
+   hashes, the peer handshake, `ut_metadata`.
+5. **`p2pwire-soulseek`** — message codec as a standalone, diffable artifact.
+6. **`p2pwire-gnutella`** and **`p2pwire-gnutella2`** — overlay-shaped, and a
+   second implementation of a WIP framing.
+7. **The Japanese networks** (`winny`, `perfectdark`, `share`) and **WinMX** —
+   zero implementations exist anywhere.
+8. **Syncthing BEP, Tribler, RetroShare, Ares, Filetopia.**
+9. **IPFS, Hypercore, Tox, Freenet, I2P, GNUnet, NNTP** — the wire layer of each,
+   as a testable unit next to the mature implementations.

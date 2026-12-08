@@ -4,12 +4,13 @@ members = [
     "crates/p2pwire-core",
     "crates/p2pwire-fixtures",
     "crates/p2pwire-fopnu",
+    "crates/p2pwire-ed3k",
 ]
 
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.75"
+rust-version = "1.84"
 license = "AGPL-3.0-or-later"
 authors = ["Alvaro (8ullyMaguire)"]
 repository = "https://github.com/8ullyMaguire/p2pwire"
@@ -24,6 +25,9 @@ ctr = "0.9"
 hex = "0.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+blake3 = { version = "1.8.7", default-features = false }
+crc32c = "0.6"
+ed25519-dalek = { version = "2.2", default-features = false }
 
 [profile.release]
 lto = "thin"

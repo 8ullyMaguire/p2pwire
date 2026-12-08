@@ -2,9 +2,9 @@
 
 Interoperable pieces of peer-to-peer file-sharing protocols, as Rust crates.
 
-[![crates](https://img.shields.io/badge/crates-p2pwire--core%20%7C%20p2pwire--fixtures%20%7C%20p2pwire--fopnu-blue)](#crates)
+[![crates](https://img.shields.io/badge/crates-p2pwire--core%20%7C%20p2pwire--fixtures%20%7C%20p2pwire--fopnu%20%7C%20p2pwire--ed3k-blue)](#crates)
 [![license](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE)
-[![tests](https://img.shields.io/badge/tests-61%20passing-brightgreen)](crates/p2pwire-fopnu/tests/published.rs)
+[![tests](https://img.shields.io/badge/tests-101%20passing-brightgreen)](#crates)
 
 p2pwire is a workspace of small, independently usable crates built from
 **measurement**: packet captures, disassembly, debugger traces and live exchanges
@@ -45,18 +45,25 @@ crate cannot drift away from its evidence without going red.
 | `p2pwire-core` | evidence tiers, claim validation, hex helpers | usable |
 | `p2pwire-fixtures` | capture redaction (RFC 5737 addresses, printable-run masking) | usable |
 | `p2pwire-fopnu` | Fopnu v1.68 datagram format, recovered by measurement | usable |
+| `p2pwire-ed3k` | ed3k wire v1: identity, routing IDs, obfs datagrams, hash tree | **built, not published** — see below |
 
-Planned, in this order: `p2pwire-ed2k`, `p2pwire-dc`, `p2pwire-ed3k`,
-`p2pwire-gnutella`, then the Japanese networks (Winny, Perfect Dark, Share) and
-Syncthing's BEP.
+`p2pwire-ed3k` is the first independent implementation of
+[the ed3k spec](https://github.com/ed3k-protocol/ed3k-spec) anywhere. The spec is a
+draft and asks that implementations not be published before review through GitHub
+issues, so the crate carries `publish = false` and `cargo publish` refuses it. It is
+built and tested here; the publish step waits for that review.
 
-The order comes from a **registry census**, not from a wish list:
-[docs/PROTOCOLS.md](docs/PROTOCOLS.md) lists every file-sharing protocol that
-exists, whether its network is still alive, and whether a Rust crate already
-covers it. Two protocols I had planned to build — BitTorrent and Soulseek — turned
-out to be owned by `librqbit` and `soulseek-rs-lib`, so they were dropped. What is
-left is the gap: eD2K and Direct Connect have **no protocol crate at all**.
-[docs/ROADMAP.md](docs/ROADMAP.md) has each crate's scope and sources.
+Every other protocol in the census gets a crate too, including the ones already
+covered on crates.io — [docs/PROTOCOLS.md](docs/PROTOCOLS.md) is the census and
+[docs/ROADMAP.md](docs/ROADMAP.md) is the order: `p2pwire-ed2k` next, then
+`p2pwire-dc`, `p2pwire-bittorrent`, `p2pwire-soulseek`, `p2pwire-gnutella` and
+`p2pwire-gnutella2`, the Japanese networks (Winny, Perfect Dark, Share) and WinMX,
+then Syncthing BEP, Tribler, RetroShare, Ares, Filetopia and the wire layers of
+IPFS, Hypercore, Tox, Freenet, I2P, GNUnet and NNTP.
+
+Why build where a crate exists: a second implementation is how a wire format gets
+tested against something other than itself, and several existing crates are
+client-first libraries whose protocol layer cannot be used alone.
 
 Contributions follow one rule and a fixtures policy; see
 [CONTRIBUTING.md](CONTRIBUTING.md).

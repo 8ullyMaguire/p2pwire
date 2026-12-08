@@ -1,0 +1,25 @@
+[package]
+name = "p2pwire-ed3k"
+# The spec asks that implementations not be published before review through
+# GitHub issues. This flag is that rule, enforced by cargo rather than by memory.
+publish = false
+description = "ed3k wire version 1: identity, routing IDs, obfuscated datagram framing, BLAKE3 hash tree, record targets"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+blake3 = { workspace = true, features = ["std"] }
+crc32c.workspace = true
+ed25519-dalek = { workspace = true, features = ["hazmat"] }
+hex.workspace = true
+p2pwire-core = { path = "../p2pwire-core", version = "0.1.0" }
+
+[dev-dependencies]
+serde_json.workspace = true
