@@ -81,6 +81,7 @@ pub mod referral;
 pub mod rendezvous;
 pub mod selfintroduction;
 pub mod text;
+pub mod uploadblock;
 
 pub use query::{
     masked_addr, HostEntry, KeyEntry, Query, ADDRESS_MASK, KEEP_MAX_FLAG12, QUERY_TAG,
@@ -98,6 +99,18 @@ pub enum WinnyError {
         /// The floor the branch checks.
         need: usize,
         /// The body's length.
+        got: usize,
+    },
+    /// A payload the artefact never sends: the writer's gate is `local_10 > 16`.
+    EmptyBlock {
+        /// The payload's length.
+        got: usize,
+    },
+    /// A tail shorter than the digest the handler reads out of it.
+    ShortTail {
+        /// The digest's length.
+        need: usize,
+        /// The tail that arrived.
         got: usize,
     },
     /// A tag the artefact writes but never dispatches: no handler exists for it.
@@ -163,6 +176,12 @@ impl core::fmt::Display for WinnyError {
             }
             WinnyError::BelowGuard { need, got } => {
                 write!(f, "body of {got} bytes is below the dispatcher's floor of {need}")
+            }
+            WinnyError::EmptyBlock { got } => {
+                write!(f, "a {got}-byte payload: the writer's gate is local_10 > 16")
+            }
+            WinnyError::ShortTail { need, got } => {
+                write!(f, "a {got}-byte tail, but the handler reads a {need}-byte digest from it")
             }
             WinnyError::NoReader { tag } => {
                 write!(f, "tag {tag} has no handler in the dispatcher")

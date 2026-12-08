@@ -468,6 +468,30 @@ fn winny_claims_are_backed_by_a_reimplementation() {
         .with(Evidence::probe("tests/control.rs::tag_thirty_one_is_the_end_of_the_referral_run_and_has_no_reader asserts `reader() == None` and `parse(&[31])` is `NoReader`"))
         .with(Evidence::probe("ABSENT, not guessed: no handler was invented for it; the crate encodes it and refuses to parse it")),
 
+        Claim::new(
+            "winny.upload_block",
+            "tag 21 is a data block: `[work u32][block u32][md5 16][payload]`, a payload of n bytes being n+25 on the wire — two words, a digest and the payload after the tag. The digest covers the **plaintext** and the wire carries RC4 ciphertext under a key derived from the block index; the receiver's cache stores the tail verbatim, so an entry is `[digest 16][ciphertext]` at `block*0x10010+320`",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("71/CMainControl.cpp:5394 — `gbuf[0]=21`, work at body 0, block at body 4, `fread(local_12+24,1,0x10000)`, `MD5calc(local_12+24,local_12+8,local_13)` **then** `m_CRC4.crypter(local_12+24,local_13)`, `local_10=local_13+16`, `mf_CMainControl_0370(...,local_10+9)`"))
+        .with(Evidence::probe("71/CMainControl.cpp:4227 — the guard is `local_03<9` and the handler gets `local_23+8` with length `local_03-9`"))
+        .with(Evidence::probe("71/CMainControl.cpp:5547 — the receiver reverses the order: `memcpy(gbuf,arg_3,arg_4)`, `crypter(gbuf+16,arg_4-16)`, `MD5calc(&gbuf[16],gbuf,arg_4-16)`, `memcmp(arg_3,gbuf,16)`, then `fwrite(arg_3,arg_4,1,...)` — the ciphertext and digest stored verbatim"))
+        .with(Evidence::probe("71/CMainControl.cpp:5418 — the cache path `fseek(...,mf_CKey_0170()+(local_11*0x10010+320))` and `fread(local_12+8,1,0x10010)`: the on-disk stride agrees with the store, 0x10010 = 0x10000 + 16"))
+        .with(Evidence::probe("scratch/uploadblock_check.c compiles the writer's layout verbatim: `wire=65 body=64` and a 64-byte hex string identical to the crate's, with the digest at body 8 and the payload at body 24"))
+        .with(Evidence::probe("tests/uploadblock.rs, 7 tests; 12 mutants 12 caught 0 survived"))
+        .with(Evidence::probe("NOT MEASURED: the block-index → RC4 key derivation `mf_CKey_0200` (the function is declared in a class whose body this artefact does not carry), and any live block transfer")),
+
+        Claim::new(
+            "winny.upload_block_guard_underflow",
+            "tag 21's guard (`local_03 < 9`) admits a message with no tail at all, and the handler then evaluates `arg_4 - 16` on that tail — a negative length passed to `m_CRC4.crypter` and `MD5calc` after a `memcpy` of `arg_4` bytes and a 16-byte `memcmp`. The writer's own gate (`local_10 > 16`) means no conforming writer sends one",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("71/CMainControl.cpp:4227 — `local_03 < 9`; the minimum admitted body is 8 bytes, tail 0"))
+        .with(Evidence::probe("71/CMainControl.cpp:5547 — `m_CRC4.crypter(gbuf20000_hatena5+16,arg_4+-16)` and `MD5calc(&gbuf20000_hatena5[16],...,arg_4+-16)`: `arg_4+-16` is signed"))
+        .with(Evidence::probe("71/CMainControl.cpp:5444 — `if (local_10>16)` is the writer's send gate, so conforming messages carry at least 17 tail bytes"))
+        .with(Evidence::probe("uploadblock::cipher_len(0) == -16 and cipher_len(15) == -1 assert the handler's arithmetic; tests/uploadblock.rs refuses a 15-byte tail with ShortTail{need:16,got:15}"))
+        .with(Evidence::probe("the crate reproduces the writer's gate (EmptyBlock on a zero-byte payload) and refuses what the dispatcher admits, rather than reproducing a negative length")),
+
     ];
 
     for c in &claims {
