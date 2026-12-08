@@ -69,6 +69,7 @@ pub const RECV_CHUNK: usize = 0x0001_FFFC;
 pub mod bbsport;
 pub mod bucket;
 pub mod cacheblock;
+pub mod control;
 pub mod filename;
 pub mod handshake;
 pub mod hashref;
@@ -98,6 +99,11 @@ pub enum WinnyError {
         need: usize,
         /// The body's length.
         got: usize,
+    },
+    /// A tag the artefact writes but never dispatches: no handler exists for it.
+    NoReader {
+        /// The tag that arrived.
+        tag: u8,
     },
     /// A port the receiver would refuse: zero, or above its 32767 bound.
     BadPort {
@@ -157,6 +163,9 @@ impl core::fmt::Display for WinnyError {
             }
             WinnyError::BelowGuard { need, got } => {
                 write!(f, "body of {got} bytes is below the dispatcher's floor of {need}")
+            }
+            WinnyError::NoReader { tag } => {
+                write!(f, "tag {tag} has no handler in the dispatcher")
             }
             WinnyError::BadPort { port } => {
                 write!(f, "port {port} is outside 1..=32767")

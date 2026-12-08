@@ -447,6 +447,27 @@ fn winny_claims_are_backed_by_a_reimplementation() {
         .with(Evidence::probe("tests/bbsport.rs, 4 tests; 7 mutants 7 caught 0 survived"))
         .with(Evidence::probe("NOT MEASURED: the BBS port's real range on a live network; the crate carries any word because the reader does")),
 
+        Claim::new(
+            "winny.local_03_counts_the_tag",
+            "`local_03` in the receive dispatcher is the whole message's length including the tag byte, proved by tag 16's `local_03 != 1` guard against a writer that sends exactly one byte — every `local_03 < N` guard elsewhere in this crate therefore admits a body of N-1",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("71/CMainControl.cpp:4755 — `local_01=16; mf_CMainControl_0370(local_00,&local_01,1);` sends one byte"))
+        .with(Evidence::probe("71/CMainControl.cpp:4186 — `if (! (local_04!=16||local_03!=1) )` is an equality on 1; a body-length reading could never satisfy it, so the branch would be dead"))
+        .with(Evidence::probe("71/CMainControl.cpp:4045 — `local_03=mf_CHost_0150(gbuf_recvbuf,...)` returns the frame's length prefix, and `:1391` `mf_CMainControl_0370` writes its `len` argument as that prefix"))
+        .with(Evidence::probe("this resolves the arithmetic behind tags 11 (32 vs a 33-byte message), 24 (17 vs 21), 5 (4 vs 5) and 4 (20 vs the 20-byte fixed prefix): each guard is one short of the body it permits a read from"))
+        .with(Evidence::probe("a `<` guard cannot distinguish the two readings; this equality is the only branch in the dispatcher that can, which is why it is the proof rather than a corroboration")),
+
+        Claim::new(
+            "winny.tag_31_has_no_reader",
+            "tag 31 is written after a run of referrals and `local_04 == 31` appears nowhere in `CMainControl.cpp`: the artefact sends a message its own dispatcher does not handle",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("71/CMainControl.cpp:6160 — `local_12[0]=31; mf_CMainControl_0370(local_01,local_12,1);`"))
+        .with(Evidence::probe("`grep -nE 'local_04(!=|==)31' CMainControl.cpp` returns nothing; the only occurrence of 31 as a tag is that writer"))
+        .with(Evidence::probe("tests/control.rs::tag_thirty_one_is_the_end_of_the_referral_run_and_has_no_reader asserts `reader() == None` and `parse(&[31])` is `NoReader`"))
+        .with(Evidence::probe("ABSENT, not guessed: no handler was invented for it; the crate encodes it and refuses to parse it")),
+
     ];
 
     for c in &claims {
