@@ -26,5 +26,7 @@
 #![forbid(unsafe_code)]
 
 pub mod bencode;
+pub mod metainfo;
 
 pub use bencode::{decode, decode_one, encode, DecodeError, Value};
+pub use metainfo::{sha1, sha256, InfoHashes, MetaError, Span, Torrent};

@@ -20,3 +20,5 @@ p2pwire-core = { path = "../p2pwire-core", version = "0.1.0" }
 # point of this crate is the strict decoder, and librqbit-bencode sorts keys on
 # encode but does not reject a duplicate or unsorted key on decode.
 librqbit-bencode = "9.1"
+sha1 = "0.10"
+sha2 = "0.10"
