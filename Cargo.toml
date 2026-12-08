@@ -7,6 +7,7 @@ members = [
     "crates/p2pwire-ed3k",
     "crates/p2pwire-ed2k",
     "crates/p2pwire-dc",
+    "crates/p2pwire-soulseek",
     "crates/p2pwire-bittorrent",
 ]
 
