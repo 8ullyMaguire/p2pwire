@@ -72,6 +72,7 @@ pub mod filename;
 pub mod hashref;
 pub mod keyannounce;
 pub mod query;
+pub mod rendezvous;
 
 pub use query::{
     masked_addr, HostEntry, KeyEntry, Query, ADDRESS_MASK, KEEP_MAX_FLAG12, QUERY_TAG,

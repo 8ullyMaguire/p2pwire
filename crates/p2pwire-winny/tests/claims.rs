@@ -325,12 +325,33 @@ fn winny_claims_are_backed_by_a_reimplementation() {
 
         Claim::new(
             "winny.key_announce_guard_shortfall",
-            "the receive dispatcher guards tag 11 at 32 bytes while the writer emits 33, so the last word is read one byte past what the guard approved",
+            "the receive dispatcher guards tag 11 at 32 bytes counting the tag, while the writer emits 33 — so the guard admits a 31-byte body whose last word at body offset 28 is one byte short",
             Tier::Derived,
         )
         .with(Evidence::probe("71/CMainControl.cpp:4192 — `if (! (local_04!=11||local_03<32) )`; `:5266` — `mf_CMainControl_0370(local_05, local_25, 33)`"))
+        .with(Evidence::probe("`local_03` includes the tag: `mf_CMainControl_0370` (`:1391`) writes its `len` argument as the frame length and copies that many bytes from the buffer whose byte 0 is the tag, and tag 10's guard is `local_03 != 1` for a message with no body"))
         .with(Evidence::probe("tests/keyannounce.rs::the_guard_approves_thirty_two_bytes_for_a_thirty_three_byte_message — the crate requires 33 and refuses 32"))
         .with(Evidence::probe("NOT MEASURED: whether a Winny 2.x sender pads to 36 or the guard's 32 is simply wrong; no node was contacted")),
+
+        Claim::new(
+            "winny.rendezvous_pair",
+            "tags 22 and 23 are one nine-byte message — the tag, four plain address octets, a four-byte port — sent in both directions, and the dispatcher guards both at 8 because its length counts the tag",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("71/CMainControl.cpp:4962 — the grant branch writes `local_16[0]=22`, the four `m_ipaddr3` octets, `*((int *)(local_13+4))=m_hostArray[arg_2].m_port1`, then `mf_CMainControl_0370(...,9)`; tag 23 the same with `local_11`"))
+        .with(Evidence::probe("71/CMainControl.cpp:4233 and :4244 — both guards are `local_03<8` and both read `*((int *)(local_24+4))` as the port"))
+        .with(Evidence::probe("scratch/rendezvous_check.c compiles both writers verbatim: `grant=16cb007107401f0000 req=17cb007107401f0000`, byte-identical to the crate's, `body_only_equal=1`"))
+        .with(Evidence::probe("tests/rendezvous.rs, 6 tests; 8 mutants 8 caught 0 survived"))
+        .with(Evidence::probe("NOT MEASURED: whether a live peer accepts these as the first message on a link; no node was contacted")),
+
+        Claim::new(
+            "winny.rendezvous_address_unmasked",
+            "the rendezvous address travels in the clear even though eleven other sites in the same file call `ny_addrcrypter` for theirs",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("71/CMainControl.cpp:4962-4972 — the writer copies `m_ipaddr3`'s octets one at a time and calls no cipher"))
+        .with(Evidence::probe("tests/rendezvous.rs::the_address_is_not_masked_where_eleven_other_sites_mask_theirs compares the wire against the masked sequence `[203,94,47,89]` and asserts they differ"))
+        .with(Evidence::probe("a round trip cannot see this: only the comparison against the masked sequence can, which is why the test builds that sequence")),
 
     ];
 
