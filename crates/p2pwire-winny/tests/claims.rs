@@ -1,0 +1,186 @@
+//! What this crate claims about Winny, and what proves each claim.
+//!
+//! Winny's source was never published and the author is dead; the client is
+//! closed. The artefact is **`loadletter/Winny-p2p`, revision 0.1** — a C++
+//! reimplementation of Winny 2.x (6.6 / 7.0 / 7.1) written from technical
+//! analysis. Its own readme (Shift-JIS) states that it aims to produce a binary
+//! broadly matching the original, that it is not the original source, and that
+//! regions remain unknown. So the tier of everything below is **DERIVED from a
+//! reimplementation**, never MEASURED: no Winny node was contacted, and this
+//! project has no original binary to compare against.
+//!
+//! The functions cited are in `71/CHost.cpp` of that repository.
+//!
+//! This crate covers Winny's **transport** only: the preamble, the stream cipher
+//! and the length framing. Its message bodies are a separate step.
+
+use p2pwire_core::evidence::{Claim, Evidence, Tier};
+
+#[test]
+fn winny_claims_are_backed_by_a_reimplementation() {
+    let claims = vec![
+        Claim::new(
+            "winny.preamble",
+            "each direction opens with six plaintext bytes: two random bytes, then the \
+             four-byte seed",
+            Tier::Derived,
+        )
+        .with(Evidence::spec(
+            "CHost::mf_CHost_0160, first send: '*(m_pSendbuf+m_buflen_sendbuf++)=(char)(rand()%256);' \
+             twice, then 'memcpy(m_pSendbuf+m_buflen_sendbuf,m_cryptseed_send,4)'; the receive \
+             side agrees, taking the seed from 'gbuf20000_r1+2' and passing 'gbuf20000_r1+6, \
+             local_01+-6' on",
+        ))
+        .with(Evidence::probe(
+            "a_direction_opens_with_two_random_bytes_then_the_four_byte_seed and \
+             the_decoder_consumes_its_preamble_exactly_once; reordering filler and seed, shrinking \
+             the preamble to four bytes, and decrypting the preamble are all caught",
+        )),
+        Claim::new(
+            "winny.stream_cipher_is_rc4",
+            "the payload stream is RC4 keyed by the direction's four-byte seed",
+            Tier::Derived,
+        )
+        .with(Evidence::spec(
+            "CHost::mf_CHost_0060 fills 'm_recvtable_[i] = i', repeats the key over 256 bytes, then \
+             'm_recvtablewk1_ += key[i] + S[i]; swap(S[i], S[m_recvtablewk1_])' — the RC4 KSA; \
+             mf_CHost_0070 is the PRGA 'i+=1; j+=S[i]; swap; return S[S[i]+S[j]]'; mf_CHost_0080 \
+             XORs it over the data. mf_CHost_0030/0040/0050 are the same three for the send side",
+        ))
+        .with(Evidence::probe(
+            "rc4_matches_the_classic_known_answer pins key \"Key\" / plaintext \"Plaintext\" -> \
+             bb f3 16 e8 d9 40 af 0a d3; dropping S[i] from the KSA, dropping the swap, not \
+             advancing i, and returning S[i] instead of S[S[i]+S[j]] are each caught",
+        )),
+        Claim::new(
+            "winny.seed_is_a_c_string",
+            "the RC4 key is the seed **up to its first zero byte**, because the reference takes the \
+             key length from `strlen`; a seed starting with zero is a zero-length key",
+            Tier::Derived,
+        )
+        .with(Evidence::spec(
+            "CHost::mf_CHost_0060 and mf_CHost_0030 both open with 'local_00=strlen(arg_0)', and \
+             the caller writes the terminator first: 'memcpy(local_05,gbuf20000_r1+2,4); \
+             *(local_05+4)=0;'",
+        ))
+        .with(Evidence::probe(
+            "a_seed_containing_a_zero_is_truncated_at_that_byte proves [0x11,0x00,0x33,0x44] keys \
+             identically to [0x11] and that [0x00,..] keys identically to [0x00]; ignoring the zero \
+             is caught",
+        )),
+        Claim::new(
+            "winny.length_prefix",
+            "the encrypted stream is repeated <u32 little-endian length><payload>, where the length \
+             **excludes** its own four bytes",
+            Tier::Derived,
+        )
+        .with(Evidence::spec(
+            "CHost::mf_CHost_0150: 'mf_CHost_0080(local_00,m_pRecvbuf,4); local_01=*(int *)local_00;' \
+             then 'mf_CHost_0080(arg_0,m_pRecvbuf+4,local_01)' and 'm_buflen_recvbuf -= local_01+4'; \
+             CHost::mf_CHost_0120 peeks the same way and tests 'len+4 <= m_buflen_recvbuf'",
+        ))
+        .with(Evidence::probe(
+            "the_length_prefix_excludes_its_own_four_bytes and \
+             a_declared_length_beyond_the_buffer_cap_is_refused; making the prefix count itself and \
+             writing it big-endian are both caught",
+        )),
+        Claim::new(
+            "winny.keystream_does_not_restart",
+            "one RC4 state runs for the whole direction, so a later frame's bytes are not what a \
+             fresh cipher would emit",
+            Tier::Derived,
+        )
+        .with(Evidence::spec(
+            "the cipher state lives on CHost (m_recvtable_/m_recvtableptr_/m_recvtablewk1_) and only \
+             mf_CHost_0060 re-schedules it, once per connection; mf_CHost_0150 never resets it, and \
+             mf_CHost_0120's peek goes through mf_CHost_0090, which works on a copy of the state \
+             ('for(local_00=0;local_00<256;local_00++) local_04[local_00]=m_recvtable_[local_00]') \
+             precisely so that peeking does not consume keystream",
+        ))
+        .with(Evidence::probe(
+            "the_keystream_is_continuous_across_messages_in_one_direction compares a continuous \
+             second frame against a fresh one and proves the fresh decoder cannot read it; \
+             restarting the cipher per frame is caught",
+        )),
+        Claim::new(
+            "winny.directions_are_independent",
+            "each direction has its own seed and its own cipher state, so a connection carries two \
+             unrelated keystreams",
+            Tier::Derived,
+        )
+        .with(Evidence::spec(
+            "the receive state is m_recvtable_/m_cryptseed_recv and the send state is \
+             m_sendtable_/m_cryptseed_send - separate fields scheduled from separate seeds; \
+             mf_CMainControl_0360 takes the peer's seed from the wire and mf_CHost_0160 generates \
+             its own with mf_CHost_0030",
+        ))
+        .with(Evidence::probe(
+            "each_direction_uses_its_own_seed decodes both directions and shows a crossed decoder \
+             does not recover the other direction's payload",
+        )),
+        Claim::new(
+            "winny.buffer_ceiling",
+            "the receive buffer is capped at 0x00400000 bytes and one recv() reads at most 0x0001FFFC",
+            Tier::Derived,
+        )
+        .with(Evidence::spec(
+            "CHost::mf_CHost_0100 and mf_CHost_0110 refuse to grow past 'm_allocsize_recvbuf<=0x00400000'; \
+             mf_CMainControl_0360 calls 'recv(local_02,gbuf20000_r1,0x0001FFFC,0)'",
+        ))
+        .with(Evidence::probe(
+            "a_declared_length_beyond_the_buffer_cap_is_refused asserts MAX_BUFFER and the refusal; \
+             removing the check is caught",
+        )),
+        Claim::new(
+            "winny.this_crate_is_stricter",
+            "mf_CHost_0150 guards with `m_buflen_recvbuf >= local_01` (not `+ 4`) and its memcpy of \
+             the remainder reads four bytes past the consumed payload; this crate requires \
+             `len + 4 <= available` and never reads past the buffer",
+            Tier::Derived,
+        )
+        .with(Evidence::spec(
+            "CHost::mf_CHost_0150: 'if(!(!(local_01>=arg_1||local_01<0)&&(int)m_buflen_recvbuf>=local_01))' \
+             followed by 'memcpy(m_pRecvbuf,(m_pRecvbuf+4)+local_01,m_buflen_recvbuf-local_01)'",
+        ))
+        .with(Evidence::probe(
+            "a_message_split_across_two_feeds_is_reassembled shows the strict path returns None rather \
+             than reading short",
+        )),
+        Claim::new(
+            "winny.one_mutant_is_equivalent",
+            "the `keylen == 0` branch choosing the literal 0 instead of `seed[0]` cannot be caught, \
+             because a zero-length key means `seed[0]` is 0",
+            Tier::Derived,
+        )
+        .with(Evidence::spec(
+            "`keylen` is `seed.iter().position(|&b| b == 0)`, so `keylen == 0` implies `seed[0] == 0`; \
+             the branch exists only to avoid a modulo by zero",
+        ))
+        .with(Evidence::probe(
+            "the mutation round reports exactly this survivor and no other",
+        )),
+        Claim::new(
+            "winny.what_is_not_here",
+            "UNVERIFIED: no Winny node was contacted and the original binary was not available, so \
+             every claim above rests on a third-party reimplementation whose own readme says it \
+             approximates the original and still has unknown regions. Not implemented at all: the \
+             message bodies (packet types, the RSA handshake, the key-exchange messages, the \
+             32-byte-read abort seen at `arg_1 & 0xffff == 32`, the one-byte `31` error frame, and \
+             the CRLF-delimited BBS path in `mf_CHost_0140`/`mf_CHost_0130`), the UDP node-discovery \
+             layer, and whether Winny 1.x shares this transport.",
+            Tier::Unverified,
+        ),
+    ];
+
+    for c in &claims {
+        c.validate()
+            .unwrap_or_else(|e| panic!("claim {} violates the evidence rule: {e}", c.id));
+    }
+
+    let unverified: Vec<&str> = claims
+        .iter()
+        .filter(|c| c.tier == Tier::Unverified)
+        .map(|c| c.id.as_str())
+        .collect();
+    assert_eq!(unverified, vec!["winny.what_is_not_here"]);
+}
