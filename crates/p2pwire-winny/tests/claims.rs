@@ -393,6 +393,26 @@ fn winny_claims_are_backed_by_a_reimplementation() {
         .with(Evidence::probe("scratch/text_check.c reproduces it: after a 128-byte body the terminator lands at index 128 (`at128=00`) and index 129 is untouched (`at129=ee`)"))
         .with(Evidence::probe("the `memcpy` overlaps its source; a forward copy from an equal address happens to work, which is recorded rather than claimed safe")),
 
+        Claim::new(
+            "winny.handshake_hello_rc4",
+            "tag 0's twenty-byte body is RC4 under the key `98789asj` — version 12710 little-endian then an eighteen-byte `sprintf` banner — and it is the only encrypted body found so far",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("71/CMainControl.cpp:3712-3731 — `local_12[0]=0`, `*((int *)local_02)=12710`, `sprintf(local_02+4,\"Winny Ver2.0b1    \")`, `local_00.setupkey(\"98789asj\")`, `local_00.crypter(local_12+1,20)`, `mf_CMainControl_0370(arg_0,local_12,21)`"))
+        .with(Evidence::probe("71/CMainControl.cpp:4047 — the receiver `setupkey(\"98789asj\")` and `crypter(gbuf_recvbuf+1,20)` on the same twenty bytes, then `memcmp(local_05+4,\"Winny Ver2.0\",12)`"))
+        .with(Evidence::probe("scratch/handshake_check.c compiles both directions: ciphertext `005f9c51446217f43658711c5eb7332084e7bb9b5d`, and a fresh RC4 instance decrypts it to version 12710 and banner `Winny Ver2.0b1  `. Byte-identical to the crate's"))
+        .with(Evidence::probe("tests/handshake.rs, 8 tests; 10 mutants 10 caught 0 survived"))
+        .with(Evidence::probe("NOT MEASURED: no live Winny node was contacted, so whether 12710 is accepted in practice is unknown; the crate only reproduces the receiver's own range check")),
+
+        Claim::new(
+            "winny.handshake_banner_overflows_two_bytes",
+            "the writer `sprintf`s an eighteen-byte banner into sixteen bytes at the end of the message, so its last two bytes land past what `mf_CMainControl_0370` sends; the field carries `\"Winny Ver2.0b1  \"` and the message no more",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("71/CMainControl.cpp:3721 — `sprintf(local_02+4,\"Winny Ver2.0b1    \")` is eighteen bytes into the sixteen that remain of `local_12[0..21]`; `:3728` sends 21 bytes"))
+        .with(Evidence::probe("tests/handshake.rs::the_hello_round_trips_to_the_version_and_banner_the_writer_intended asserts `BANNER_STR - HELLO_STR == 2` and the field equals the first sixteen bytes"))
+        .with(Evidence::probe("the receiver compares only twelve (`memcmp(...,12)`), so the two lost bytes were never checked either")),
+
     ];
 
     for c in &claims {

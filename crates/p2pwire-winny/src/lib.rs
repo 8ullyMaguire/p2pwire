@@ -69,6 +69,7 @@ pub const RECV_CHUNK: usize = 0x0001_FFFC;
 pub mod bucket;
 pub mod cacheblock;
 pub mod filename;
+pub mod handshake;
 pub mod hashref;
 pub mod hashverdict;
 pub mod keyannounce;
