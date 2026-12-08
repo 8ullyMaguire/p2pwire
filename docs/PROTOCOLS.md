@@ -28,33 +28,38 @@ layer cannot be used on its own.
 | **ed3k** | draft (alpha spec) | **none** — this is the first implementation anywhere | **`p2pwire-ed3k` — foundation shipped**: identity, routing IDs, obfs datagrams, hash tree, against the spec's own vectors |
 | **Fopnu** | alive | **none** | **`p2pwire-fopnu` — shipped** |
 | **eD2K / eDonkey2000** | alive; eMule maintained, aMule active | `ed2k 1.0.1` is the hash function only; `shaul-ed2k` parses links and wraps a download engine | **`p2pwire-ed2k` — foundation shipped**: hash, part hashes, user hash, links, framing; bodies/Kad/obfuscation UNVERIFIED |
-| **Direct Connect (NMDC + ADC)** | alive; DC++ ecosystem | **none** | planned |
-| **BitTorrent** | alive, large | `librqbit` 248k dl, `librqbit-peer-protocol` 260k, `bendy` 1.06M, `bittorrent-primitives`, `torrust-bencode`, `bip_dht`, `dht` | planned |
-| **Soulseek** | alive | `soulseek-rs-lib 21.0.0`, `soulseek-proto 0.4.1`, `soulseek-client` | planned |
-| **Gnutella (0.4/0.6)** | legacy | `gnutella 1.0.0` (WIP, 3.3k dl) | planned |
-| **Gnutella2** | small; Shareaza lineage | **none** | planned |
-| **RetroShare** | alive, small | **none** | planned |
-| **Ares / MANOLITO** | thin | **none** | planned |
-| **WinMX PNP** | thin | **none** — no crate of any kind, not even a parser | planned |
-| **Perfect Dark** | alive in Japan | **none** | planned |
-| **Winny** | legacy, historically important | **none** | planned |
-| **Share (P2P)** | legacy, Japanese | **none** | planned |
-| **Filetopia** | thin | **none** | planned |
-| **Syncthing BEP** | alive, large | **none for the protocol**; `syncthing 0.6.0` talks to its REST API | planned |
-| **Tribler** | alive | **none** | planned |
-| **GNUnet FS** | alive | FFI bindings only (`gnunet`, `gnunet-sys`) | planned |
-| **IPFS** | alive, large | `ipfs-api` 418k dl, and libp2p itself | planned |
-| **Hypercore** | alive | `hypercore 0.17`, `hypercore-protocol`, `hypercore_handshake` | planned |
-| **Tox** | alive | `tox`, `tox_packet`, `tox_crypto` | planned |
-| **Freenet / Hyphanet** | alive | `freenet 0.2.174`, `freenet-scaffold`, `freenet-crypto` | planned |
-| **I2P** | alive | `i2p_client` 41k dl | planned |
-| **NNTP / Usenet** | alive (store-and-forward) | `nntp`, `nzb-nntp`, `yencoding`, `pesto-poster` | planned |
+| **Direct Connect (NMDC + ADC)** | alive; DC++ ecosystem | **none** | **`p2pwire-dc` — shipped** (NMDC `$Lock`/`$Key`, ADC lines) |
+| **BitTorrent** | alive, large | `librqbit` 248k dl, `librqbit-peer-protocol` 260k, `bendy` 1.06M, `bittorrent-primitives`, `torrust-bencode`, `bip_dht`, `dht` | **`p2pwire-bittorrent` — shipped**: bencode, peer wire, BEP 10/9, BEP 52 v2, the real-torrent witness; **`p2pwire-webtorrent`** for the WS tracker |
+| **Soulseek** | alive | `soulseek-rs-lib 21.0.0`, `soulseek-proto 0.4.1`, `soulseek-client` | **`p2pwire-soulseek` — shipped** |
+| **Gnutella (0.4/0.6)** | legacy | `gnutella 1.0.0` (WIP, 3.3k dl) | **`p2pwire-gnutella` — shipped** (header, Ping/Pong/Query, GGEP, QueryHit/Push/Bye) |
+| **Gnutella2** | small; Shareaza lineage | **none** | **`p2pwire-gnutella2` — shipped** (framing, hub handshake, LNI/PUSH; other bodies open) |
+| **RetroShare** | alive, small | **none** | **`p2pwire-retroshare` — shipped** (`RsItem` framing, type word, serialiser) |
+| **Ares / MANOLITO** | thin | **none** | **`p2pwire-ares` — shipped** (3-byte framing, both length conventions) |
+| **WinMX PNP** | thin | **none** — no crate of any kind, not even a parser | open — no specification exists |
+| **Perfect Dark** | alive in Japan | **none** | open — no artefact found yet |
+| **Winny** | legacy, historically important | **none** | **`p2pwire-winny` — transport shipped**: preamble, RC4, length framing; bodies open. Artefact is `loadletter/Winny-p2p`, a reimplementation |
+| **Share (P2P)** | legacy, Japanese | **none** | open — no artefact found yet |
+| **Filetopia** | thin | **none** | open — closed source, no wire document |
+| **Syncthing BEP** | alive, large | **none for the protocol**; `syncthing 0.6.0` talks to its REST API | **`p2pwire-syncthing` — shipped** (BEP v1 framing, device ID, live oracle) |
+| **Tribler** | alive | **none** | **`p2pwire-ipv8` — shipped** (overlay packets, community prefix, auth headers) |
+| **GNUnet FS** | alive | FFI bindings only (`gnunet`, `gnunet-sys`) | **`p2pwire-gnunet` — shipped** (ECRS CHK tree, key derivation, AEAD) |
+| **IPFS** | alive, large | `ipfs-api` 418k dl, and libp2p itself | **`p2pwire-ipfs` — shipped** (Bitswap 1.0-1.2) |
+| **Hypercore** | alive | `hypercore 0.17`, `hypercore-protocol`, `hypercore_handshake` | **`p2pwire-hypercore` — shipped** |
+| **Tox** | alive | `tox`, `tox_packet`, `tox_crypto` | **`p2pwire-tox` — shipped** |
+| **Freenet / Hyphanet** | alive | `freenet 0.2.174`, `freenet-scaffold`, `freenet-crypto` | **`p2pwire-freenet` — shipped** (FCPv2) |
+| **I2P** | alive | `i2p_client` 41k dl | **`p2pwire-i2p` — shipped** (I2NP headers, all three formats) |
+| **NNTP / Usenet** | alive (store-and-forward) | `nntp`, `nzb-nntp`, `yencoding`, `pesto-poster` | **`p2pwire-nntp` — shipped** (RFC 3977 framing) |
 
 ## Not a file-sharing protocol, not covered
 
 APPN (SNA peer networking); WebRTC and libp2p (substrates other protocols run on —
-a crate wrapping either adds nothing); OpenNap, Overnet, FastTrack (networks whose
-clients are gone); Soribada (defunct, no documentation survives).
+a crate wrapping either adds nothing); Soribada (defunct, no documentation survives).
+
+OpenNap, Overnet and FastTrack were listed here as "networks whose clients are
+gone" and that reason was wrong: the clients are gone, but the protocols are
+implementable from source, and all three now ship (`p2pwire-opennap`,
+`p2pwire-overnet`, `p2pwire-fasttrack`). "Nobody runs it" is not "we cannot
+describe it".
 
 ---
 
