@@ -1,6 +1,6 @@
 {
   "crate": "p2pwire-ed3k",
-  "_note": "§11's remaining prose — Kad duty (a node without ROUTER keeps no table, answers without contacts), keyword levels at an index node, and the one-node-at-a-time policy — is not implemented here; only the redial state, the keepalive numbers, the search fan-out and the own-bound refusal are claimed.",
+  "_note": "§11's remaining prose — Kad duty (a node without ROUTER keeps no table, answers without contacts), keyword levels at an index node, and the one-node-at-a-time policy — is not implemented here; only the redial state, the keepalive numbers, the search fan-out and the own-bound refusal are claimed. Re-aimed: the first version of this mutant assigned `now_ms + retry_after_ms`, which is exactly `floor` — a no-op, not a mutation.",
   "mutants": [
     {
       "file": "crates/p2pwire-ed3k/src/index.rs",
@@ -94,9 +94,9 @@
     },
     {
       "file": "crates/p2pwire-ed3k/src/index.rs",
-      "why": "retry after overrides the computed wait",
+      "why": "retry after is added to the wait",
       "old": "            self.next_at_ms = floor;",
-      "new": "            self.next_at_ms = now_ms + retry_after_ms;"
+      "new": "            self.next_at_ms += retry_after_ms;"
     },
     {
       "file": "crates/p2pwire-ed3k/src/index.rs",
