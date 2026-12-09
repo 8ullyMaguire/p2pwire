@@ -1,0 +1,23 @@
+{
+  "crate": "p2pwire-gnutella2",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-gnutella2/src/ping.rs",
+      "why": "the ping's UDP address is read one byte late",
+      "old": "                    addr.copy_from_slice(&child.payload[..4]);",
+      "new": "                    addr.copy_from_slice(&child.payload[1..5]);"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/ping.rs",
+      "why": "the ping's UDP port is read little-endian",
+      "old": "                    ping.udp = Some((addr, u16::from_be_bytes(child.payload[4..6].try_into().unwrap())));",
+      "new": "                    ping.udp = Some((addr, u16::from_le_bytes(child.payload[4..6].try_into().unwrap())));"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/ping.rs",
+      "why": "the ping writes its UDP port little-endian",
+      "old": "            body.extend_from_slice(&port.to_be_bytes());",
+      "new": "            body.extend_from_slice(&port.to_le_bytes());"
+    }
+  ]
+}

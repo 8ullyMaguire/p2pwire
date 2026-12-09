@@ -1,0 +1,17 @@
+{
+  "crate": "p2pwire-gnutella2",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-gnutella2/src/hit.rs",
+      "why": "the hit's size is read one byte late",
+      "old": "                        s.copy_from_slice(&child.payload[..4]);",
+      "new": "                        s.copy_from_slice(&child.payload[1..5]);"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/hit.rs",
+      "why": "the hit's 32-bit size is read little-endian",
+      "old": "                            u32::from_be_bytes(s) as u64",
+      "new": "                            u32::from_le_bytes(s) as u64"
+    }
+  ]
+}
