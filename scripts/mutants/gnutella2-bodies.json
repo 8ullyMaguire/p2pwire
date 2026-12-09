@@ -1,0 +1,35 @@
+{
+  "crate": "p2pwire-gnutella2",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-gnutella2/src/bodies.rs",
+      "why": "the LNI name check accepts anything",
+      "old": "        if &packet.name[..] != b\"LNI\" {",
+      "new": "        if false {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/bodies.rs",
+      "why": "the push length is five",
+      "old": "pub const PUSH_LEN: usize = 6;",
+      "new": "pub const PUSH_LEN: usize = 5;"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/bodies.rs",
+      "why": "the push port is read big-endian",
+      "old": "        let port = u16::from_le_bytes([payload[4], payload[5]]);",
+      "new": "        let port = u16::from_be_bytes([payload[4], payload[5]]);"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/bodies.rs",
+      "why": "the guid guard is fifteen",
+      "old": "                    if c.payload.len() < 16 {",
+      "new": "                    if c.payload.len() < 15 {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/bodies.rs",
+      "why": "the file count is read big-endian",
+      "old": "                    let files = u32::from_le_bytes([",
+      "new": "                    let files = u32::from_be_bytes(["
+    }
+  ]
+}
