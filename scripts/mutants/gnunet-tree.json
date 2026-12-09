@@ -1,0 +1,78 @@
+{
+  "crate": "p2pwire-gnunet",
+  "_note": "lib.rs: ECRS's three tree arithmetic rules transcribed from fs_tree.c — the depth that starts at 1 because 'a depth of 1 means only a DBLOCK', the subtree size, and calculate_block_size, where a partial IBlock near the end is not a power of two and the CHK count rounds up. Every endpoint is its own mutant because every endpoint is its own rule.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-gnunet/src/lib.rs",
+      "why": "an empty file has no depth",
+      "old": "    let mut depth = 1u32;",
+      "new": "    let mut depth = 0u32;"
+    },
+    {
+      "file": "crates/p2pwire-gnunet/src/lib.rs",
+      "why": "a file of exactly one block has depth two",
+      "old": "    while fl < flen {",
+      "new": "    while fl <= flen {"
+    },
+    {
+      "file": "crates/p2pwire-gnunet/src/lib.rs",
+      "why": "depth counts one block fewer per level",
+      "old": "        match fl.checked_mul(CHK_PER_INODE) {",
+      "new": "        fl.checked_mul(CHK_PER_INODE - 1)"
+    },
+    {
+      "file": "crates/p2pwire-gnunet/src/lib.rs",
+      "why": "a subtree at depth zero covers one CHK",
+      "old": "    let mut rsize = DBLOCK_SIZE as u64;",
+      "new": "    let mut rsize = CHK_LEN as u64;"
+    },
+    {
+      "file": "crates/p2pwire-gnunet/src/lib.rs",
+      "why": "a tree covers one level more than asked",
+      "old": "    for _ in 0..depth {",
+      "new": "    for _ in 0..depth + 1 {"
+    },
+    {
+      "file": "crates/p2pwire-gnunet/src/lib.rs",
+      "why": "a subtree grows by two",
+      "old": "        rsize = rsize.saturating_mul(CHK_PER_INODE);",
+      "new": "        rsize = rsize.saturating_mul(2);"
+    },
+    {
+      "file": "crates/p2pwire-gnunet/src/lib.rs",
+      "why": "an offset past the end still has a block",
+      "old": "    if offset >= fsize {",
+      "new": "    if offset > fsize {"
+    },
+    {
+      "file": "crates/p2pwire-gnunet/src/lib.rs",
+      "why": "a block that ends exactly at the file has no bytes",
+      "old": "        if offset + ret > fsize {",
+      "new": "        if offset + ret >= fsize {"
+    },
+    {
+      "file": "crates/p2pwire-gnunet/src/lib.rs",
+      "why": "the parent is built over its own depth",
+      "old": "    let rsize = tree_compute_tree_size(depth - 1);",
+      "new": "    let rsize = tree_compute_tree_size(depth);"
+    },
+    {
+      "file": "crates/p2pwire-gnunet/src/lib.rs",
+      "why": "a partial chunk is dropped",
+      "old": "    let chks = (epos - offset).div_ceil(rsize);",
+      "new": "    let chks = (epos - offset) / rsize;"
+    },
+    {
+      "file": "crates/p2pwire-gnunet/src/lib.rs",
+      "why": "a CHK is counted at half its size",
+      "old": "    (chks * CHK_LEN as u64) as usize",
+      "new": "    (chks * (CHK_LEN as u64 / 2)) as usize"
+    },
+    {
+      "file": "crates/p2pwire-gnunet/src/lib.rs",
+      "why": "the subtree is not clamped to the file",
+      "old": "    if epos < offset || epos > fsize {",
+      "new": "    if epos < offset {"
+    }
+  ]
+}
