@@ -126,3 +126,37 @@ fn the_slot_is_four_pieces_and_the_ping_is_half_a_hour() {
     // next.
     assert!(PING_ANSWER_MS < PING_MS);
 }
+
+#[test]
+fn the_durations_are_the_specs_literals_not_merely_self_consistent() {
+    // A test that compares a bound against the constant it bounds cannot see the constant change:
+    // every one of these was a surviving mutant until this test existed. The numbers are the
+    // spec's.
+    assert_eq!(EARLY_RETURN_BUDGET_MS, 1_800_000);
+    assert_eq!(ENTRY_KEEP_AFTER_COME_BACK_MS, 1_800_000);
+    assert_eq!(SLOT_BYTES, 16 * 1024 * 1024);
+    assert_eq!(SLOT_MIN_SERVE_MS, 60_000);
+    assert_eq!(SLOT_MAX_MS, 3_600_000);
+    assert_eq!(SLOT_NO_RANGE_MS, 30_000);
+    assert_eq!(STALL_MS, 60_000);
+    assert_eq!(STALL_PAID_MS, 900_000);
+    assert_eq!(HOLD_MS, 30_000);
+    assert_eq!(PING_MS, 1_800_000);
+    assert_eq!(PING_ANSWER_MS, 30_000);
+    assert_eq!(SLOT_RATE_MIN, 9_216);
+    assert_eq!(SLOT_RATE_MAX, 5_242_880);
+    assert_eq!(RECHECK_MIN, 1_800);
+    assert_eq!(RECHECK_MAX, 14_400);
+    assert_eq!(MIN_SLOTS, 2);
+
+    // And the behaviour at those literals, so a predicate and its constant cannot drift apart.
+    assert!(!may_return_early(Some(0), 1_799_999));
+    assert!(!slot_turn_over(16 * 1024 * 1024, 59_999));
+    assert!(!slot_capped(3_599_999));
+    assert!(slot_capped(3_600_000));
+    assert!(!stalled(59_999, false));
+    assert!(stalled(60_000, false));
+    assert!(!stalled(899_999, true));
+    assert!(stalled(900_000, true));
+    assert!(!slot_idle_expired(29_999));
+}
