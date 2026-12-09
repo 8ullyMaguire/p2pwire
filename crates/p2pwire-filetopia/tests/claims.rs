@@ -140,6 +140,16 @@ fn every_claim_is_evidenced() {
         .with(Evidence::probe("55 tests, clippy 0, and 5/5 mutants on `session.rs` including `new_with swaps the directions`, which survived until a test pinned the argument order against a separately constructed stream"))
         .with(Evidence::probe("UNVERIFIED: the key. This test supplies its own; the client derives one from a value `P2PListener$Peer` receives, and nothing here shows how — so this proves the format and the cipher, not that a real peer would accept the crate"))
         .with(Evidence::probe("UNVERIFIED: compressed bodies in a live session. The end-to-end used `ReqSmall` to keep the client's lossy `Zlib` out of the path; a deflated packet was never handed to it")),
+        Claim::new(
+            "filetopia.the_key_is_the_first_eight_characters_of_an_address",
+            "a connection's two RC4 keys are the first eight characters of the two address strings: `P2PListener$Peer.<init>` builds `ownIP + \"..ft..\"` and `peerIP + \"..ft..\"`, cuts each with `substring(0, 8)`, and gives the first to `Cipher.init(ENCRYPT_MODE)` and the second to `DECRYPT_MODE`. The suffix never survives the cut, so it contributes nothing. Two consequences follow directly: for any peer addressed `192.168.*` both directions key on the same eight bytes `192.168.`, and an address shorter than eight characters cannot key a connection at all because `substring(0, 8)` throws",
+            Tier::Measured,
+        )
+        .with(Evidence::probe("`javap -p -c 'P2PListener$Peer.class'`: `ldc #30 // String ..ft..` twice, `bipush 8` then `String.substring:(II)`, then two `SecretKeySpec` constructions with `ldc #42 // String RC4` and two `Cipher.getInstance(\"RC4\")`/`Cipher.init` pairs at offsets 279-306"))
+        .with(Evidence::probe("`java ReadDerived` cut the same strings itself — `own=10.0.0.9 send=10.0.0.9 recv=10.0.0.5` — and its `P2PPacketReader` returned `R derived got=keyed by the addresses` for a packet `Session::for_peer(\"10.0.0.5\", \"10.0.0.9\")` wrote, so the derivation is confirmed by the client accepting a frame keyed from it"))
+        .with(Evidence::probe("6 tests over the derivation including the degenerate 192.168. case and the short-address refusal; 4/4 mutants caught — seven characters, nine characters, swapped directions, and accepting a short address"))
+        .with(Evidence::probe("UNVERIFIED: this is the **listener's** derivation. `P2PConnection` carries its own `setCiphers`/`setDefaultCiphers` and was not read here, so the connecting side may key differently — the two agree on the wire only if both reach the same eight bytes"))
+        .with(Evidence::probe("UNVERIFIED: what `Status.FOwnIP` holds for a host behind NAT, and whether a multi-byte hostname (which `cut` counts in chars) can occur — neither was observed")),
     ];
     for c in &claims {
         c.validate()

@@ -9,6 +9,7 @@
 //! and then encipher; on the way in, decipher and then inflate.
 
 use crate::fastcrypt::FastCryptError;
+use crate::keys::{stream_keys, KeyError};
 use crate::frame::{encode, split, FrameError, Message};
 use crate::header::HeaderType;
 use crate::rc4::{Rc4, Rc4Error};
@@ -19,6 +20,8 @@ use crate::zlib::{deflate, inflate, ZlibError};
 pub enum SessionError {
     /// The key was refused.
     Key(Rc4Error),
+    /// An address could not key the connection.
+    Address(KeyError),
     /// The framing layer refused the packet.
     Frame(FrameError),
     /// The legacy body cipher refused it.
@@ -31,6 +34,7 @@ impl core::fmt::Display for SessionError {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             SessionError::Key(e) => write!(f, "{e}"),
+            SessionError::Address(e) => write!(f, "{e}"),
             SessionError::Frame(e) => write!(f, "{e}"),
             SessionError::Cipher(e) => write!(f, "{e}"),
             SessionError::Compressed(e) => write!(f, "{e}"),
@@ -43,6 +47,12 @@ impl std::error::Error for SessionError {}
 impl From<Rc4Error> for SessionError {
     fn from(e: Rc4Error) -> Self {
         SessionError::Key(e)
+    }
+}
+
+impl From<KeyError> for SessionError {
+    fn from(e: KeyError) -> Self {
+        SessionError::Address(e)
     }
 }
 
@@ -76,6 +86,12 @@ impl Session {
             tx: Rc4::new(send_key)?,
             rx: Rc4::new(recv_key)?,
         })
+    }
+
+    /// A session keyed the way the client keys one: from this end's address and the peer's.
+    pub fn for_peer(own_ip: &str, peer_ip: &str) -> Result<Self, SessionError> {
+        let (send, recv) = stream_keys(own_ip, peer_ip)?;
+        Self::new_with(&send, &recv)
     }
 
     /// Build the wire form of one packet: header, then the body deflated when the type says

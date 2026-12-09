@@ -13,6 +13,7 @@ pub mod base;
 pub mod fastcrypt;
 pub mod frame;
 pub mod header;
+pub mod keys;
 pub mod rc4;
 pub mod session;
 pub mod zlib;
