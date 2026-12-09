@@ -1,0 +1,113 @@
+{
+  "crate": "p2pwire-ed3k",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed3k/src/store.rs",
+      "why": "the level size is 10,000",
+      "old": "pub const LEVEL_SIZE: usize = 100_000;",
+      "new": "pub const LEVEL_SIZE: usize = 10_000"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/store.rs",
+      "why": "four records are kept per file",
+      "old": "pub const MAX_PER_FILE: usize = 3;",
+      "new": "pub const MAX_PER_FILE: usize = 4"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/store.rs",
+      "why": "sixty-five notes are kept",
+      "old": "pub const MAX_NOTES: usize = 64;",
+      "new": "pub const MAX_NOTES: usize = 65"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/store.rs",
+      "why": "five notes per host",
+      "old": "pub const MAX_NOTES_PER_HOST: usize = 4;",
+      "new": "pub const MAX_NOTES_PER_HOST: usize = 5"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/store.rs",
+      "why": "nine notes per site",
+      "old": "pub const MAX_NOTES_PER_SITE: usize = 8;",
+      "new": "pub const MAX_NOTES_PER_SITE: usize = 9"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/store.rs",
+      "why": "ten thousand and one sources",
+      "old": "pub const MAX_SOURCES: usize = 10_000;",
+      "new": "pub const MAX_SOURCES: usize = 10_001"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/store.rs",
+      "why": "a thousand and one files per key",
+      "old": "pub const MAX_FILES_PER_KEY: usize = 1_000;",
+      "new": "pub const MAX_FILES_PER_KEY: usize = 1_001"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/store.rs",
+      "why": "two thousand and one files per site",
+      "old": "pub const MAX_FILES_PER_SITE: usize = 2_000;",
+      "new": "pub const MAX_FILES_PER_SITE: usize = 2_001"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/store.rs",
+      "why": "freshness breaks ties by the higher publisher key",
+      "old": "                .then(a.publisher.cmp(&b.publisher))",
+      "new": "                .then(b.publisher.cmp(&a.publisher))"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/store.rs",
+      "why": "freshness ignores the store time",
+      "old": "            a.stored_at\n                .cmp(&b.stored_at)",
+      "new": "            core::cmp::Ordering::Equal"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/store.rs",
+      "why": "rule one ignores the publisher",
+      "old": "            .position(|k| k.file == incoming.file && k.publisher == incoming.publisher)",
+      "new": "            .position(|k| false)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/store.rs",
+      "why": "rule two replaces the freshest of a site",
+      "old": "            let victim = least_fresh(&locals).expect(\"one record at least\");",
+      "new": "            let victim = locals.len() - 1"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/store.rs",
+      "why": "a signer store may take a rule-three place",
+      "old": "        if signer {\n            // §10.8: \"where rule 3 would give it such a place → `REJECTED` (not `FULL`)\".\n            return Err(Refusal::Rejected);\n        }",
+      "new": "        if false {\n            // §10.8: \"where rule 3 would give it such a place → `REJECTED` (not `FULL`)\".\n            return Err(Refusal::Rejected);\n        }"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/store.rs",
+      "why": "rule three adds a fourth record",
+      "old": "        if here.len() < MAX_PER_FILE {",
+      "new": "        if here.len() <= MAX_PER_FILE {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/store.rs",
+      "why": "the level size counts records not files",
+      "old": "    pub fn files(&self) -> usize {\n        let mut seen: Vec<[u8; 32]> = Vec::new();\n        for k in &self.kept {\n            if !seen.contains(&k.file) {\n                seen.push(k.file);\n            }\n        }\n        seen.len()\n    }",
+      "new": "    pub fn files(&self) -> usize {\n        self.kept.len()\n    }"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/store.rs",
+      "why": "load rounds up",
+      "old": "    let pct = files.saturating_mul(100) / LEVEL_SIZE;",
+      "new": "    let pct = (files.saturating_mul(100) + LEVEL_SIZE - 1) / LEVEL_SIZE"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/store.rs",
+      "why": "a note renewal of a held publisher counts again",
+      "old": "            .position(|n| n.publisher == incoming.publisher)",
+      "new": "            .position(|n| false)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/store.rs",
+      "why": "a rejected refusal reports full",
+      "old": "            Refusal::Rejected => StoreResult::Rejected,",
+      "new": "            Refusal::Rejected => StoreResult::Full"
+    }
+  ]
+}

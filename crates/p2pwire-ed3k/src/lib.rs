@@ -35,6 +35,7 @@ pub mod nat;
 pub mod obfs;
 pub mod peer;
 pub mod record;
+pub mod store;
 pub mod transfer;
 pub mod tree;
 
