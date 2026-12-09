@@ -41,6 +41,7 @@ pub mod messages;
 pub mod nat;
 pub mod obfs;
 pub mod peer;
+pub mod reach;
 pub mod record;
 pub mod renew;
 pub mod rules;

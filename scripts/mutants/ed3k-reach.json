@@ -1,0 +1,144 @@
+{
+  "crate": "p2pwire-ed3k",
+  "_note": "§9.3 from the protoc vectors in ~/.hermes/profiles/coding/cache/scratch/pb/reach.proto. The message and the limits only: the behaviour of A picking B from its routing table is not implemented here.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed3k/src/reach.rs",
+      "why": "three more b are tried",
+      "old": "pub const REACH_MORE_B: usize = 2;",
+      "new": "pub const REACH_MORE_B: usize = 3;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/reach.rs",
+      "why": "a waits two seconds per b",
+      "old": "pub const PER_B_WAIT_MS: u64 = 3_000;",
+      "new": "pub const PER_B_WAIT_MS: u64 = 2_000;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/reach.rs",
+      "why": "the asker waits eight seconds",
+      "old": "pub const ASKER_WAIT_MS: u64 = 10_000;",
+      "new": "pub const ASKER_WAIT_MS: u64 = 8_000;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/reach.rs",
+      "why": "the answer window is six seconds",
+      "old": "pub const PROBE_AFTER_ANSWER_MS: u64 = 5_000;",
+      "new": "pub const PROBE_AFTER_ANSWER_MS: u64 = 6_000;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/reach.rs",
+      "why": "the silent window is eight seconds",
+      "old": "pub const PROBE_AFTER_REQUEST_MS: u64 = 10_000;",
+      "new": "pub const PROBE_AFTER_REQUEST_MS: u64 = 8_000;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/reach.rs",
+      "why": "the host quiet period is thirty minutes",
+      "old": "pub const PROBE_HOST_QUIET_MS: u64 = 60 * 60 * 1000;",
+      "new": "pub const PROBE_HOST_QUIET_MS: u64 = 30 * 60 * 1000;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/reach.rs",
+      "why": "a asks twice a minute",
+      "old": "pub const A_ASKS_PER_ADDR_PER_MIN: usize = 1;",
+      "new": "pub const A_ASKS_PER_ADDR_PER_MIN: usize = 2;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/reach.rs",
+      "why": "b probes three times a minute",
+      "old": "pub const B_PROBES_PER_EP_PER_MIN: usize = 2;",
+      "new": "pub const B_PROBES_PER_EP_PER_MIN: usize = 3;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/reach.rs",
+      "why": "one site is enough",
+      "old": "pub const OPEN_SITES: usize = 2;",
+      "new": "pub const OPEN_SITES: usize = 1;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/reach.rs",
+      "why": "a forwarded request is forwarded again",
+      "old": "    !request.is_forwarded()",
+      "new": "    true"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/reach.rs",
+      "why": "three more b are allowed",
+      "old": "    tried < REACH_MORE_B",
+      "new": "    tried <= REACH_MORE_B"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/reach.rs",
+      "why": "the answer window is exclusive",
+      "old": "        Some(a) => now_ms <= a + PROBE_AFTER_ANSWER_MS,",
+      "new": "        Some(a) => now_ms < a + PROBE_AFTER_ANSWER_MS,"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/reach.rs",
+      "why": "the silent window uses the answer's length",
+      "old": "        None => now_ms <= asked_at_ms + PROBE_AFTER_REQUEST_MS,",
+      "new": "        None => now_ms <= asked_at_ms + PROBE_AFTER_ANSWER_MS,"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/reach.rs",
+      "why": "the quiet boundary is exclusive",
+      "old": "    quiet_for_ms >= PROBE_HOST_QUIET_MS",
+      "new": "    quiet_for_ms > PROBE_HOST_QUIET_MS"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/reach.rs",
+      "why": "two sites is not enough",
+      "old": "    sites >= OPEN_SITES",
+      "new": "    sites > OPEN_SITES"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/reach.rs",
+      "why": "a may ask twice",
+      "old": "    count_last_minute < A_ASKS_PER_ADDR_PER_MIN",
+      "new": "    count_last_minute <= A_ASKS_PER_ADDR_PER_MIN"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/reach.rs",
+      "why": "b may probe three times",
+      "old": "    count_last_minute < B_PROBES_PER_EP_PER_MIN",
+      "new": "    count_last_minute <= B_PROBES_PER_EP_PER_MIN"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/reach.rs",
+      "why": "the nonce is written big endian",
+      "old": "            out.extend_from_slice(&self.nonce.to_le_bytes());",
+      "new": "            out.extend_from_slice(&self.nonce.to_be_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/reach.rs",
+      "why": "the nonce is read big endian",
+      "old": "                    m.nonce = u64::from_le_bytes(be);",
+      "new": "                    m.nonce = u64::from_be_bytes(be);"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/reach.rs",
+      "why": "a zero ok reads as true",
+      "old": "                    m.ok = v != 0;",
+      "new": "                    m.ok = v == 0;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/reach.rs",
+      "why": "the probe nonce is little endian",
+      "old": "        self.nonce.to_be_bytes()",
+      "new": "        self.nonce.to_le_bytes()"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/reach.rs",
+      "why": "ok is never written",
+      "old": "        if self.ok {",
+      "new": "        if false {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/reach.rs",
+      "why": "forwarded means empty",
+      "old": "        !self.target_id.is_empty()",
+      "new": "        self.target_id.is_empty()"
+    }
+  ]
+}
