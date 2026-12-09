@@ -129,6 +129,17 @@ fn every_claim_is_evidenced() {
         .with(Evidence::probe("`java Rc4Vec` threw `InvalidKeyException: Key length must be between 40 and 1024 bit` for the three-byte key `Key`, which is why `Rc4::new` refuses under five bytes"))
         .with(Evidence::probe("5 mutants, 5 caught, 0 survived — including `each call restarts the stream`, the error this type exists to prevent"))
         .with(Evidence::probe("UNVERIFIED: RC4 is not wired into `frame`/`read`, which still use FastCrypt, so no end-to-end has passed; the key `P2PListener$Peer` feeds to `SecretKeySpec` is received, not constant, and is unknown")),
+        Claim::new(
+            "filetopia.the_clients_own_reader_reads_frames_this_crate_writes",
+            "interoperability, measured: the client's own `P2PPacketReader.nextPacket`, given an RC4 `Cipher` built from the same key and its `sKey` set to the empty string so it takes the `cipher.update` branch, read two consecutive packets produced by this crate's `Session` and returned both plaintexts — which also proves the two implementations agree that the keystream carries across packets",
+            Tier::Measured,
+        )
+        .with(Evidence::probe("`examples/print_session.rs` emitted two `ReqSmall` packets under key 0123456789abcdef; `java ReadSession` printed `R one wire=26 got=hello from the session` and `R two wire=30 got=second packet, same stream`"))
+        .with(Evidence::probe("the two packets cannot be read out of order or independently: `ReadSession` feeds them to one reader in sequence, and this crate's own `the_second_packet_does_not_restart_the_keystream` shows the same plaintext yields different bytes as the second packet"))
+        .with(Evidence::probe("`java ReadSession` printed `sKey set to empty`, which is what routes the client past the unreachable `FastCrypt` branch into `cipher.update`"))
+        .with(Evidence::probe("55 tests, clippy 0, and 5/5 mutants on `session.rs` including `new_with swaps the directions`, which survived until a test pinned the argument order against a separately constructed stream"))
+        .with(Evidence::probe("UNVERIFIED: the key. This test supplies its own; the client derives one from a value `P2PListener$Peer` receives, and nothing here shows how — so this proves the format and the cipher, not that a real peer would accept the crate"))
+        .with(Evidence::probe("UNVERIFIED: compressed bodies in a live session. The end-to-end used `ReqSmall` to keep the client's lossy `Zlib` out of the path; a deflated packet was never handed to it")),
     ];
     for c in &claims {
         c.validate()
