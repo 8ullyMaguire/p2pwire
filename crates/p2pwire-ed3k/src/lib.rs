@@ -26,6 +26,7 @@
 
 pub mod addr;
 pub mod answer;
+pub mod bridge;
 pub mod budget;
 pub mod caps;
 pub mod checks;

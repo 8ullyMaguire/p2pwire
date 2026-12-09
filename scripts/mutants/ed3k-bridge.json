@@ -1,0 +1,90 @@
+{
+  "crate": "p2pwire-ed3k",
+  "_note": "§14.1 and §14.4's rules, plus §14.2's fallback. §14.2's derived user hash itself lives in identity.rs and is gated elsewhere; §14.3 is explicitly 'not part of this spec' and is not implemented. The demux list is obfs::FORBIDDEN_SALT0 read through bridge::looks_like_e2k_plaintext — one list, not two, and a test walks all 256 first bytes to prove it.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed3k/src/bridge.rs",
+      "why": "the ed3k port is the next one",
+      "old": "pub fn ed3k_udp_port(e2k_tcp_port: u16) -> u16 {\n    e2k_tcp_port\n}",
+      "new": "pub fn ed3k_udp_port(e2k_tcp_port: u16) -> u16 {\n    e2k_tcp_port.wrapping_add(1)\n}"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/bridge.rs",
+      "why": "the socket is always shared",
+      "old": "    e2k_udp_port == e2k_tcp_port",
+      "new": "    true"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/bridge.rs",
+      "why": "the socket is shared when the ports differ",
+      "old": "    e2k_udp_port == e2k_tcp_port",
+      "new": "    e2k_udp_port != e2k_tcp_port"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/bridge.rs",
+      "why": "the plaintext test is inverted",
+      "old": "    FORBIDDEN_SALT0.contains(&first_byte)",
+      "new": "    !FORBIDDEN_SALT0.contains(&first_byte)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/bridge.rs",
+      "why": "the marker count is six",
+      "old": "pub const E2K_MARKERS: usize = FORBIDDEN_SALT0.len();",
+      "new": "pub const E2K_MARKERS: usize = 6;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/bridge.rs",
+      "why": "the false positive rate is one in a thousand",
+      "old": "pub const HINT_FALSE_POSITIVE: u32 = 65_536;",
+      "new": "pub const HINT_FALSE_POSITIVE: u32 = 1_024;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/bridge.rs",
+      "why": "a connection alone is not reachable",
+      "old": "        self.connection_up || self.queue_place || self.slot",
+      "new": "        self.queue_place || self.slot"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/bridge.rs",
+      "why": "a slot alone is not reachable",
+      "old": "        self.connection_up || self.queue_place || self.slot",
+      "new": "        self.connection_up && self.queue_place"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/bridge.rs",
+      "why": "opening an e2k connection is allowed while reachable",
+      "old": "    !standing.reachable()",
+      "new": "    true"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/bridge.rs",
+      "why": "an open e2k connection is kept",
+      "old": "pub fn must_close_e2k(standing: Ed3kStanding) -> bool {\n    standing.reachable()\n}",
+      "new": "pub fn must_close_e2k(_standing: Ed3kStanding) -> bool {\n    false\n}"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/bridge.rs",
+      "why": "an upload is refused whatever the file",
+      "old": "    !(shared_on_ed3k && standing.reachable())",
+      "new": "    !shared_on_ed3k"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/bridge.rs",
+      "why": "an upload is served when reachable and shared",
+      "old": "    !(shared_on_ed3k && standing.reachable())",
+      "new": "    !(shared_on_ed3k || standing.reachable())"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/bridge.rs",
+      "why": "the source is dropped",
+      "old": "pub fn keep_source_after_silent_ed3k() -> bool {\n    true\n}",
+      "new": "pub fn keep_source_after_silent_ed3k() -> bool {\n    false\n}"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/bridge.rs",
+      "why": "matching by ip is for peers with a hash",
+      "old": "pub fn may_match_by_ip(has_derived_hash: bool) -> bool {\n    !has_derived_hash\n}",
+      "new": "pub fn may_match_by_ip(has_derived_hash: bool) -> bool {\n    has_derived_hash\n}"
+    }
+  ]
+}
