@@ -73,6 +73,17 @@ fn every_claim_is_evidenced() {
         .with(Evidence::probe("`javap -c` `decodeRequest`: `isEmpty` returns `iconst_0`; then `charAt(0)`, `bipush 48`, `isub`, `bipush 100`, `imul`, `charAt(1)`, `bipush 48`, `isub`, `iadd`"))
         .with(Evidence::probe("`java BaseVec` printed `EMPTY 0` and `SHORT java.lang.StringIndexOutOfBoundsException`"))
         .with(Evidence::probe("tests/base.rs: `decode_request` of the empty string is `Ok(0)`, of a one-character string is `Err(ShortCode { len: 1 })`, and the round trip is asserted over all 65536 values")),
+
+        Claim::new(
+            "filetopia.framing",
+            "a packet is the four-byte header followed by exactly `len` body bytes — the length never counts the header. A buffer holding the header but not the whole body consumes nothing (`mark()` before the header, `reset()` when the body is short), so a segmented socket read can be retried. Every type except 186 ReqSmall arrives zlib-compressed",
+            Tier::Measured,
+        )
+        .with(Evidence::probe("`javap -c P2PPacketReader.nextPacket`: `remaining() < 4` returns null at offsets 0-9; `ByteBuffer.mark()` at 10; `Header.decodeHeader` at 20; `remaining() < len` jumps to 138 and `ByteBuffer.reset()` is the last instruction; `new byte[len]` and `buf.get(body)` at 37-45; the type test `sipush 186` at 123-126 guards the `Zlib.decompress` return at 134-137"))
+        .with(Evidence::probe("the client executed: `java -cp .:Naga.jar org.filetopia.core.network.FrameVec` drove the real P2PPacketReader with a null cipher. HAVE 0 through HAVE 8 each printed `null` with `pos=0`; HAVE 9 consumed the frame (`pos=9`) and only then threw NullPointerException inside cipher.update, which is proof the framing step completed rather than a failure of it"))
+        .with(Evidence::probe("FrameVec TWO fed an 18-byte two-packet stream and printed `pos_after_first=9 remaining=9`: the reader stops at the first boundary and the length counts the body only"))
+        .with(Evidence::probe("8 mutants, 8 caught, 0 survived — including `remaining() <= len` (a body one byte short accepted) and `total = header.len` (the length read as the whole packet)"))
+        .with(Evidence::probe("UNVERIFIED: no Filetopia peer was contacted, so the rule is proved against the client's decoder only, and the body is neither decrypted nor inflated here, so body_is_compressed is a rule without its codec")),
     ];
     for c in &claims {
         c.validate()
