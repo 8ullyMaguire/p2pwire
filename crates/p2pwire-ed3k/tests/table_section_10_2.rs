@@ -3,8 +3,9 @@
 //! machine that stops a dead uplink from emptying the table.
 
 use p2pwire_ed3k::table::{
-    bucket_of, may_enter, Entry, Failures, FamilyHealth, Refused, Table, Verdict, BUCKETS,
-    DIALED_IN_MAX, DROP_AFTER, K, OFFLINE_FAILED_SITES, OFFLINE_SILENCE_SECS, RETRY_AFTER_SECS,
+    bucket_needs_lookup, bucket_of, may_enter, needs_reconnect, Entry, Failures, FamilyHealth,
+    Refused, Table, Verdict, BUCKETS, BUCKET_TOUCH_SECS, DIALED_IN_MAX, DROP_AFTER, K,
+    OFFLINE_FAILED_SITES, OFFLINE_SILENCE_SECS, RETRY_AFTER_SECS, UNVERIFIED_RECONNECT_SECS,
 };
 
 fn id(bits: u128) -> [u8; 16] {
@@ -313,4 +314,52 @@ fn a_family_that_never_succeeded_is_not_offline_yet() {
         assert!(!h.observe_failure(site, 0));
     }
     assert!(!h.compute_offline(u64::MAX / 2));
+}
+
+#[test]
+fn maintenance_runs_at_the_hour_boundary() {
+    // §10.2 **Maintenance**: both the contact recheck and the bucket lookup fire at 60 min,
+    // and neither a second early.
+    assert_eq!(UNVERIFIED_RECONNECT_SECS, 3600);
+    assert_eq!(BUCKET_TOUCH_SECS, 3600);
+    assert!(!needs_reconnect(0, 3599));
+    assert!(needs_reconnect(0, 3600));
+    assert!(!bucket_needs_lookup(1000, 4599));
+    assert!(bucket_needs_lookup(1000, 4600));
+}
+
+#[test]
+fn a_family_with_no_success_ever_holds_a_second_attempt() {
+    // `last_ok` is None: there has been no connection or datagram since the first failure
+    // either, so the second attempt is held rather than dropped.
+    let mut h = FamilyHealth::default();
+    let mut f = Failures::default();
+    let contact = [3u8; 16];
+    assert_eq!(h.contact_failed(contact, &mut f, 0), Verdict::Keep);
+    assert_eq!(
+        h.contact_failed(contact, &mut f, RETRY_AFTER_SECS),
+        Verdict::Held,
+        "no success has ever been seen, so nothing says the contact is gone"
+    );
+    assert_eq!(h.held_drop, Some(contact));
+}
+
+#[test]
+fn rebucketing_drops_an_eleventh_entry_in_one_bucket() {
+    // The bucket limit binds on re-bucketing even when no contact dialled in.
+    let own = id(0);
+    let entries: Vec<Entry> = (0..11u16)
+        .map(|i| entry(id((1u128 << 124) | (u128::from(i) << 100)), false))
+        .collect();
+    assert!(entries
+        .iter()
+        .all(|e| bucket_of(&own, &e.routing_id) == Some(3)));
+    let mut t = Table::new();
+    let dropped = t.rebucket(&own, entries.clone());
+    assert_eq!(t.len(), K, "ten fit");
+    assert_eq!(dropped.len(), 1, "and the eleventh is removed");
+    assert_eq!(
+        dropped[0].node_id, entries[10].node_id,
+        "the newest of them"
+    );
 }

@@ -189,6 +189,18 @@ impl Table {
     }
 }
 
+/// §10.2 **Maintenance**: "A contact unverified for 60 min *(initial)* is reconnected and
+/// sent a `KadRequest`".
+pub fn needs_reconnect(last_verified: u64, now: u64) -> bool {
+    now.saturating_sub(last_verified) >= UNVERIFIED_RECONNECT_SECS
+}
+
+/// §10.2 **Maintenance**: "A bucket no lookup touched for 60 min *(initial)* gets a lookup
+/// for a random ID in its range."
+pub fn bucket_needs_lookup(last_touched: u64, now: u64) -> bool {
+    now.saturating_sub(last_touched) >= BUCKET_TOUCH_SECS
+}
+
 /// What to do with a contact after an event.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Verdict {
