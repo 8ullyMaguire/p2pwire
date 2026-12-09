@@ -161,19 +161,19 @@ doc-versus-code defects in `session.rs` and a redundant-check defect in `transfe
 Generated: every `src` file of 80 lines or more that no mutant spec names. It found that
 `p2pwire-bittorrent`'s two largest modules (1,171 lines) had no gate at all, that
 `p2pwire-gnutella2` carried its whole codec in one ungated `lib.rs`, that `p2pwire-winny` did the
-same with its framing cipher, and that `p2pwire-filetopia`'s header, framing rules and request
-codes were ungated. Ordered by size, because that is the order of risk.
+same with its framing cipher, that `p2pwire-filetopia`'s header, framing rules, request codes and
+FastCrypt1 were ungated, and that `p2pwire-fopnu`'s key derivation — the most heavily argued
+measurement in the workspace — had no runnable test at all. Ordered by size, because that is the
+order of risk.
 
 | lines | file |
 |---|---|
 | 322 | `crates/p2pwire-fixtures/src/lib.rs` |
-| 131 | `crates/p2pwire-fopnu/src/cipher.rs` |
-| 130 | `crates/p2pwire-filetopia/src/fastcrypt.rs` |
 | 111 | `crates/p2pwire-fopnu/src/bin/synth_search.rs` |
 | 110 | `crates/p2pwire-core/src/hexdump.rs` |
 | 107 | `crates/p2pwire-ed3k/src/hash.rs` |
 
 Gated since this list began: `bittorrent/{transfer,session}.rs`, `core/evidence.rs`,
-`gnutella2/lib.rs`, `winny/lib.rs`, `filetopia/{base,frame,header}.rs`. `p2pwire-fixtures` is test
-support and `ed3k/hash.rs` belongs to a module set the crate is gated through — neither is named
-by a spec, so both stay until they are.
+`gnutella2/lib.rs`, `winny/lib.rs`, `filetopia/{base,frame,header,fastcrypt}.rs`,
+`fopnu/cipher.rs`. `p2pwire-fixtures` is test support and `ed3k/hash.rs` belongs to a module set
+the crate is gated through — neither is named by a spec, so both stay until they are.
