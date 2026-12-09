@@ -16,6 +16,7 @@ pub mod handshake;
 pub mod header;
 pub mod keys;
 pub mod rc4;
+pub mod strmsg;
 pub mod session;
 pub mod zlib;
 

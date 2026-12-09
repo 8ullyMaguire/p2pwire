@@ -45,7 +45,7 @@ fn it_records_the_name_the_socket_address_and_the_connection_then_returns() {
     // The last instruction is the return: nothing follows the bookkeeping.
     let tail = b.rsplit("\n").nth(1).expect("a last line");
     assert!(tail.trim().ends_with("return"), "the method ends by returning: {tail:?}");
-    assert_eq!(b.matches("\n").count() > 0, true);
+    assert!(b.matches('\n').count() > 0);
 }
 
 #[test]

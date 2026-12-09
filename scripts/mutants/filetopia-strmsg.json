@@ -1,0 +1,30 @@
+{
+  "crate": "p2pwire-filetopia",
+  "test": "strmsg",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-filetopia/src/strmsg.rs",
+      "why": "the tag is matched at any offset",
+      "old": "    Ok(&data[..TAG.len()] == TAG)",
+      "new": "    Ok(data.windows(TAG.len()).any(|w| w == TAG))"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/strmsg.rs",
+      "why": "a short chunk is not an error",
+      "old": "        return Err(StrMsgError::TooShort { len: data.len() });",
+      "new": "        return Ok(data.iter().all(|&b| b == b'S')) ;"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/strmsg.rs",
+      "why": "build omits the tag",
+      "old": "    out.extend_from_slice(TAG);\n    out.extend_from_slice(text.as_bytes());",
+      "new": "    out.extend_from_slice(text.as_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/strmsg.rs",
+      "why": "parse does not skip the tag",
+      "old": "    core::str::from_utf8(&data[TAG.len()..])",
+      "new": "    core::str::from_utf8(data)"
+    }
+  ]
+}
