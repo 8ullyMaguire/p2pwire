@@ -118,7 +118,13 @@ fn main() {
 	let mut got = 0usize;
 	let mut verified = false;
 	let mut served_blocks = 0u32;
-	let mut served_pieces: Vec<u32> = Vec::new();
+	// Blocks served per piece, not pieces touched: leaving a peer half a piece is not serving it,
+	// and the on-disk check would then fail for a reason that is our own rudeness.
+	let mut served_per_piece: Vec<(u32, u32)> = Vec::new();
+	let piece_len_of = |i: u32| -> u32 {
+		(total_len - i as u64 * piece_length as u64).min(piece_length as u64) as u32
+	};
+	let blocks_of = |i: u32| -> u32 { piece_len_of(i).div_ceil(BLOCK) };
 	let mut requested = false;
 
 	while Instant::now() < deadline {
@@ -182,8 +188,9 @@ fn main() {
 						file.read_exact(&mut block).expect("read");
 						s.send(&session::piece(i, begin, &block)).expect("piece");
 						served_blocks += 1;
-						if !served_pieces.contains(&i) {
-							served_pieces.push(i);
+						match served_per_piece.iter_mut().find(|(p, _)| *p == i) {
+							Some((_, n)) => *n += 1,
+							None => served_per_piece.push((i, 1)),
 						}
 						println!("WE served piece {i} begin {begin} len {l}");
 					}
@@ -214,18 +221,32 @@ fn main() {
 				);
 			}
 		}
-		if verified && served_pieces.len() == we_have.len() && !we_have.is_empty() {
+		let all_served = !we_have.is_empty()
+			&& we_have.iter().all(|i| {
+				served_per_piece
+					.iter()
+					.find(|(p, _)| p == i)
+					.is_some_and(|(_, n)| *n >= blocks_of(*i))
+			});
+		if verified && all_served {
 			break;
 		}
 	}
 
-	println!("SUMMARY verified={verified} served_pieces={served_pieces:?} of {we_have:?} served_blocks={served_blocks} peer_have={peer_have:?}");
+	println!("SUMMARY verified={verified} served={served_per_piece:?} wanted={we_have:?} served_blocks={served_blocks} peer_have={peer_have:?}");
 	// Keep the socket alive briefly so the peer can finish writing our blocks to disk.
 	let mut raw = s.into_inner();
 	let _ = raw.flush();
 	std::thread::sleep(Duration::from_millis(500));
 
-	if verified && !we_have.is_empty() && served_pieces.len() == we_have.len() {
+	let all_served = !we_have.is_empty()
+		&& we_have.iter().all(|i| {
+			served_per_piece
+				.iter()
+				.find(|(p, _)| p == i)
+				.is_some_and(|(_, n)| *n >= blocks_of(*i))
+		});
+	if verified && all_served {
 		println!("GATE=BOTH_DIRECTIONS");
 	} else {
 		println!("GATE=INCOMPLETE");
