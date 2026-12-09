@@ -33,6 +33,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import resource
 import shutil
 import subprocess
 import sys
@@ -75,15 +76,50 @@ def load(spec_path: Path) -> dict:
     return spec
 
 
+TEST_TIMEOUT = 240
+# A test binary's address space is capped so a runaway mutant dies with an allocation error
+# instead of taking the cgroup with it: an OOM kill takes this harness down too, and the whole
+# spec is then unmeasured. A mutation that makes a buffer grow without bound is a killed mutant,
+# and this is what makes it observable as one.
+TEST_ADDRESS_SPACE = 3 << 30
+
+
+def _cap_address_space() -> None:
+    resource.setrlimit(resource.RLIMIT_AS, (TEST_ADDRESS_SPACE, TEST_ADDRESS_SPACE))
+
+
 def run_test(crate: str, test: str | None) -> tuple[bool, str]:
     cmd = ["cargo", "test", "--offline", "-q", "-p", crate]
     if test:
         cmd += ["--test", test]
     env = dict(os.environ, CARGO_TARGET_DIR=TARGET_DIR)
-    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, env=env, timeout=900)
+    try:
+        r = subprocess.run(
+            cmd,
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            env=env,
+            timeout=TEST_TIMEOUT,
+            preexec_fn=_cap_address_space,
+        )
+    except subprocess.TimeoutExpired:
+        # A test that never finishes has failed. In mutation testing a hang is a kill signal, not
+        # an absence of one, and without this the run dies on the first mutant that spins — the
+        # whole spec is then unmeasured, which is worse than one slow mutant.
+        return True, f"<no result after {TEST_TIMEOUT}s: the test did not finish>"
     out = r.stdout + r.stderr
     failed = r.returncode != 0 and (
-        "FAILED" in out or "panicked" in out or "error[" in out or "error:" in out
+        "FAILED" in out
+        or "panicked" in out
+        or "error[" in out
+        or "error:" in out
+        # Killed by a signal, or refused an allocation the cap would not give it: a test that
+        # cannot run to completion has failed, and the reason is not a compile error.
+        or r.returncode < 0
+        or "memory allocation of" in out
+        or "SIGKILL" in out
+        or "SIGSEGV" in out
     )
     return failed, out
 

@@ -59,7 +59,17 @@ impl Write for Duplex {
 }
 
 const V1: [u8; 20] = [0x11; 20];
-const V2: [u8; 32] = [0x22; 32];
+// Distinct bytes on purpose: with a uniform hash, every twenty-byte slice is the same slice and
+// the truncation rule cannot be observed.
+const V2: [u8; 32] = {
+    let mut out = [0u8; 32];
+    let mut i = 0;
+    while i < 32 {
+        out[i] = 0x20 + i as u8;
+        i += 1;
+    }
+    out
+};
 const OTHER: [u8; 20] = [0x99; 20];
 const PEER: [u8; 20] = *b"-PW0001-abcdefghijkl";
 const OURS: [u8; 20] = *b"-PW0001-mnopqrstuvwx";
@@ -255,14 +265,22 @@ fn the_byte_counters_include_the_handshake() {
     let mut inbound = handshake(Reserved::NONE, V1);
     let have_bytes = p2pwire_bittorrent::wire::encode_message(&have(3));
     inbound.extend_from_slice(&have_bytes);
-    let mut session = connect(Duplex::with(inbound), &v1_only()).expect("a matching peer");
+    // Chunked at the handshake's length, so the `have` needs a read of its own: with the whole
+    // segment delivered at once the counter would never be asked to grow after connect.
+    let mut session =
+        connect(Duplex::with(inbound).chunked(68), &v1_only()).expect("a matching peer");
     assert_eq!(session.written_bytes(), 68);
-    // The `have` arrived in the handshake's segment, so it was read then: the counter reports
-    // bytes off the socket, and a message served out of the buffer must not add to it.
-    assert_eq!(session.read_bytes(), 68 + have_bytes.len() as u64);
-    let before = session.read_bytes();
+    assert_eq!(
+        session.read_bytes(),
+        68,
+        "the handshake, and only the handshake, so far"
+    );
     session.next_message().expect("the have");
-    assert_eq!(session.read_bytes(), before);
+    assert_eq!(
+        session.read_bytes(),
+        68 + have_bytes.len() as u64,
+        "the read that fetched it counts"
+    );
 }
 
 #[test]
