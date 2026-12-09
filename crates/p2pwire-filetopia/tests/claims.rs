@@ -108,6 +108,27 @@ fn every_claim_is_evidenced() {
         .with(Evidence::probe("`flate2` refuses the client's 64-byte stream with `incomplete deflate stream`, which is the truncation showing up as a format error rather than a short result"))
         .with(Evidence::probe("the other direction, measured: `examples/print_zlib.rs` emits four streams and `java ZlibCheck` (the client's own `Zlib.decompress`) read ramp64 64/64, ramp256 256/256 and empty 0/0 **in full**, truncating only a1000 to 512 — recorded per row in tests/fixtures/zlib_ours.tsv, whose FULL count tests/zlib.rs asserts"))
         .with(Evidence::probe("my first version of this test asserted the client's streams inflate cleanly; it failed, and the failure is the finding: every stream that client emits is cut short")),
+        Claim::new(
+            "filetopia.read_pipeline_composes",
+            "the three layers compose in the client's order: frame four plus `len`, decrypt the body, then inflate unless the type is ReqSmall. `read` returns the plaintext body and the bytes consumed, and `Ok(None)` without consuming when the buffer is short at any layer",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("`javap -c P2PPacketReader.nextPacket` gives the order directly: `Header.decodeHeader` at 20, `buf.get(body)` at 45, the sKey/cipher branch at 61-99, the `sipush 186` test at 123 and `Zlib.decompress` at 134"))
+        .with(Evidence::probe("tests/read.rs pins the order by breaking it: a Text body that is not a zlib stream must fail as `ReadError::Compressed`, and `the_body_cipher_is_applied_before_the_inflate_and_not_after` asserts the wire bytes after the header are not the deflate stream"))
+        .with(Evidence::probe("5 tests over the composition, 48 in the crate, clippy 0"))
+        .with(Evidence::probe("UNVERIFIED as a whole path: the body cipher it composes is the legacy FastCrypt one, so this is a correct composition of the wrong cipher and no end-to-end against the client has passed")),
+
+        Claim::new(
+            "filetopia.body_cipher_is_rc4",
+            "the body cipher a live connection runs is RC4 from `Cipher.getInstance(\"RC4\")` with a `SecretKeySpec`, initialised once and never re-initialised per packet, so the keystream continues across packets. This crate implements RC4 with carried state and refuses keys under five bytes, the JDK provider's own floor",
+            Tier::Measured,
+        )
+        .with(Evidence::probe("`P2PListener$Peer.class` carries the string literals `RC4` and `javax/crypto/spec/SecretKeySpec`; `P2PPacketReader.nextPacket` calls `Cipher.update` at offset 82 and contains no `Cipher.init`, and both reader and writer call `cipher.getOutputSize` before the `sKey.isEmpty()` branch, which is why the FastCrypt path is unreachable"))
+        .with(Evidence::probe("statefulness measured, not assumed: `java Rc4Vec` printed `stream1=d06fdb58fa stream2=73aed194ee` from one cipher and `fresh1=d06fdb58fa fresh2=cf65c558f1` from two, so the second packet's ciphertext depends on the first"))
+        .with(Evidence::probe("three 32-byte vectors under keys p2pwire-test, 0123456789abcdef and freqhead from `java Rc4Vec2` reproduced exactly by tests/rc4.rs from tests/fixtures/rc4_vectors.tsv"))
+        .with(Evidence::probe("`java Rc4Vec` threw `InvalidKeyException: Key length must be between 40 and 1024 bit` for the three-byte key `Key`, which is why `Rc4::new` refuses under five bytes"))
+        .with(Evidence::probe("5 mutants, 5 caught, 0 survived — including `each call restarts the stream`, the error this type exists to prevent"))
+        .with(Evidence::probe("UNVERIFIED: RC4 is not wired into `frame`/`read`, which still use FastCrypt, so no end-to-end has passed; the key `P2PListener$Peer` feeds to `SecretKeySpec` is received, not constant, and is unknown")),
     ];
     for c in &claims {
         c.validate()
