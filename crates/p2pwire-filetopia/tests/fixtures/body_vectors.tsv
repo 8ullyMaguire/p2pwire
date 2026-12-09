@@ -1,0 +1,30 @@
+# key<TAB>n<TAB>input<TAB>Decrypt(input, key, n) from java BodyVec
+key	n	input	ciphertext
+freqhead	0	ramp	
+freqhead	1	ramp	2c
+freqhead	2	ramp	2cc1
+freqhead	3	ramp	2cc133
+freqhead	4	ramp	2cc133a6
+freqhead	8	ramp	2cc133a65604c321
+freqhead	9	ramp	2cc133a65604c32185
+freqhead	16	ramp	2cc133a65604c321856b40b449444cb5
+freqhead	40	ramp	2cc133a65604c321856b40b449444cb570915142787c91290f0b1a10b3ec060de2012faedaa47721
+ab	0	ramp	
+ab	1	ramp	ed
+ab	2	ramp	edf1
+ab	3	ramp	edf1ef
+ab	4	ramp	edf1ef81
+ab	8	ramp	edf1ef817acf774b
+ab	9	ramp	edf1ef817acf774b76
+ab	16	ramp	edf1ef817acf774b76696f8142e7e77b
+ab	40	ramp	edf1ef817acf774b76696f8142e7e77b5eb1cfd12a6fd75b86494fd1b247e72b2e512f815aefb70b
+a	0	ramp	
+a	1	ramp	ed
+a	2	ramp	ed3d
+a	3	ramp	ed3db4
+a	4	ramp	ed3db4fc
+a	8	ramp	ed3db4fc6d456044
+a	9	ramp	ed3db4fc6d45604481
+a	16	ramp	ed3db4fc6d4560448175d4042d7d80ec
+a	40	ramp	ed3db4fc6d4560448175d4042d7d80ecd10db48c4d554074414514548dcd20dc315db41cede56064
+freqhead	16	zeros	2fcb22be4922ee15be50bba7b6bb1712

@@ -39,7 +39,18 @@ enum Feedback {
     Input,
 }
 
-fn crypt1(data: &[u8], password: &[u8], from: Feedback) -> Result<Vec<u8>, FastCryptError> {
+/// Which of the two byte layouts to produce: `Decrypt1`/`Encrypt1` (the four-byte header, where
+/// byte 0 is copied through and the loop starts at 1) or `Decrypt`/`Encrypt` (a body, where
+/// every byte is transformed).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Layout {
+    /// `Decrypt1`/`Encrypt1`: `out[0] = in[0]`, loop from index 1.
+    Header,
+    /// `Decrypt`/`Encrypt`: loop from index 0, no passthrough.
+    Body,
+}
+
+fn crypt1(data: &[u8], password: &[u8], from: Feedback, layout: Layout) -> Result<Vec<u8>, FastCryptError> {
     let keylen = password.len();
     if keylen == 0 {
         return Err(FastCryptError::EmptyPassword);
@@ -54,7 +65,11 @@ fn crypt1(data: &[u8], password: &[u8], from: Feedback) -> Result<Vec<u8>, FastC
     // Offsets 43–51: `(byte)(k[0] - (byte)keylen)`, computed once from the *original* k[0].
     let mut prev = k[0].wrapping_sub(keylen as u8);
     let mut j = 0usize;
-    for i in 1..data.len() {
+    let start = match layout {
+        Layout::Header => 1,
+        Layout::Body => 0,
+    };
+    for i in start..data.len() {
         if j == keylen {
             j = 0;
         }
@@ -71,19 +86,39 @@ fn crypt1(data: &[u8], password: &[u8], from: Feedback) -> Result<Vec<u8>, FastC
         };
         j += 1;
     }
-    // Offsets 132–139: byte zero is never transformed.
-    out[0] = data[0];
+    // Offsets 132–139 in `Encrypt1`/`Decrypt1` only: byte zero is never transformed there.
+    // `Decrypt`/`Encrypt` have no such instruction and return the transformed byte.
+    if layout == Layout::Header {
+        out[0] = data[0];
+    }
     Ok(out)
 }
 
 /// `FastCrypt.Encrypt1(data, password, n)`: the first `n` bytes, encrypted.
 pub fn encrypt1(data: &[u8], password: &[u8]) -> Result<Vec<u8>, FastCryptError> {
-    crypt1(data, password, Feedback::Output)
+    crypt1(data, password, Feedback::Output, Layout::Header)
 }
 
 /// `FastCrypt.Decrypt1(data, password, n)`: the first `n` bytes, decrypted.
 pub fn decrypt1(data: &[u8], password: &[u8]) -> Result<Vec<u8>, FastCryptError> {
-    crypt1(data, password, Feedback::Input)
+    crypt1(data, password, Feedback::Input, Layout::Header)
+}
+
+/// `FastCrypt.Decrypt` — the cipher a packet **body** arrives under.
+///
+/// Different from [`decrypt1`] in exactly two bytecode facts: the loop starts at index 0 and
+/// there is no `out[0] = in[0]`. A body is therefore the header cipher shifted one byte with
+/// the passthrough removed.
+pub fn decrypt_body(data: &[u8], password: &[u8]) -> Result<Vec<u8>, FastCryptError> {
+    crypt1(data, password, Feedback::Input, Layout::Body)
+}
+
+/// `FastCrypt.Encrypt` — the inverse of [`decrypt_body`].
+///
+/// The client's writer is the `ByteBuffer` overload; this is the byte-slice form of the same
+/// recurrence with the feedback taken from the output.
+pub fn encrypt_body(data: &[u8], password: &[u8]) -> Result<Vec<u8>, FastCryptError> {
+    crypt1(data, password, Feedback::Output, Layout::Body)
 }
 
 /// The pad for `n` bytes under `password` — `Encrypt1` applied to zeros.

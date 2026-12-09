@@ -84,6 +84,18 @@ fn every_claim_is_evidenced() {
         .with(Evidence::probe("FrameVec TWO fed an 18-byte two-packet stream and printed `pos_after_first=9 remaining=9`: the reader stops at the first boundary and the length counts the body only"))
         .with(Evidence::probe("8 mutants, 8 caught, 0 survived — including `remaining() <= len` (a body one byte short accepted) and `total = header.len` (the length read as the whole packet)"))
         .with(Evidence::probe("UNVERIFIED: no Filetopia peer was contacted, so the rule is proved against the client's decoder only, and the body is neither decrypted nor inflated here, so body_is_compressed is a rule without its codec")),
+
+        Claim::new(
+            "filetopia.body_cipher",
+            "a packet body is enciphered by `FastCrypt.Decrypt`, which is **not** `Decrypt1`: the loop starts at index 0 and there is no `out[0] = in[0]` passthrough, so byte 0 is transformed. Everything else is the same recurrence, which makes a body the header cipher shifted one byte with the passthrough removed",
+            Tier::Measured,
+        )
+        .with(Evidence::probe("`javap -c FastCrypt.Decrypt`: `iconst_0 / istore 7` at offsets 53-54 against `Decrypt1`'s `iconst_1 / istore 7`, and the method returns at 131-133 with no `aload 4 / iconst_0 / aload_0 / iconst_0 / baload / bastore` sequence — the passthrough instructions are simply absent"))
+        .with(Evidence::probe("the client executed: `java BodyVec` printed 28 vectors (three keys x nine lengths plus a zero input), which tests/body.rs reproduces verbatim from `tests/fixtures/body_vectors.tsv`"))
+        .with(Evidence::probe("the two ciphers are pinned against each other in one assertion: `decrypt1` of sixteen zeros is `002fcb22be4922ee15be50bba7b6bb17` and `decrypt_body` of the same input is `2fcb22be4922ee15be50bba7b6bb1712` — same pad, shifted one byte, byte 0 transformed"))
+        .with(Evidence::probe("my first version of that assertion compared against `002fcb22be4922ee15be95d6ed8c705d` and failed, because that is the `Encrypt1` **keystream**; `Decrypt1` differs from index 9 on since the two feed back different arrays"))
+        .with(Evidence::probe("6 mutants, 6 caught, 0 survived — including the one this whole layout split exists for: making the body loop start at 1, and giving the body the header's passthrough"))
+        .with(Evidence::probe("UNVERIFIED: no Filetopia peer was contacted. `Encrypt` is implemented as the byte-slice mirror of `Decrypt` and proved by round trip, not against the client's `ByteBuffer` overload")),
     ];
     for c in &claims {
         c.validate()
