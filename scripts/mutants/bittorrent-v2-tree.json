@@ -1,0 +1,66 @@
+{
+  "crate": "p2pwire-bittorrent",
+  "_note": "v2.rs (BEP 52), which had a single mutant: the merkle padding (leaves are zero *hashes*, a lone node is combined on the right), the piece layer's short-tail piece, the zero-length file that has no root at all, and the file-tree rules — the root may not be a file, '/' and NUL are refused in a path element, a zero-length file is legal, and a `pieces root` is exactly 32 bytes.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-bittorrent/src/v2.rs",
+      "why": "an empty file has a zero root",
+      "old": "pub fn merkle_root(data: &[u8], piece_length: usize) -> Option<[u8; 32]> {\n\tif data.is_empty() {\n\t\treturn None;\n\t}",
+      "new": "pub fn merkle_root(data: &[u8], piece_length: usize) -> Option<[u8; 32]> {\n\tif data.is_empty() {\n\t\treturn Some([0u8; 32]);\n\t}"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/v2.rs",
+      "why": "an empty piece layer has one zero root",
+      "old": "pub fn piece_layer(data: &[u8], piece_length: usize) -> Vec<u8> {\n\tif data.is_empty() {\n\t\treturn Vec::new();\n\t}",
+      "new": "pub fn piece_layer(data: &[u8], piece_length: usize) -> Vec<u8> {\n\tif data.is_empty() {\n\t\treturn vec![0u8; 32];\n\t}"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/v2.rs",
+      "why": "the short tail piece is dropped",
+      "old": "\tfor piece in data.chunks(piece_length) {",
+      "new": "\tfor piece in data.chunks_exact(piece_length) {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/v2.rs",
+      "why": "a parent combines the left child twice",
+      "old": "                buf[32..].copy_from_slice(r);",
+      "new": "                buf[32..].copy_from_slice(l);"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/v2.rs",
+      "why": "a lone node is padded on the left",
+      "old": "                buf[..32].copy_from_slice(only);",
+      "new": "                buf[32..].copy_from_slice(only);"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/v2.rs",
+      "why": "the file tree root may itself be a file",
+      "old": "    if pairs.iter().any(|(k, v)| {",
+      "new": "    if pairs.iter().all(|(k, v)| {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/v2.rs",
+      "why": "a backslash is refused instead of a slash",
+      "old": "    if name.is_empty() || name == \".\" || name == \"..\" || name.contains('/') || name.contains('\\0') {",
+      "new": "    || name.contains('\\\\') || name.contains('\\0')"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/v2.rs",
+      "why": "a nul is allowed and a space is not",
+      "old": "    if name.is_empty() || name == \".\" || name == \"..\" || name.contains('/') || name.contains('\\0') {",
+      "new": "    || name.contains(' ')"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/v2.rs",
+      "why": "a zero length file is refused",
+      "old": "            Some((_, Value::Int(n))) if *n >= 0 => *n as u64,",
+      "new": "            Some((_, Value::Int(n))) if *n > 0 => *n as u64,"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/v2.rs",
+      "why": "a long pieces root is accepted",
+      "old": "            Some((_, Value::Bytes(b))) if b.len() == 32 => {",
+      "new": "            Some((_, Value::Bytes(b))) if b.len() >= 32 => {"
+    }
+  ]
+}
