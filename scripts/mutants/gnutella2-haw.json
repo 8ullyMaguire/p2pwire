@@ -1,0 +1,42 @@
+{
+  "crate": "p2pwire-gnutella2",
+  "test": "haw",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-gnutella2/src/haw.rs",
+      "why": "the address is read one byte late",
+      "old": "                    haw.addr.copy_from_slice(&child.payload[..4]);",
+      "new": "                    haw.addr.copy_from_slice(&child.payload[1..5]);"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/haw.rs",
+      "why": "the port is read little-endian",
+      "old": "                    haw.port = u16::from_be_bytes(child.payload[4..6].try_into().unwrap());",
+      "new": "                    haw.port = u16::from_le_bytes(child.payload[4..6].try_into().unwrap());"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/haw.rs",
+      "why": "the leaf count is read little-endian",
+      "old": "                    haw.leafs = Some(u16::from_be_bytes(child.payload[..2].try_into().unwrap()));",
+      "new": "                    haw.leafs = Some(u16::from_le_bytes(child.payload[..2].try_into().unwrap()));"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/haw.rs",
+      "why": "the payload guard is seventeen",
+      "old": "        if packet.payload.len() < 18 {",
+      "new": "        if packet.payload.len() < 17 {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/haw.rs",
+      "why": "a zero port is accepted",
+      "old": "        if !have_address || haw.port == 0 {",
+      "new": "        if !have_address {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/haw.rs",
+      "why": "the guid is copied one byte late",
+      "old": "        haw.guid.copy_from_slice(&packet.payload[2..18]);",
+      "new": "        haw.guid.copy_from_slice(&packet.payload[3..19]);"
+    }
+  ]
+}
