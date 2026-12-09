@@ -1,0 +1,41 @@
+{
+  "crate": "p2pwire-openft",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-openft/src/lib.rs",
+      "why": "the packet header is three bytes",
+      "old": "pub const FT_PACKET_HEADER: usize = 4;",
+      "new": "pub const FT_PACKET_HEADER: usize = 3;"
+    },
+    {
+      "file": "crates/p2pwire-openft/src/lib.rs",
+      "why": "the packet max is 65280",
+      "old": "pub const FT_PACKET_MAX: u16 = 65279;",
+      "new": "pub const FT_PACKET_MAX: u16 = 65280;"
+    },
+    {
+      "file": "crates/p2pwire-openft/src/lib.rs",
+      "why": "the stream bit is one lower",
+      "old": "    pub const FT_PACKET_STREAM: u16 = 1 << 15;",
+      "new": "    pub const FT_PACKET_STREAM: u16 = 1 << 14;"
+    },
+    {
+      "file": "crates/p2pwire-openft/src/lib.rs",
+      "why": "the length is read little-endian",
+      "old": "    let len = u16::from_be_bytes([buf[0], buf[1]]);",
+      "new": "    let len = u16::from_le_bytes([buf[0], buf[1]]);"
+    },
+    {
+      "file": "crates/p2pwire-openft/src/lib.rs",
+      "why": "the word is read little-endian",
+      "old": "    let word = u16::from_be_bytes([buf[2], buf[3]]);",
+      "new": "    let word = u16::from_le_bytes([buf[2], buf[3]]);"
+    },
+    {
+      "file": "crates/p2pwire-openft/src/lib.rs",
+      "why": "the command mask keeps the stream bit",
+      "old": "    pub const FT_COMMAND_MASK: u16 = !FT_PACKET_STREAM;",
+      "new": "    pub const FT_COMMAND_MASK: u16 = u16::MAX;"
+    }
+  ]
+}
