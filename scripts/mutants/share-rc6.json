@@ -1,0 +1,30 @@
+{
+  "crate": "p2pwire-share",
+  "test": "rc6",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-share/src/rc6.rs",
+      "why": "rc6 runs nineteen rounds",
+      "old": "pub const ROUNDS: usize = 20;",
+      "new": "pub const ROUNDS: usize = 19;"
+    },
+    {
+      "file": "crates/p2pwire-share/src/rc6.rs",
+      "why": "p32 is one lower",
+      "old": "pub const P32: u32 = 0xB7E1_5163;",
+      "new": "pub const P32: u32 = 0xB7E1_5162;"
+    },
+    {
+      "file": "crates/p2pwire-share/src/rc6.rs",
+      "why": "q32 is one lower",
+      "old": "pub const Q32: u32 = 0x9E37_79B9;",
+      "new": "pub const Q32: u32 = 0x9E37_79B8;"
+    },
+    {
+      "file": "crates/p2pwire-share/src/rc6.rs",
+      "why": "the schedule is one word short",
+      "old": "pub const SCHEDULE_LEN: usize = ROUNDS * 2 + 4;",
+      "new": "pub const SCHEDULE_LEN: usize = ROUNDS * 2 + 3;"
+    }
+  ]
+}
