@@ -176,6 +176,17 @@ fn every_claim_is_evidenced() {
         .with(Evidence::probe("`examples/print_compressed.rs` wrote the packet; `java ReadCompressed` printed `R group type=183 on_wire=26 got=120 first=nnnnnnnn`, committed as tests/fixtures/compressed_group.tsv"))
         .with(Evidence::probe("`the_client_inflated_a_deflated_packet_this_crate_wrote` reproduces the 120 bytes from the committed fixture without Java, so the claim is checkable from the repo alone"))
         .with(Evidence::probe("UNVERIFIED: the body was 120 bytes, far inside the client's `CalcSize` window; a larger plaintext would still be cut by its buffer, so this proves the format and not a size")),
+        Claim::new(
+            "filetopia.the_connect_greeting_is_a_bare_nickname",
+            "a Filetopia connection opens with the connecting end's **nickname as raw UTF-8** — no Header, no length, no cipher: `P2PConnection.connectionOpened` writes `(getNick() + ConnSufix).getBytes(UTF-8)` straight to the socket, and `ConnSufix` is assigned the empty string in the constructor. The listener recognises it by state alone: `P2PListener$Peer.packetReceived` checks `peerID == null` and, when it is, does `new String(data, UTF-8).trim()` into `setPeerId` and returns without touching the packet layer. So the first bytes on the wire are a string that is not a packet, and only subsequent chunks are framed",
+            Tier::Measured,
+        )
+        .with(Evidence::probe("`javap -p -c P2PConnection.connectionOpened`: `getNick` then `getfield ConnSufix` then `StringBuilder.append` then `String.getBytes(UTF-8)` then `NIOSocket.write([B)Z` at offsets 12-73, before any `Header` is built"))
+        .with(Evidence::probe("`javap -p -c P2PConnection.<init>(String)`: `ldc // String` with an empty constant at offset 39-41 assigns `ConnSufix = \"\"`"))
+        .with(Evidence::probe("`javap -p -c 'P2PListener$Peer.packetReceived'`: `getfield peerID` / `ifnonnull 30` at 0-4, then `new String(data, UTF-8)` / `String.trim` / `setPeerId` and a bare `return` at 29 — the packet path below offset 30 is never reached for the first chunk"))
+        .with(Evidence::probe("the encoding is checked against the client's own: `java NickVec` printed `ünicode c3bc6e69636f6465`, `日本語 e697a5e69cace8aa9e`, `a-nickname-16chr 612d6e69636b6e616d652d3136636872`, all reproduced by `greeting` from tests/fixtures/nick_bytes.tsv"))
+        .with(Evidence::probe("7 tests, 3/3 mutants caught — no trim, empty accepted, lossy UTF-8 accepted"))
+        .with(Evidence::probe("UNVERIFIED: no socket was opened. This is read from bytecode plus an encoding comparison, so it says what the client would send first, not that it accepted a greeting from this crate")),
     ];
     for c in &claims {
         c.validate()
