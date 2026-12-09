@@ -17,7 +17,9 @@ fn a_well_formed_record_is_found() {
 
 #[test]
 fn a_zero_length_record_is_not_a_record() {
-    assert!(tagged_strings(&[0x41, 0x00]).is_empty());
+    // Three bytes, because the scan needs `at + 2 < len` to run at all: a two-byte
+    // buffer would test the loop bound, not the rule.
+    assert!(tagged_strings(&[0x41, 0x00, 0x99]).is_empty());
 }
 
 #[test]
