@@ -160,12 +160,6 @@
     },
     {
       "file": "crates/p2pwire-ed3k/src/filestream.rs",
-      "why": "relays4 is written as field five",
-      "old": "            put_bytes(4, v, &mut out);",
-      "new": "            put_bytes(5, v, &mut out);"
-    },
-    {
-      "file": "crates/p2pwire-ed3k/src/filestream.rs",
       "why": "relays6 is written as field four",
       "old": "            put_bytes(5, v, &mut out);",
       "new": "            put_bytes(4, v, &mut out);"
@@ -307,6 +301,18 @@
       "why": "a false ping reads as true",
       "old": "                    m.ping = v != 0;",
       "new": "                    m.ping = v == 0;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "a file request's relays4 is written as field five",
+      "old": "        if let Some(v) = &self.relays4 {\n            put_bytes(4, v, &mut out);\n        }",
+      "new": "        if let Some(v) = &self.relays4 {\n            put_bytes(5, v, &mut out);\n        }"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "a status's have is written as field five",
+      "old": "        if let Some(v) = &self.have {\n            put_bytes(4, v, &mut out);\n        }\n        if let Some(rank) = self.rank {",
+      "new": "        if let Some(v) = &self.have {\n            put_bytes(5, v, &mut out);\n        }\n        if let Some(rank) = self.rank {"
     }
   ]
 }

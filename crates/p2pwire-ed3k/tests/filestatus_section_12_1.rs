@@ -255,3 +255,12 @@ fn a_bad_nested_peer_is_malformed_not_dropped() {
     let v = hex("08013203120102");
     assert_eq!(FileStatus::decode(&v), Err(StreamError::Malformed));
 }
+
+#[test]
+fn an_all_default_status_writes_nothing() {
+    // proto3 omissions: size 0, an empty name and no ed2k leave a message with no fields at all,
+    // and no presence field may turn that into `08 00`.
+    assert_eq!(FileStatus::default().encode(), Vec::<u8>::new());
+    // A size of zero is not a real file, but the encoder must not invent a field for it.
+    assert!(!FileStatus::default().encode().contains(&0x08));
+}
