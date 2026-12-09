@@ -27,12 +27,6 @@
     },
     {
       "file": "crates/p2pwire-gnutella/src/ggep.rs",
-      "why": "the value bit is bit 0x30",
-      "old": "            let has_value = flags & 0x20 != 0;",
-      "new": "            let has_value = flags & 0x30 != 0;"
-    },
-    {
-      "file": "crates/p2pwire-gnutella/src/ggep.rs",
       "why": "a long length is read little-endian",
       "old": "                    Some(u16::from_be_bytes([hilo[0], hilo[1]]) as usize)",
       "new": "                    Some(u16::from_le_bytes([hilo[0], hilo[1]]) as usize)"
