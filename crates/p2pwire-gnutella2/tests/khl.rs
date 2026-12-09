@@ -297,3 +297,19 @@ fn a_two_character_vendor_still_occupies_four_bytes() {
         "and the padding is not part of the code"
     );
 }
+
+#[test]
+fn the_your_ip_child_is_read_from_its_first_byte_and_extra_bytes_are_ignored() {
+    // Every other test in this file sets `your_ip: None`, so the `YOURIP` branch had no
+    // test at all. Five payload bytes: the first four are the address, the fifth is noise
+    // the reference also ignores.
+    let child = Packet {
+        name: b"YOURIP".to_vec(),
+        children: vec![],
+        payload: vec![10, 1, 2, 3, 0xFF],
+        big_endian: false,
+    };
+    let packet = Packet { name: b"KHL".to_vec(), children: vec![child], payload: vec![], big_endian: false };
+    let khl = Khl::from_packet(&packet).expect("a KHL with only a YOURIP child");
+    assert_eq!(khl.your_ip, Some([10, 1, 2, 3]), "the address starts at payload byte 0");
+}
