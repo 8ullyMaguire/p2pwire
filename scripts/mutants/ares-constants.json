@@ -1,0 +1,35 @@
+{
+  "crate": "p2pwire-ares",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ares/src/lib.rs",
+      "why": "the ares header is two bytes",
+      "old": "pub const ARES_HEADER_LEN: usize = 3;",
+      "new": "pub const ARES_HEADER_LEN: usize = 2;"
+    },
+    {
+      "file": "crates/p2pwire-ares/src/lib.rs",
+      "why": "the check field is one byte",
+      "old": "pub const ARES_CHECK_LEN: usize = 2;",
+      "new": "pub const ARES_CHECK_LEN: usize = 1;"
+    },
+    {
+      "file": "crates/p2pwire-ares/src/lib.rs",
+      "why": "a sixteen-bit value is read big-endian",
+      "old": "    Ok(u16::from_le_bytes([buf[0], buf[1]]))",
+      "new": "    Ok(u16::from_be_bytes([buf[0], buf[1]]))"
+    },
+    {
+      "file": "crates/p2pwire-ares/src/lib.rs",
+      "why": "browse is message seventy",
+      "old": "    pub const MSG_CLIENT_BROWSE_REQ: u8 = 71;",
+      "new": "    pub const MSG_CLIENT_BROWSE_REQ: u8 = 70;"
+    },
+    {
+      "file": "crates/p2pwire-ares/src/lib.rs",
+      "why": "a new search is message eight",
+      "old": "    pub const MSG_CLIENT_ADD_SEARCH_NEW: u8 = 9;",
+      "new": "    pub const MSG_CLIENT_ADD_SEARCH_NEW: u8 = 8;"
+    }
+  ]
+}
