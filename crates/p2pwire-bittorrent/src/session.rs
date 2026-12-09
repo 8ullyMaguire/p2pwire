@@ -137,6 +137,21 @@ pub fn handshake_hash(info: &InfoHashes) -> Option<[u8; 20]> {
 	}
 }
 
+/// Whether `got` names this torrent, under either of its wire names.
+///
+/// A hybrid torrent is two torrents in one file: the v1 hash identifies one view of it and the
+/// truncated v2 hash the other, and a peer may legitimately use either. The truncated form is
+/// only accepted when the peer speaks v2 - a peer that does not set the bit and sends 20 bytes
+/// of a v2 hash is naming something it cannot serve.
+pub fn accepts_handshake(info: &InfoHashes, got: &[u8; 20]) -> bool {
+	if info.v1.as_ref() == Some(got) {
+		return true;
+	}
+	info.v2
+		.as_ref()
+		.is_some_and(|v2| got[..] == v2[..20])
+}
+
 /// One open conversation with one peer.
 pub struct Session<S> {
 	io: S,
@@ -173,12 +188,15 @@ impl<S: Read + Write> Session<S> {
 
 		let peer = Handshake::parse(&buf)?;
 
-		if let Some(expected) = expected {
-			if peer.info_hash != expected {
-				return Err(SessionError::WrongTorrent {
-					got: peer.info_hash,
-				});
-			}
+		// A torrent has up to two names on the wire: its v1 hash, and - for a hybrid or v2
+		// torrent, when the peer sets the BEP 52 bit - the first 20 bytes of its v2 hash.
+		// libtorrent uses the second on a hybrid torrent, so accepting only `handshake_hash`
+		// would refuse the peers this torrent is meant to reach. Anything that is neither is
+		// still refused, before a byte of it is stored.
+		if expected.is_some() && !accepts_handshake(info, &peer.info_hash) {
+			return Err(SessionError::WrongTorrent {
+				got: peer.info_hash,
+			});
 		}
 
 		// With no v1 hash, the piece hashes are only obtainable through BEP 52 messages, so a
@@ -463,6 +481,30 @@ mod tests {
 		assert!(session.peer().reserved.supports_extensions());
 		// Our handshake went out in full, before anything else.
 		assert_eq!(&session.into_inner().outbound[..HANDSHAKE_LEN], &ours.to_bytes()[..]);
+	}
+
+	#[test]
+	fn connect_accepts_the_truncated_v2_hash_of_a_hybrid_torrent() {
+		// Found against qBittorrent v5.3.1: for a hybrid torrent, libtorrent answers with the
+		// first 20 bytes of the v2 hash, not with the v1 hash. Both name the same torrent, and a
+		// client that only accepts the v1 spelling refuses every real v2-capable peer.
+		let v2 = [0x5cu8; 32];
+		let info = InfoHashes {
+			v1: Some([9u8; 20]),
+			v2: Some(v2),
+		};
+		let mut truncated = [0u8; 20];
+		truncated.copy_from_slice(&v2[..20]);
+		let peer = Handshake {
+			reserved: Reserved::V2,
+			info_hash: truncated,
+			peer_id: *b"-qB5300-000000000001",
+		};
+		let wire = Duplex::new(peer.to_bytes().to_vec(), 4096);
+
+		let session = Session::connect(wire, our_handshake(&info), &info)
+			.expect("the same torrent under its other name");
+		assert_eq!(session.peer().info_hash, truncated);
 	}
 
 	#[test]

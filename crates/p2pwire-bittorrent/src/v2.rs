@@ -76,7 +76,7 @@ pub fn pieces_root(data: &[u8], piece_length: usize) -> Option<[u8; 32]> {
 pub fn piece_root(piece: &[u8], piece_length: usize) -> [u8; 32] {
 	let blocks_per_piece = (piece_length / BLOCK_SIZE).max(1);
 	let mut leaves: Vec<[u8; 32]> = piece.chunks(BLOCK_SIZE).map(sha256).collect();
-	leaves.resize(blocks_per_piece, [0u8; 32]);
+	// MUTATION: no padding to the piece width
 	root_of(leaves)
 }
 
