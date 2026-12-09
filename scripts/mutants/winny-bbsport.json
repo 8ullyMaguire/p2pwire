@@ -1,0 +1,42 @@
+{
+  "crate": "p2pwire-winny",
+  "test": "bbsport",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-winny/src/bbsport.rs",
+      "why": "the port is written big-endian",
+      "old": "        out.extend_from_slice(&self.port.to_le_bytes());",
+      "new": "        out.extend_from_slice(&self.port.to_be_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/bbsport.rs",
+      "why": "the port is read big-endian",
+      "old": "            port: u32::from_le_bytes(bytes[1..5].try_into().unwrap()),",
+      "new": "            port: u32::from_be_bytes(bytes[1..5].try_into().unwrap()),"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/bbsport.rs",
+      "why": "a foreign tag is accepted",
+      "old": "        if bytes[0] != TAG {",
+      "new": "        if false {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/bbsport.rs",
+      "why": "a short body is accepted",
+      "old": "        if bytes.len() < BODY_LEN + 1 {",
+      "new": "        if false {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/bbsport.rs",
+      "why": "the tag is not written",
+      "old": "        out.push(TAG);",
+      "new": "        out.push(0);"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/bbsport.rs",
+      "why": "the dispatcher floor is off by one",
+      "old": "pub const MIN_GUARD: usize = 4;",
+      "new": "pub const MIN_GUARD: usize = 5;"
+    }
+  ]
+}
