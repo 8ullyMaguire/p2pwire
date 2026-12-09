@@ -1,0 +1,29 @@
+{
+  "crate": "p2pwire-webtorrent",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "a twenty-first character is accepted",
+      "old": "        if cp > 0xFF || n == ID_LEN {",
+      "new": "        if cp > 0xFF || n == ID_LEN + 1 {"
+    },
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "a character above 0xFF is truncated into a byte",
+      "old": "        if cp > 0xFF || n == ID_LEN {",
+      "new": "        if n == ID_LEN {"
+    },
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "the id length is counted in bytes not characters",
+      "old": "    if n != ID_LEN {",
+      "new": "    if s.len() != ID_LEN {"
+    },
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "ws compact is minus two",
+      "old": "pub const WS_COMPACT: i64 = -1;",
+      "new": "pub const WS_COMPACT: i64 = -2;"
+    }
+  ]
+}
