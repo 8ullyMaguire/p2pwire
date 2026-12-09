@@ -69,3 +69,21 @@ fn nothing_usable_is_bucket_zero() {
     assert_eq!(query_bucket(b""), 0);
     assert_eq!(query_bucket(&[0]), 0, "a terminator is not a pair");
 }
+
+// --- two branches a mutation found unguarded ----------------------------------------------
+
+#[test]
+fn a_leading_zero_byte_is_bucket_zero_not_the_fold_of_a_pair() {
+    // `while (s[i] != 0)` ends the scan before `next` is defaulted. Without that check the
+    // zero byte is read as a pair member and the bucket becomes `00 41` instead of nothing.
+    assert_eq!(p2pwire_winny::bucket::query_bucket(b"\0A"), 0);
+    assert_eq!(p2pwire_winny::bucket::query_bucket(b""), 0);
+}
+
+#[test]
+fn a_leading_kanji_pair_is_returned_unfolded() {
+    // Only the ASCII path folds; a lead byte's partner is taken verbatim. `0x82 0x61` is a
+    // kanji lead and a lowercase `a`, which would fold to `0x41` if the fold were applied.
+    assert_eq!(p2pwire_winny::bucket::query_bucket(&[0x82, b'a']), 0x8261);
+    assert_eq!(p2pwire_winny::bucket::query_bucket(&[0x82, b'A']), 0x8241);
+}
