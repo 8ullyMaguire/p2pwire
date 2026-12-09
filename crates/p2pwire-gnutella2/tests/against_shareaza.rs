@@ -17,9 +17,9 @@
 //! string would not decode to Shareaza's own expectations.
 
 use p2pwire_gnutella2::{
-    flags, names,
+    flags,
     handshake::{self, Block, Decision, HandshakeError, StatusKind},
-    G2Error, Packet, MAX_LENGTH,
+    names, G2Error, Packet, MAX_LENGTH,
 };
 
 // ---------------------------------------------------------------------------
@@ -61,7 +61,14 @@ fn shareazas_write_packet_length_chooses_one_two_or_three_bytes() {
     // 0xFF and then 0xFFFF. Pinned here so an off-by-one in the threshold is caught.
     // `nLenLen` starts at 1 and grows only when the length exceeds 0xFF, then 0xFFFF.
     // Zero is one byte, not none: there is no branch that removes the field.
-    for (len, want_len_len) in [(0usize, 1), (1, 1), (0xff, 1), (0x100, 2), (0xffff, 2), (0x10000, 3)] {
+    for (len, want_len_len) in [
+        (0usize, 1),
+        (1, 1),
+        (0xff, 1),
+        (0x100, 2),
+        (0xffff, 2),
+        (0x10000, 3),
+    ] {
         let p = Packet::with_payload("A", vec![0u8; len]);
         let bytes = p.encode().unwrap();
         let got = ((bytes[0] & 0xc0) >> 6) as usize;
@@ -112,7 +119,11 @@ fn a_one_character_name_cannot_produce_a_zero_control_byte() {
     let bytes = p.encode().unwrap();
     assert_eq!(bytes, vec![0x40, 0x00, b'Q']);
     assert_ne!(bytes[0], 0, "a zero control byte would erase the packet");
-    assert_eq!(bytes[0] & flags::COMPOUND, 0, "and CF is not abused to dodge it");
+    assert_eq!(
+        bytes[0] & flags::COMPOUND,
+        0,
+        "and CF is not abused to dodge it"
+    );
     let (back, used) = Packet::parse(&bytes, false).unwrap();
     assert_eq!(used, 3);
     assert_eq!(back.name, b"Q");
@@ -135,7 +146,10 @@ fn a_shareaza_written_zero_length_packet_parses() {
     // And this crate now writes the same four bytes. It used to write the shorter form,
     // which is where the divergence lived: the comment above described it and the
     // assertion blessed it.
-    assert_eq!(Packet::new("PI").encode().unwrap(), vec![0x48, 0x00, b'P', b'I']);
+    assert_eq!(
+        Packet::new("PI").encode().unwrap(),
+        vec![0x48, 0x00, b'P', b'I']
+    );
 }
 
 #[test]
@@ -238,7 +252,11 @@ fn children_with_no_payload_need_no_terminator() {
 fn a_payload_with_no_children_is_the_whole_body() {
     let p = Packet::with_payload("Q2", b"search terms".to_vec());
     let bytes = p.encode().unwrap();
-    assert_eq!(bytes[0] & flags::COMPOUND, 0, "no CF when there are no children");
+    assert_eq!(
+        bytes[0] & flags::COMPOUND,
+        0,
+        "no CF when there are no children"
+    );
     let (back, _) = Packet::parse(&bytes, false).unwrap();
     assert_eq!(back, p);
 }
@@ -269,7 +287,11 @@ fn a_truncated_packet_is_refused_not_partially_decoded() {
 fn several_root_packets_parse_back_to_back() {
     let mut buf = Vec::new();
     buf.extend_from_slice(&Packet::new("PI").encode().unwrap());
-    buf.extend_from_slice(&Packet::with_payload("Q2", b"abc".to_vec()).encode().unwrap());
+    buf.extend_from_slice(
+        &Packet::with_payload("Q2", b"abc".to_vec())
+            .encode()
+            .unwrap(),
+    );
     buf.extend_from_slice(&Packet::new("PO").encode().unwrap());
     let (ps, used) = Packet::parse_stream(&buf, false).unwrap();
     assert_eq!(used, buf.len());
@@ -279,7 +301,10 @@ fn several_root_packets_parse_back_to_back() {
 
 #[test]
 fn an_empty_or_nul_name_is_refused() {
-    assert_eq!(Packet::new("").encode(), Err(G2Error::BadName(String::new())));
+    assert_eq!(
+        Packet::new("").encode(),
+        Err(G2Error::BadName(String::new()))
+    );
     let mut p = Packet::new("A");
     p.name = b"A\0B".to_vec();
     assert_eq!(p.encode(), Err(G2Error::BadName("A\0B".into())));
@@ -294,12 +319,30 @@ fn a_length_beyond_shareazas_assert_is_refused() {
 
 #[test]
 fn the_absolute_name_includes_the_namespace_path() {
-    // "/X/A" and "/Y/A" are different packets, so a bare name is not a type.
+    // "/X/A" and "/Y/A" are different types, and the wire name alone cannot tell them apart: a
+    // packet has no parent pointer, so the path comes from the walk that reached it.
     let a = Packet::new("A");
-    assert_eq!(a.absolute_name(), "/A");
-    let parent = Packet::new("X").child(Packet::new("A"));
-    assert_eq!(parent.child_named("A").unwrap().absolute_name(), "/A");
-    assert_eq!(parent.child_named("B"), None);
+    assert_eq!(a.absolute_name(), "/A", "a root packet's own name");
+
+    let x = Packet::new("X").child(Packet::new("A"));
+    let y = Packet::new("Y").child(Packet::new("A"));
+    assert_eq!(x.child_named("A").unwrap().absolute_name(), "/A");
+    assert_eq!(
+        x.child_named("A").unwrap().absolute_name_under("/X"),
+        "/X/A"
+    );
+    assert_eq!(
+        y.child_named("A").unwrap().absolute_name_under("/Y"),
+        "/Y/A"
+    );
+    assert_ne!(
+        x.child_named("A").unwrap().absolute_name_under("/X"),
+        y.child_named("A").unwrap().absolute_name_under("/Y"),
+        "the whole point: the same wire name under different parents is a different type"
+    );
+    // A trailing slash on the parent is not doubled, and the root's prefix is just "/".
+    assert_eq!(Packet::new("X").absolute_name_under("/"), "/X");
+    assert_eq!(x.child_named("B"), None);
 }
 
 #[test]
@@ -331,7 +374,11 @@ fn a_connect_block_parses_and_keeps_headers_case_insensitively() {
     assert_eq!(used, wire.len());
     assert_eq!(b.kind, StatusKind::Connect);
     assert_eq!(b.get("listen-ip"), Some("1.2.3.4:6346"));
-    assert_eq!(b.get("USER-AGENT"), Some("Shareaza 1.8.2.0"), "names are case-insensitive");
+    assert_eq!(
+        b.get("USER-AGENT"),
+        Some("Shareaza 1.8.2.0"),
+        "names are case-insensitive"
+    );
     assert!(b.accepts_g2());
     assert_eq!(b.is_hub(), Some(false));
 }
@@ -357,7 +404,11 @@ fn the_specs_error_line_is_read_by_its_code_not_its_text() {
 
     let weird = b"GNUTELLA/0.6 503 something nobody standardised\r\n\r\n";
     let (b2, _) = Block::parse(weird).unwrap();
-    assert_eq!(b2.kind, StatusKind::Response(503), "the text does not matter");
+    assert_eq!(
+        b2.kind,
+        StatusKind::Response(503),
+        "the text does not matter"
+    );
 }
 
 #[test]
@@ -416,7 +467,8 @@ fn the_legacy_ultrapeer_headers_are_read_when_the_modern_ones_are_absent() {
 fn accept_may_be_a_comma_separated_list() {
     // `Accept` is an HTTP list, so equality against the whole value is wrong: a peer that
     // accepts G1 and G2 sends both, comma-separated.
-    let wire = b"GNUTELLA/0.6 200 OK\r\nAccept: application/x-gnutella, application/x-gnutella2\r\n\r\n";
+    let wire =
+        b"GNUTELLA/0.6 200 OK\r\nAccept: application/x-gnutella, application/x-gnutella2\r\n\r\n";
     let (b, _) = Block::parse(wire).unwrap();
     assert!(b.accepts_g2());
 }
@@ -510,10 +562,19 @@ fn the_well_known_packet_names_match_shareazas_defines() {
     assert_eq!(names::LOCAL_NODE_INFO, "LNI");
     // All of them must be encodable, which is what "from Shareaza's header" buys.
     for n in [
-        names::TO, names::PING, names::PONG, names::QUERY, names::HIT,
-        names::QUERY_HIT_TABLE, names::PUSH, names::LOCAL_NODE_INFO,
-        names::KNOWN_HUBS, names::HUB_ADVERTISE, names::CRAWL_REQ,
-        names::DISCOVERY_REQ, names::QUERY_KEY_REQ,
+        names::TO,
+        names::PING,
+        names::PONG,
+        names::QUERY,
+        names::HIT,
+        names::QUERY_HIT_TABLE,
+        names::PUSH,
+        names::LOCAL_NODE_INFO,
+        names::KNOWN_HUBS,
+        names::HUB_ADVERTISE,
+        names::CRAWL_REQ,
+        names::DISCOVERY_REQ,
+        names::QUERY_KEY_REQ,
     ] {
         assert!(Packet::new(n).encode().is_ok(), "{n} must be encodable");
     }

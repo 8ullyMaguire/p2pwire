@@ -1,0 +1,138 @@
+{
+  "crate": "p2pwire-gnutella2",
+  "_note": "lib.rs: the G2 packet codec — the control byte, the one-to-three length bytes in the packet's own order, the child stream and its terminator (counted by body_len AND written by encode: the same condition in two places, each its own rule), and the paths. Writing the tests for this spec found a claim whose probe asserted the opposite of its own name: 'the absolute name includes the namespace path' checked that a child reports '/A', the same as a root packet, so /X/A and /Y/A were indistinguishable — the exact thing the claim says they are not. absolute_name_under now takes the caller's path (the wire carries no parent pointer) and the test compares /X/A with /Y/A.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-gnutella2/src/lib.rs",
+      "why": "a packet may be sixteen megabytes long",
+      "old": "pub const MAX_LENGTH: usize = 0xff_ffff;",
+      "new": "pub const MAX_LENGTH: usize = 0xffff;"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/lib.rs",
+      "why": "an empty name is encoded",
+      "old": "        if self.name.is_empty() || self.name.len() > 8 || self.name.contains(&0) {",
+      "new": "        if self.name.len() > 8 || self.name.contains(&0) {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/lib.rs",
+      "why": "an eight byte name is too long to encode",
+      "old": "        if self.name.is_empty() || self.name.len() > 8 || self.name.contains(&0) {",
+      "new": "        if self.name.is_empty() || self.name.len() >= 8 || self.name.contains(&0) {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/lib.rs",
+      "why": "a name with a NUL is encoded",
+      "old": "        if self.name.is_empty() || self.name.len() > 8 || self.name.contains(&0) {",
+      "new": "        if self.name.is_empty() || self.name.len() > 8 {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/lib.rs",
+      "why": "a 255 byte body takes two length bytes",
+      "old": "        let len_len = if body <= 0xff {",
+      "new": "        let len_len = if body < 0xff {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/lib.rs",
+      "why": "a 65535 byte body takes three length bytes",
+      "old": "        } else if body <= 0xffff {",
+      "new": "        } else if body < 0xffff {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/lib.rs",
+      "why": "the length length is encoded in the wrong bits",
+      "old": "        let mut control = ((len_len as u8) << 6) | (((self.name.len() - 1) as u8) << 3);",
+      "new": "        let mut control = ((len_len as u8) << 5) | (((self.name.len() - 1) as u8) << 3);"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/lib.rs",
+      "why": "the name length is off by one",
+      "old": "        let mut control = ((len_len as u8) << 6) | (((self.name.len() - 1) as u8) << 3);",
+      "new": "        let mut control = ((len_len as u8) << 6) | ((self.name.len() as u8) << 3);"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/lib.rs",
+      "why": "a packet with children is not marked compound",
+      "old": "        if compound {\n            control |= flags::COMPOUND;",
+      "new": "        if false {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/lib.rs",
+      "why": "the big endian bit is never set",
+      "old": "            control |= flags::BIG_ENDIAN;",
+      "new": "            let _ = flags::BIG_ENDIAN;"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/lib.rs",
+      "why": "a two byte length is written in the wrong order",
+      "old": "                    out.extend_from_slice(&[a, b]);",
+      "new": "                    out.extend_from_slice(&[b, a]);"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/lib.rs",
+      "why": "a three byte length is written in the wrong order",
+      "old": "                    out.extend_from_slice(&[c, b, a]);",
+      "new": "                    out.extend_from_slice(&[a, b, c]);"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/lib.rs",
+      "why": "the body length does not count the child terminator",
+      "old": "        if !self.children.is_empty() && !self.payload.is_empty() {\n            n += 1;\n        }",
+      "new": "        if false {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/lib.rs",
+      "why": "the end of the child stream is not written",
+      "old": "        if !self.children.is_empty() && !self.payload.is_empty() {\n            out.push(0); // end of the child packet stream\n        }\n        out.extend_from_slice(&self.payload);",
+      "new": "        if false {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/lib.rs",
+      "why": "a reserved control bit is accepted",
+      "old": "        if control & 0x01 != 0 {",
+      "new": "        if control & 0x01 == 0 {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/lib.rs",
+      "why": "the name length is read without its plus one",
+      "old": "        let name_len = ((control & 0x38) >> 3) as usize + 1;",
+      "new": "        let name_len = ((control & 0x38) >> 3) as usize;"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/lib.rs",
+      "why": "the packet's own bit does not override the inherited order",
+      "old": "        let be = big_endian || control & flags::BIG_ENDIAN != 0;",
+      "new": "        let be = big_endian && control & flags::BIG_ENDIAN != 0;"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/lib.rs",
+      "why": "a sixteen megabyte body is accepted",
+      "old": "        if length > MAX_LENGTH {",
+      "new": "        if length >= MAX_LENGTH {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/lib.rs",
+      "why": "the child terminator is not consumed",
+      "old": "                if body[pos] == 0 {\n                    pos += 1;\n                    break;",
+      "new": "                if body[pos] == 0 {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/lib.rs",
+      "why": "a child may overrun its parent",
+      "old": "                if used == 0 || pos + used > body.len() {",
+      "new": "                if used == 0 {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/lib.rs",
+      "why": "a stream's terminator is not consumed",
+      "old": "            if buf[at] == 0 {\n                at += 1;\n                break;",
+      "new": "            if buf[at] == 0 {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/lib.rs",
+      "why": "a parent path with a trailing slash is doubled",
+      "old": "            parent.trim_end_matches('/'),",
+      "new": "            parent,"
+    }
+  ]
+}

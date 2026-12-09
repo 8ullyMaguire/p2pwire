@@ -43,22 +43,20 @@
 //! used as a pinned vector in `tests/against_shareaza.rs`.
 
 pub mod bodies;
-pub mod handshake;
 pub mod crawl;
 pub mod discovery;
+pub mod handshake;
 pub mod haw;
 pub mod hit;
 pub mod khl;
 pub mod ping;
 pub mod query;
 
-pub use handshake::{
-    Block, Decision, ErrorLine, HandshakeError, StatusKind,
-};
-pub use hit::{Hash, Hit, QueryHit};
 pub use crawl::{CrawlAnswer, CrawlKind, CrawlNode, CrawlRequest, Gps};
 pub use discovery::Discovery;
+pub use handshake::{Block, Decision, ErrorLine, HandshakeError, StatusKind};
 pub use haw::Haw;
+pub use hit::{Hash, Hit, QueryHit};
 pub use khl::{Hub, Khl};
 pub use ping::{Ping, Pong};
 pub use query::{Query, UdpEndpoint};
@@ -237,7 +235,9 @@ impl Packet {
     /// Serialise this packet. The returned bytes are the whole packet, header included.
     pub fn encode(&self) -> Result<Vec<u8>, G2Error> {
         if self.name.is_empty() || self.name.len() > 8 || self.name.contains(&0) {
-            return Err(G2Error::BadName(String::from_utf8_lossy(&self.name).into_owned()));
+            return Err(G2Error::BadName(
+                String::from_utf8_lossy(&self.name).into_owned(),
+            ));
         }
         let body = self.body_len()?;
         if body > MAX_LENGTH {
@@ -345,7 +345,9 @@ impl Packet {
         let name = buf[at..at + name_len].to_vec();
         at += name_len;
         if name.contains(&0) {
-            return Err(G2Error::BadName(String::from_utf8_lossy(&name).into_owned()));
+            return Err(G2Error::BadName(
+                String::from_utf8_lossy(&name).into_owned(),
+            ));
         }
         if buf.len() < at + length {
             return Err(G2Error::Truncated);
@@ -403,9 +405,25 @@ impl Packet {
         Ok((out, at))
     }
 
-    /// The absolute type name, e.g. `/QH2/TO`, for comparing packets that are only the
-    /// same type when their whole path matches.
+    /// This packet's own type name as a root packet would carry it, e.g. `/QH2`.
+    ///
+    /// A packet holds no pointer to its parent, so this alone is **not** an absolute name inside a
+    /// tree: `/X/A` and `/Y/A` are different types that both report `/A` here. Use
+    /// [`Packet::absolute_name_under`] with the path the caller walked down through.
     pub fn absolute_name(&self) -> String {
         format!("/{}", String::from_utf8_lossy(&self.name))
+    }
+
+    /// The absolute type name of this packet under a parent's path: `"/QH2"` and a `TO` child give
+    /// `"/QH2/TO"`, which is what makes `/X/A` and `/Y/A` comparable.
+    ///
+    /// The parent is an argument because the wire carries none: a nested packet is just bytes in
+    /// its parent's body, and only the walk from the root knows where it sits.
+    pub fn absolute_name_under(&self, parent: &str) -> String {
+        format!(
+            "{}/{}",
+            parent.trim_end_matches('/'),
+            String::from_utf8_lossy(&self.name)
+        )
     }
 }
