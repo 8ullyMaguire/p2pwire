@@ -1,0 +1,41 @@
+{
+  "crate": "p2pwire-fasttrack",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-fasttrack/src/lib.rs",
+      "why": "the fasttrack marker is J",
+      "old": "pub const FASTTRACK_MARKER: u8 = b'K';",
+      "new": "pub const FASTTRACK_MARKER: u8 = b'J';"
+    },
+    {
+      "file": "crates/p2pwire-fasttrack/src/lib.rs",
+      "why": "the pong marker is S",
+      "old": "pub const PONG_MARKER: u8 = b'R';",
+      "new": "pub const PONG_MARKER: u8 = b'S';"
+    },
+    {
+      "file": "crates/p2pwire-fasttrack/src/lib.rs",
+      "why": "the header is three bytes",
+      "old": "pub const HEADER_LEN: usize = 4;",
+      "new": "pub const HEADER_LEN: usize = 3;"
+    },
+    {
+      "file": "crates/p2pwire-fasttrack/src/lib.rs",
+      "why": "the signed flag is 0xc1",
+      "old": "pub const SIGNED_FLAG: u8 = 0xc0;",
+      "new": "pub const SIGNED_FLAG: u8 = 0xc1;"
+    },
+    {
+      "file": "crates/p2pwire-fasttrack/src/lib.rs",
+      "why": "the unicast prefix is twelve bytes",
+      "old": "pub const UNICAST_PREFIX_LEN: usize = 13;",
+      "new": "pub const UNICAST_PREFIX_LEN: usize = 12;"
+    },
+    {
+      "file": "crates/p2pwire-fasttrack/src/lib.rs",
+      "why": "the broadcast prefix is ten bytes",
+      "old": "pub const BROADCAST_PREFIX_LEN: usize = 9;",
+      "new": "pub const BROADCAST_PREFIX_LEN: usize = 10;"
+    }
+  ]
+}
