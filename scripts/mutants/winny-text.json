@@ -1,0 +1,36 @@
+{
+  "crate": "p2pwire-winny",
+  "test": "text",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-winny/src/text.rs",
+      "why": "encode adds the terminator the writer leaves behind",
+      "old": "        out.extend_from_slice(&self.body);\n        out\n    }",
+      "new": "        out.extend_from_slice(&self.body);\n        out.push(0);\n        out\n    }"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/text.rs",
+      "why": "the guard admits one byte under its floor",
+      "old": "        if bytes.len() < MIN_GUARD {",
+      "new": "        if bytes.len() < MIN_GUARD - 1 {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/text.rs",
+      "why": "the text keeps its tag",
+      "old": "            body: bytes[1..].to_vec(),",
+      "new": "            body: bytes.to_vec(),"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/text.rs",
+      "why": "the writer's buffer is one byte larger",
+      "old": "pub const MAX_TEXT: usize = 1022;",
+      "new": "pub const MAX_TEXT: usize = 1023;"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/text.rs",
+      "why": "the checked form refuses the longest fit",
+      "old": "        if self.body.len() > MAX_TEXT {",
+      "new": "        if self.body.len() >= MAX_TEXT {"
+    }
+  ]
+}

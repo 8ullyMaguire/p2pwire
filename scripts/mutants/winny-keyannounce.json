@@ -1,0 +1,36 @@
+{
+  "crate": "p2pwire-winny",
+  "test": "keyannounce",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-winny/src/keyannounce.rs",
+      "why": "the hash is copied from offset 12",
+      "old": "        hash.copy_from_slice(&bytes[13..29]);",
+      "new": "        hash.copy_from_slice(&bytes[12..28]);"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/keyannounce.rs",
+      "why": "the last word is read from offset 28",
+      "old": "            unk13: u32::from_le_bytes(bytes[29..33].try_into().unwrap()),",
+      "new": "            unk13: u32::from_le_bytes(bytes[28..32].try_into().unwrap()),"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/keyannounce.rs",
+      "why": "the block start is read big-endian",
+      "old": "            unk31: u32::from_le_bytes(bytes[5..9].try_into().unwrap()),",
+      "new": "            unk31: u32::from_be_bytes(bytes[5..9].try_into().unwrap()),"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/keyannounce.rs",
+      "why": "a short announce is accepted",
+      "old": "        if bytes.len() < WIRE_LEN {",
+      "new": "        if bytes.len() < WIRE_LEN - 1 {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/keyannounce.rs",
+      "why": "the block count is read from the block start's offset",
+      "old": "            unk30: u32::from_le_bytes(bytes[9..13].try_into().unwrap()),",
+      "new": "            unk30: u32::from_le_bytes(bytes[5..9].try_into().unwrap()),"
+    }
+  ]
+}
