@@ -1,0 +1,78 @@
+{
+  "crate": "p2pwire-ed3k",
+  "_note": "No mutant for 'closeness judged in the other family': the function takes ONE address (the connection's) and derives ONE answerer routing ID from it, so that defect is not expressible without adding a parameter. The honest shape is pinned by the dual-stack fixture in tests/answer_section_10_3.rs, where judging by the v6 position would drop a contact the v4 position keeps.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed3k/src/answer.rs",
+      "why": "fifteen contacts are kept per family",
+      "old": "pub const MAX_PER_FAMILY: usize = 16;",
+      "new": "pub const MAX_PER_FAMILY: usize = 15;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/answer.rs",
+      "why": "a seventeenth contact does not fail the answer",
+      "old": "                out.failed = true;",
+      "new": "                out.failed = false;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/answer.rs",
+      "why": "the positional count is off by one",
+      "old": "            if i >= MAX_PER_FAMILY {",
+      "new": "            if i > MAX_PER_FAMILY {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/answer.rs",
+      "why": "a not closer contact fails the answer",
+      "old": "                out.not_closer += 1;",
+      "new": "                out.not_closer += 1;\n                out.failed = true;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/answer.rs",
+      "why": "an unasked family is processed anyway",
+      "old": "        if !wanted {",
+      "new": "        if false {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/answer.rs",
+      "why": "closeness is not strict",
+      "old": "    d(contact_routing_id) < d(answerer_routing_id)",
+      "new": "    d(contact_routing_id) <= d(answerer_routing_id)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/answer.rs",
+      "why": "the compact v4 node is twenty three bytes",
+      "old": "        Family::V4 => (22usize, 6usize),",
+      "new": "        Family::V4 => (23usize, 6usize),"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/answer.rs",
+      "why": "the compact v6 node is thirty five bytes",
+      "old": "        Family::V6 => (34usize, 18usize),",
+      "new": "        Family::V6 => (35usize, 18usize),"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/answer.rs",
+      "why": "the port's second byte is the first",
+      "old": "        let port = u16::from_be_bytes([ep[ep_len - 2], ep[ep_len - 1]]);",
+      "new": "        let port = u16::from_be_bytes([ep[ep_len - 1], ep[ep_len - 1]]);"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/answer.rs",
+      "why": "a partial trailing node is accepted",
+      "old": "    for chunk in buf.chunks_exact(size) {",
+      "new": "    for chunk in buf.chunks(size) {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/answer.rs",
+      "why": "nodes6 are gated on the v4 want bit",
+      "old": "        (Family::V6, nodes6, want6),",
+      "new": "        (Family::V6, nodes6, want4),"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/answer.rs",
+      "why": "nodes4 are gated on the v6 want bit",
+      "old": "        (Family::V4, nodes4, want4),",
+      "new": "        (Family::V4, nodes4, want6),"
+    }
+  ]
+}
