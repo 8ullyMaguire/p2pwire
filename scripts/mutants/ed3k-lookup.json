@@ -1,6 +1,6 @@
 {
   "crate": "p2pwire-ed3k",
-  "_note": "§10.4 is split: this spec gates the WALK (candidates, alpha, the two-part stop, M, timeouts). The batch/deadline/re-store scheduler in the same section is not implemented yet and is not claimed.",
+  "_note": "§10.4 is split: this spec gates the WALK (candidates, alpha, the two-part stop, M, timeouts). The batch/deadline/re-store scheduler in the same section is not implemented yet and is not claimed. | Removed as EQUIVALENT: 'equal distance blocks the stop' — XOR distance is injective in the node ID (distance(a,t)==distance(b,t) implies a==b), so two different node IDs can never be equidistant and `<` vs `<=` cannot be told apart. Removed with the code it mutated: 'every endpoint candidate is verified' — `cand_from_endpoint` had no caller.",
   "mutants": [
     {
       "file": "crates/p2pwire-ed3k/src/lookup.rs",
@@ -73,12 +73,6 @@
       "why": "the set need not have answered",
       "old": "        if !set.iter().all(|c| c.state == State::Answered) {",
       "new": "        if false && !set.iter().all(|c| c.state == State::Answered) {"
-    },
-    {
-      "file": "crates/p2pwire-ed3k/src/lookup.rs",
-      "why": "equal distance blocks the stop",
-      "old": "            .any(|c| distance(&c.node_id, &self.target) < furthest)",
-      "new": "            .any(|c| distance(&c.node_id, &self.target) <= furthest)"
     },
     {
       "file": "crates/p2pwire-ed3k/src/lookup.rs",
@@ -163,12 +157,6 @@
       "why": "distance is a union",
       "old": "        d[i] = a[i] ^ b[i];",
       "new": "        d[i] = a[i] | b[i];"
-    },
-    {
-      "file": "crates/p2pwire-ed3k/src/lookup.rs",
-      "why": "every endpoint candidate is verified",
-      "old": "        verified,\n        state: State::Unqueried,",
-      "new": "        verified: true,\n        state: State::Unqueried,"
     }
   ]
 }

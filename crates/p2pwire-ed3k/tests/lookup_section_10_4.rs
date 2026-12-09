@@ -16,6 +16,15 @@ fn near(k: u32) -> [u8; 16] {
     id
 }
 
+/// A second address for the same node: the other family.
+fn v6_of(k: u8) -> Addr {
+    let mut a = [0u8; 16];
+    a[0] = 0x20;
+    a[1] = 0x01;
+    a[15] = k;
+    Addr::V6(a)
+}
+
 fn seed(k: u32) -> Cand {
     Cand::seed(near(k), Addr::V4([10, 0, 0, k as u8]), 1)
 }
@@ -160,13 +169,63 @@ fn m_counts_distinct_node_ids_so_a_dual_stack_answer_counts_once() {
 }
 
 #[test]
-fn a_dual_stack_node_takes_one_place_in_the_closest_set() {
-    let mut l = Lookup::new([0u8; 16], Op::Store, vec![seed(0), seed(1), seed(2)], 0);
-    // Its second entry, same ID, other address.
+fn a_dual_stack_node_takes_one_place_in_the_set_and_one_in_m() {
+    // A node reached at two addresses is ONE candidate as far as R and M are concerned. The
+    // insert path (on_answer) already refuses a second entry for a known ID, so the only way to
+    // hold two is to be handed them — which is exactly what a caller merging the routing table's
+    // two families does.
+    let dup = Cand::seed(near(1), Addr::V4([10, 0, 0, 1]), 1);
+    let same = Cand::seed(near(1), v6_of(2), 2);
+    let mut l = Lookup::new([0u8; 16], Op::Store, vec![seed(0), dup, same, seed(2)], 0);
+    assert_eq!(l.closest_set().len(), 3, "two entries, one node");
+    assert_eq!(
+        l.closest_set()
+            .iter()
+            .filter(|c| c.node_id == near(1))
+            .count(),
+        1
+    );
+    // And it counts once towards M, not twice.
+    l.on_answer(near(0), Vec::new());
     l.on_answer(near(1), Vec::new());
+    assert_eq!(l.answered(), 2);
+}
+
+#[test]
+fn an_unreachable_node_leaves_the_closest_set() {
+    // "the R closest VERIFIED candidates" — a dial that never completed cannot hold a place in
+    // the set, or the walk would call itself complete over a node that never answered.
+    let mut l = Lookup::new(
+        [0u8; 16],
+        Op::Search,
+        vec![seed(0), seed(1), seed(2), seed(3), seed(4)],
+        0,
+    );
+    let asked = l.next(0);
+    assert_eq!(asked.len(), 3);
+    l.on_unreachable(asked[0].node_id);
     let set = l.closest_set();
-    let dupes = set.iter().filter(|c| c.node_id == near(1)).count();
-    assert_eq!(dupes, 1, "one place per node ID");
+    assert_eq!(set.len(), 4, "four verified remain: near1..near4");
+    assert!(
+        !set.iter().any(|c| c.node_id == near(0)),
+        "the unreachable node is out of the set"
+    );
+}
+
+#[test]
+fn distance_xors_and_does_not_merge_shared_bits() {
+    // A target that SHARES bits with the ID: XOR clears them, OR would not.
+    let target = [0x03u8; 16];
+    let mut id = [0x01u8; 16];
+    id[15] = 0x01;
+    let d = distance(&id, &target);
+    assert_eq!(d[0], 0x02, "0x01 ^ 0x03 = 0x02, while 0x01 | 0x03 = 0x03");
+    let id2 = [0x03u8; 16];
+    assert_eq!(
+        distance(&id2, &target),
+        [0u8; 16],
+        "an ID equal to the target"
+    );
 }
 
 #[test]

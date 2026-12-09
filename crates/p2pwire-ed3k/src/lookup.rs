@@ -22,7 +22,7 @@
 //! answer), doesn't reset the count (§10.2)". Those are three separate states here for exactly
 //! that reason.
 
-use crate::addr::{Addr, Endpoint};
+use crate::addr::Addr;
 
 /// α: how many of the closest unqueried candidates a step asks, `*(initial)*`.
 pub const ALPHA: usize = 3;
@@ -353,17 +353,5 @@ impl Lookup {
                 c.sent_ms = None;
             }
         }
-    }
-}
-
-/// A candidate with a parsed endpoint, for callers that keep `Endpoint` rather than its parts.
-pub fn cand_from_endpoint(node_id: [u8; 16], ep: &Endpoint, verified: bool) -> Cand {
-    Cand {
-        node_id,
-        addr: ep.addr,
-        port: ep.port,
-        verified,
-        state: State::Unqueried,
-        sent_ms: None,
     }
 }
