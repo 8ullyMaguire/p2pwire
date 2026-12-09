@@ -20,7 +20,8 @@ fn a_well_formed_piece_parses_and_splits_where_the_constants_say() {
     let mut p = vec![0u8; PIECE_LEN];
     p[0..6].copy_from_slice(b"ABCDEF");
     p[6..8].copy_from_slice(&7u16.to_le_bytes());
-    p[8..12].copy_from_slice(&PIECE_MID);
+    // Literal bytes, not `PIECE_MID`: a fixture built from the constant moves with it.
+    p[8..12].copy_from_slice(&[0xa7, 0x05, 0xfd, 0x3e]);
     let piece = TransferPiece::parse(&p).expect("a whole piece with the right mid");
     assert_eq!(piece.session, *b"ABCDEF");
     assert_eq!(piece.index, 7, "little-endian");
