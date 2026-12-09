@@ -1,0 +1,42 @@
+{
+  "crate": "p2pwire-winny",
+  "test": "hashverdict",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-winny/src/hashverdict.rs",
+      "why": "the verdict is written big-endian",
+      "old": "        out.extend_from_slice(&self.verdict.to_le_bytes());",
+      "new": "        out.extend_from_slice(&self.verdict.to_be_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/hashverdict.rs",
+      "why": "the verdict is read big-endian",
+      "old": "            verdict: u32::from_le_bytes(bytes[17..21].try_into().unwrap()),",
+      "new": "            verdict: u32::from_be_bytes(bytes[17..21].try_into().unwrap()),"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/hashverdict.rs",
+      "why": "tag 24 is refused",
+      "old": "        if tag != TAG_ASK && tag != TAG_VERDICT && tag != TAG_ANSWER {",
+      "new": "        if tag != TAG_VERDICT && tag != TAG_ANSWER {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/hashverdict.rs",
+      "why": "the hash is copied from the wrong offset",
+      "old": "        hash.copy_from_slice(&bytes[1..17]);",
+      "new": "        hash.copy_from_slice(&bytes[2..18]);"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/hashverdict.rs",
+      "why": "the verdict is read from the wrong offset",
+      "old": "            verdict: u32::from_le_bytes(bytes[17..21].try_into().unwrap()),",
+      "new": "            verdict: u32::from_le_bytes(bytes[16..20].try_into().unwrap()),"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/hashverdict.rs",
+      "why": "a nineteen-byte body is accepted",
+      "old": "        if bytes.len() < BODY_LEN + 1 {",
+      "new": "        if bytes.len() < BODY_LEN {"
+    }
+  ]
+}
