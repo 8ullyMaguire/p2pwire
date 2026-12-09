@@ -1,0 +1,41 @@
+{
+  "crate": "p2pwire-gnutella",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "the header is twenty-two bytes",
+      "old": "pub const HEADER_LEN: usize = 23;",
+      "new": "pub const HEADER_LEN: usize = 22;"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "the payload cap is eight kibibytes",
+      "old": "pub const MAX_PAYLOAD: usize = 4 * 1024;",
+      "new": "pub const MAX_PAYLOAD: usize = 8 * 1024;"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "push is not a known function",
+      "old": "    pub const PUSH: u8 = 0x40;",
+      "new": "    pub const PUSH: u8 = 0x41;"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "query-hit is not a known function",
+      "old": "    pub const QUERY_HIT: u8 = 0x81;",
+      "new": "    pub const QUERY_HIT: u8 = 0x80;"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/handshake.rs",
+      "why": "the fallback version is zero point three",
+      "old": "pub const FALLBACK_VERSION: (u16, u16) = (0, 4);",
+      "new": "pub const FALLBACK_VERSION: (u16, u16) = (0, 3);"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/ggep.rs",
+      "why": "a guid may be fifteen bytes",
+      "old": "pub const MAX_ID: usize = 16;",
+      "new": "pub const MAX_ID: usize = 15;"
+    }
+  ]
+}
