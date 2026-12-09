@@ -1,0 +1,29 @@
+{
+  "crate": "p2pwire-ed2k",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed2k/src/link.rs",
+      "why": "a percent escape may run past the end",
+      "old": "        if b[i] == b'%' && i + 2 < b.len() {",
+      "new": "        if b[i] == b'%' && i + 2 <= b.len() {"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/link.rs",
+      "why": "the ed2k scheme prefix is optional",
+      "old": "    let rest = link.strip_prefix(\"ed2k://|\")?;",
+      "new": "    let rest = link.strip_prefix(\"ed2k://\").unwrap_or(link);"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/link.rs",
+      "why": "an aich field is taken for the size",
+      "old": "                (n - 3, n - 2, Some(n - 1))",
+      "new": "                (n - 2, n - 1, Some(n - 1))"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/link.rs",
+      "why": "a server link with two fields is accepted",
+      "old": "            if fields.len() < 3 {",
+      "new": "            if fields.len() < 2 {"
+    }
+  ]
+}
