@@ -159,13 +159,12 @@ doc-versus-code defects in `session.rs` and a redundant-check defect in `transfe
 ## Modules with no mutant spec
 
 Generated: every `src` file of 80 lines or more that no mutant spec names. It found that
-`p2pwire-bittorrent`'s two largest modules (1,171 lines) had no gate at all, and that
-`p2pwire-gnutella2` carried its whole codec — the control byte, the length bytes, the child
-stream — in one ungated `lib.rs`. Ordered by size, because that is the order of risk.
+`p2pwire-bittorrent`'s two largest modules (1,171 lines) had no gate at all, that
+`p2pwire-gnutella2` carried its whole codec in one ungated `lib.rs`, and that `p2pwire-winny`
+carried its framing cipher the same way. Ordered by size, because that is the order of risk.
 
 | lines | file |
 |---|---|
-| 383 | `crates/p2pwire-winny/src/lib.rs` |
 | 322 | `crates/p2pwire-fixtures/src/lib.rs` |
 | 243 | `crates/p2pwire-filetopia/src/base.rs` |
 | 179 | `crates/p2pwire-filetopia/src/frame.rs` |
@@ -177,5 +176,6 @@ stream — in one ungated `lib.rs`. Ordered by size, because that is the order o
 | 107 | `crates/p2pwire-ed3k/src/hash.rs` |
 
 Gated since this list began: `bittorrent/{transfer,session}.rs`, `core/evidence.rs`,
-`gnutella2/lib.rs`. `p2pwire-fixtures` is test support and `ed3k/hash.rs` belongs to a module set
-the crate is gated through — neither is named by a spec, so both stay until they are.
+`gnutella2/lib.rs`, `winny/lib.rs`. `p2pwire-fixtures` is test support and `ed3k/hash.rs` belongs
+to a module set the crate is gated through — neither is named by a spec, so both stay until they
+are.
