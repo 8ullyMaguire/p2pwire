@@ -52,14 +52,14 @@
     {
       "file": "crates/p2pwire-ed3k/src/checks.rs",
       "why": "the keyword row is not checked",
-      "old": "            if !keyword_targets_at(&f.name, level).iter().any(|t| t == request_target) {",
-      "new": "            if false {"
+      "old": "            if !keyword_targets_at(&f.name, level)\n                .iter()\n                .any(|t| t == request_target)\n            {",
+      "new": "            if false && !keyword_targets_at(&f.name, level)\n                .iter()\n                .any(|t| t == request_target)\n            {"
     },
     {
       "file": "crates/p2pwire-ed3k/src/checks.rs",
       "why": "the keyword row ignores the level",
-      "old": "            if !keyword_targets_at(&f.name, level).iter().any(|t| t == request_target) {",
-      "new": "            if !keyword_targets_at(&f.name, 1).iter().any(|t| t == request_target) {"
+      "old": "            if !keyword_targets_at(&f.name, level)",
+      "new": "            if !keyword_targets_at(&f.name, 0)"
     },
     {
       "file": "crates/p2pwire-ed3k/src/checks.rs",
