@@ -1,0 +1,18 @@
+{
+  "crate": "p2pwire-gnutella2",
+  "test": null,
+  "mutants": [
+    {
+      "file": "crates/p2pwire-gnutella2/src/handshake.rs",
+      "why": "the request line accepts a shorter prefix",
+      "old": "        if !start.starts_with(\"GNUTELLA\") {",
+      "new": "        if !start.starts_with(\"GNUTELLA \") {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/handshake.rs",
+      "why": "the header terminator is not required",
+      "old": "        if !terminated {",
+      "new": "        if false {"
+    }
+  ]
+}

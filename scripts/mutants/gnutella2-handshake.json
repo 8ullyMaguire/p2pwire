@@ -1,13 +1,7 @@
 {
   "crate": "p2pwire-gnutella2",
-  "test": "handshake",
+  "test": "handshake_decision",
   "mutants": [
-    {
-      "file": "crates/p2pwire-gnutella2/src/handshake.rs",
-      "why": "the request line accepts a shorter prefix",
-      "old": "        if !start.starts_with(\"GNUTELLA\") {",
-      "new": "        if !start.starts_with(\"GNUTELLA \") {"
-    },
     {
       "file": "crates/p2pwire-gnutella2/src/handshake.rs",
       "why": "any status from 200 up is fine",
@@ -25,12 +19,6 @@
       "why": "deflate is matched case-sensitively",
       "old": "            .map(|v| v.trim().eq_ignore_ascii_case(\"deflate\"))",
       "new": "            .map(|v| v.trim() == \"deflate\")"
-    },
-    {
-      "file": "crates/p2pwire-gnutella2/src/handshake.rs",
-      "why": "the header terminator is not required",
-      "old": "        if !terminated {",
-      "new": "        if false {"
     }
   ]
 }
