@@ -25,5 +25,6 @@
       "old": "    pub const OP_GETSOURCES: u8 = 0x19;",
       "new": "    pub const OP_GETSOURCES: u8 = 0x16;"
     }
-  ]
+  ],
+  "test": "frame_rules"
 }
