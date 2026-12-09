@@ -1,0 +1,96 @@
+{
+  "crate": "p2pwire-i2p",
+  "_note": "lib.rs: the I2NP type table (including the 224-254 range the spec leaves unnamed and the 255 expansion marker), the three header formats' length and unit flags — a standard header is milliseconds with a size and checksum, both short formats are seconds — the field offsets inside the 16-byte header, and the two carriers' exact lengths (a tunnel data body is 1024 bytes or nothing).",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-i2p/src/lib.rs",
+      "why": "a delivery status is type nine",
+      "old": "            10 => MessageType::DeliveryStatus,",
+      "new": "            9 => MessageType::DeliveryStatus,"
+    },
+    {
+      "file": "crates/p2pwire-i2p/src/lib.rs",
+      "why": "type 254 is unassigned",
+      "old": "            224..=254 => MessageType::Experimental,",
+      "new": "            224..=253 => MessageType::Experimental,"
+    },
+    {
+      "file": "crates/p2pwire-i2p/src/lib.rs",
+      "why": "type 255 is not the expansion type",
+      "old": "            255 => MessageType::FutureExpansion,",
+      "new": "            254 => MessageType::FutureExpansion,"
+    },
+    {
+      "file": "crates/p2pwire-i2p/src/lib.rs",
+      "why": "an unknown type is a reserved message",
+      "old": "            other => MessageType::Unassigned(other),",
+      "new": "            _ => MessageType::Reserved,"
+    },
+    {
+      "file": "crates/p2pwire-i2p/src/lib.rs",
+      "why": "the standard format stores seconds",
+      "old": "    pub fn seconds(self) -> bool {\n        !matches!(self, HeaderFormat::Standard)\n    }",
+      "new": "    pub fn seconds(self) -> bool {\n        matches!(self, HeaderFormat::Standard)\n    }"
+    },
+    {
+      "file": "crates/p2pwire-i2p/src/lib.rs",
+      "why": "the checksum belongs to the SSU format",
+      "old": "    pub fn carries_size_and_checksum(self) -> bool {\n        matches!(self, HeaderFormat::Standard)\n    }",
+      "new": "    pub fn carries_size_and_checksum(self) -> bool {\n        matches!(self, HeaderFormat::ShortSsu)\n    }"
+    },
+    {
+      "file": "crates/p2pwire-i2p/src/lib.rs",
+      "why": "the SSU header is nine bytes",
+      "old": "            HeaderFormat::ShortSsu => SHORT_SSU_HEADER_LEN,",
+      "new": "            HeaderFormat::ShortSsu => SHORT_NTCP2_HEADER_LEN,"
+    },
+    {
+      "file": "crates/p2pwire-i2p/src/lib.rs",
+      "why": "a header one byte short is parsed",
+      "old": "    if buf.len() < format.len() {",
+      "new": "    if buf.len() <= format.len() {"
+    },
+    {
+      "file": "crates/p2pwire-i2p/src/lib.rs",
+      "why": "the standard size is little endian",
+      "old": "            size: Some(u16::from_be_bytes([buf[13], buf[14]])),",
+      "new": "            size: Some(u16::from_be_bytes([buf[14], buf[13]])),"
+    },
+    {
+      "file": "crates/p2pwire-i2p/src/lib.rs",
+      "why": "the checksum is read one byte early",
+      "old": "            checksum: Some(buf[15]),",
+      "new": "            checksum: Some(buf[14]),"
+    },
+    {
+      "file": "crates/p2pwire-i2p/src/lib.rs",
+      "why": "the SSU format has a message id",
+      "old": "            has_message_id: false,",
+      "new": "            has_message_id: true,"
+    },
+    {
+      "file": "crates/p2pwire-i2p/src/lib.rs",
+      "why": "a header needs both a size and a checksum to be standard",
+      "old": "    let format = if h.size.is_some() || h.checksum.is_some() {",
+      "new": "    if h.size.is_some() && h.checksum.is_some() {"
+    },
+    {
+      "file": "crates/p2pwire-i2p/src/lib.rs",
+      "why": "the checksum is the hash's second byte",
+      "old": "    Sha256::digest(payload)[0]",
+      "new": "    Sha256::digest(payload)[1]"
+    },
+    {
+      "file": "crates/p2pwire-i2p/src/lib.rs",
+      "why": "a short tunnel chunk is accepted",
+      "old": "        if data.len() != TUNNEL_DATA_LEN {",
+      "new": "        if data.len() > TUNNEL_DATA_LEN {"
+    },
+    {
+      "file": "crates/p2pwire-i2p/src/lib.rs",
+      "why": "a gateway payload may run past its declared length",
+      "old": "        if payload.len() != length as usize {",
+      "new": "        if payload.len() < length as usize {"
+    }
+  ]
+}
