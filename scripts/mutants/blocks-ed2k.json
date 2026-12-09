@@ -1,0 +1,17 @@
+{
+  "crate": "p2pwire-blocks",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-blocks/src/lib.rs",
+      "why": "ed2k counts like bittorrent instead of always adding one",
+      "old": "            rule: CountRule::AlwaysPlusOne,",
+      "new": "            rule: CountRule::Ceil,"
+    },
+    {
+      "file": "crates/p2pwire-blocks/src/lib.rs",
+      "why": "ed2k's chunk is nine million bytes",
+      "old": "            chunk_size: 9_728_000,",
+      "new": "            chunk_size: 9_000_000,"
+    }
+  ]
+}
