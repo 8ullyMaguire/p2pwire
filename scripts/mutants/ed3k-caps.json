@@ -1,0 +1,138 @@
+{
+  "crate": "p2pwire-ed3k",
+  "_note": "The message-type tables were EXTRACTED from the spec text (proto/ed3k-proto snapshot at /tmp/ed3k-proto.md): 15 core, 37 optional, 16 released (48-63) and 28 unused. The test asserts those counts so a transcription slip in one table cannot hide behind the same slip in the other.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed3k/src/caps.rs",
+      "why": "browse is bit thirteen",
+      "old": "pub const BROWSE: u32 = 1 << 3;",
+      "new": "pub const BROWSE: u32 = 1 << 13;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/caps.rs",
+      "why": "http is bit ten",
+      "old": "pub const HTTP: u32 = 1 << 9;",
+      "new": "pub const HTTP: u32 = 1 << 10;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/caps.rs",
+      "why": "anon is bit fifteen",
+      "old": "pub const ANON: u32 = 1 << 14;",
+      "new": "pub const ANON: u32 = 1 << 15;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/caps.rs",
+      "why": "service is bit twenty three",
+      "old": "pub const SERVICE: u32 = 1 << 24;",
+      "new": "pub const SERVICE: u32 = 1 << 23;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/caps.rs",
+      "why": "only the top bit is defined",
+      "old": "pub const CAPS_DEFINED: u32 = SERVICE | (SERVICE - 1);",
+      "new": "pub const CAPS_DEFINED: u32 = SERVICE;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/caps.rs",
+      "why": "levels is not reserved",
+      "old": "pub const RESERVED_V1: u32 = PUZZLE | LEVELS;",
+      "new": "pub const RESERVED_V1: u32 = PUZZLE;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/caps.rs",
+      "why": "the free bit may be announced",
+      "old": "    bit.count_ones() == 1 && (bit & FREE == 0) && (bit & RESERVED_V1 == 0)",
+      "new": "    bit.count_ones() == 1 && (bit & RESERVED_V1 == 0)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/caps.rs",
+      "why": "a reserved bit may be announced",
+      "old": "    bit.count_ones() == 1 && (bit & FREE == 0) && (bit & RESERVED_V1 == 0)",
+      "new": "    bit.count_ones() == 1 && (bit & FREE == 0)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/caps.rs",
+      "why": "any mask counts as one bit",
+      "old": "    bit.count_ones() == 1 && (bit & FREE == 0) && (bit & RESERVED_V1 == 0)",
+      "new": "    bit.count_ones() <= 1 && (bit & FREE == 0) && (bit & RESERVED_V1 == 0)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/caps.rs",
+      "why": "slot offer is not core",
+      "old": "pub const CORE_MESSAGES: &[u8] = &[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 17, 38];",
+      "new": "pub const CORE_MESSAGES: &[u8] = &[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 38];"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/caps.rs",
+      "why": "a released type is core",
+      "old": "pub const CORE_MESSAGES: &[u8] = &[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 17, 38];",
+      "new": "pub const CORE_MESSAGES: &[u8] = &[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 17, 38, 48];"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/caps.rs",
+      "why": "chat ack is gated on browse",
+      "old": "    (18, &[CHAT]),",
+      "new": "    (18, &[BROWSE]),"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/caps.rs",
+      "why": "the hop group drops its second bit",
+      "old": "    (39, &[ANON, HOP]),",
+      "new": "    (39, &[ANON]),"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/caps.rs",
+      "why": "the room list is gated on the gateway",
+      "old": "    (67, &[ROOM]),",
+      "new": "    (67, &[GATEWAY]),"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/caps.rs",
+      "why": "dispatch ignores the caps",
+      "old": "        Some(bits) if bits.iter().any(|b| caps & b != 0) => Dispatch::Handled,",
+      "new": "        Some(_bits) => Dispatch::Handled,"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/caps.rs",
+      "why": "core is a range test",
+      "old": "    if CORE_MESSAGES.contains(&t) {",
+      "new": "    if t <= 13 {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/caps.rs",
+      "why": "kind nineteen exists",
+      "old": "pub const V1_RECORD_KIND_MAX: u32 = 18;",
+      "new": "pub const V1_RECORD_KIND_MAX: u32 = 19;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/caps.rs",
+      "why": "kind zero exists",
+      "old": "    (1..=V1_RECORD_KIND_MAX).contains(&kind)",
+      "new": "    (0..=V1_RECORD_KIND_MAX).contains(&kind)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/caps.rs",
+      "why": "kind seven loses the room row",
+      "old": "        7 => &[PUBSUB, ROOM],",
+      "new": "        7 => &[PUBSUB],"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/caps.rs",
+      "why": "multi author sets leave the sets bit",
+      "old": "        4 | 5 | 8 | 9 => &[SETS],",
+      "new": "        4 | 5 | 8 => &[SETS],"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/caps.rs",
+      "why": "a router does not store every kind",
+      "old": "    if caps & ROUTER != 0 {",
+      "new": "    if false {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/caps.rs",
+      "why": "a kind with no bit is refused at a leaf",
+      "old": "    bits.is_empty() || bits.iter().any(|b| caps & b != 0)",
+      "new": "    bits.iter().any(|b| caps & b != 0)"
+    }
+  ]
+}

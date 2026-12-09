@@ -27,14 +27,15 @@
 pub mod addr;
 pub mod answer;
 pub mod budget;
+pub mod caps;
 pub mod checks;
 pub mod frag;
 pub mod frame;
 pub mod hash;
-pub mod messages;
 pub mod identity;
 pub mod kad;
 pub mod kadmsg;
+pub mod messages;
 pub mod nat;
 pub mod obfs;
 pub mod peer;
@@ -47,21 +48,13 @@ pub mod tree;
 pub use hash::{h, h128, h_xof};
 pub use identity::{node_id, routing_id, NodeId};
 pub use obfs::{Dir, Kind, MAGIC};
-pub use tree::{block_cv_of, block_count, parent, proof, root, verify_range, BLOCK};
+pub use tree::{block_count, block_cv_of, parent, proof, root, verify_range, BLOCK};
 
 /// The wire version this crate implements.
 pub const WIRE_VERSION: u8 = 1;
 
 /// The ALPN of the only binding in version 1 (§4.1).
 pub const ALPN: &[u8] = b"ed3k/1";
-
-/// The four capability bits defined in version 1's core (§2).
-pub mod caps {
-    pub const ROUTER: u32 = 1 << 0;
-    pub const RELAY: u32 = 1 << 1;
-    pub const INDEX: u32 = 1 << 2;
-    pub const ED2K: u32 = 1 << 6;
-}
 
 /// A frame's maximum body after decompression (§5.2).
 pub const MAX_FRAME_BODY: usize = 1024 * 1024;
