@@ -1,0 +1,126 @@
+{
+  "crate": "p2pwire-bittorrent",
+  "_note": "session.rs: the peer half. Two doc-versus-code defects were found while writing the tests for this spec, and the code was corrected to match its own doc rather than the doc lowered to the code: accepts_handshake claimed the truncated v2 form is refused from a peer that did not set the v2 bit but never saw the bit, and read_bytes claimed to count the handshake's segment while starting at exactly 68. Also V2NotSupported had become unreachable once the name rule was enforced, so the capability check now runs before the name check.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-bittorrent/src/session.rs",
+      "why": "the truncated v2 hash takes the wrong twenty bytes",
+      "old": "            out.copy_from_slice(&v2[..20]);",
+      "new": "            out.copy_from_slice(&v2[12..32]);"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/session.rs",
+      "why": "a v2 only torrent has no wire name at all",
+      "old": "            Some(out)",
+      "new": "            None"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/session.rs",
+      "why": "a v1 name is never accepted",
+      "old": "    if info.v1.as_ref() == Some(got) {",
+      "new": "    if false {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/session.rs",
+      "why": "the truncated v2 form is accepted without the bit",
+      "old": "    peer_speaks_v2 && info.v2.as_ref().is_some_and(|v2| got[..] == v2[..20])",
+      "new": "    info.v2.as_ref().is_some_and(|v2| got[..] == v2[..20])"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/session.rs",
+      "why": "any name is accepted once a v2 hash exists",
+      "old": "    peer_speaks_v2 && info.v2.as_ref().is_some_and(|v2| got[..] == v2[..20])",
+      "new": "    is_some()"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/session.rs",
+      "why": "a handshake is read but never sent",
+      "old": "        io.write_all(&ours.to_bytes())?;",
+      "new": "        let _ = ours.to_bytes();"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/session.rs",
+      "why": "the handshake read runs past the handshake",
+      "old": "        while buf.len() < HANDSHAKE_LEN {",
+      "new": "        while buf.len() <= HANDSHAKE_LEN {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/session.rs",
+      "why": "the name is never checked",
+      "old": "        if expected.is_some()",
+      "new": "        if false"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/session.rs",
+      "why": "a v2 only torrent is offered to a peer that cannot serve it",
+      "old": "        if info.v1.is_none() && !peer.reserved.supports_v2() {",
+      "new": "        if false {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/session.rs",
+      "why": "the handshake is left in the buffer",
+      "old": "        buf.drain(..HANDSHAKE_LEN);",
+      "new": "        buf.drain(..0);"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/session.rs",
+      "why": "the read counter starts at the handshake and loses what came with it",
+      "old": "        let read_total = buf.len() as u64;",
+      "new": "        let read_total = HANDSHAKE_LEN as u64;"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/session.rs",
+      "why": "the handshake is not counted as written",
+      "old": "            written_total: HANDSHAKE_LEN as u64,",
+      "new": "            written_total: 0,"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/session.rs",
+      "why": "every close is clean",
+      "old": "                return if self.buf.is_empty() {",
+      "new": "                return if true {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/session.rs",
+      "why": "bytes read are not counted",
+      "old": "            self.read_total += n as u64;",
+      "new": "            self.read_total += 0;"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/session.rs",
+      "why": "a consumed message is not removed from the buffer",
+      "old": "                self.buf.drain(..used);",
+      "new": "                self.buf.drain(..0);"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/session.rs",
+      "why": "sent bytes are not counted",
+      "old": "        self.written_total += bytes.len() as u64;",
+      "new": "        self.written_total += 0;"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/session.rs",
+      "why": "a thirteen byte request is accepted",
+      "old": "    if payload.len() != 12 {",
+      "new": "    if payload.len() < 12 {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/session.rs",
+      "why": "a five byte have is accepted",
+      "old": "    if payload.len() != 4 {",
+      "new": "    if payload.len() < 4 {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/session.rs",
+      "why": "a piece must carry a block",
+      "old": "    if payload.len() < 8 {",
+      "new": "    if payload.len() < 9 {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/session.rs",
+      "why": "closing inside the handshake reads as clean",
+      "old": "                return Err(SessionError::Truncated {\n                    buffered: buf.len(),\n                });",
+      "new": "                return Err(SessionError::Closed);"
+    }
+  ]
+}
