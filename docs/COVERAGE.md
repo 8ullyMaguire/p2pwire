@@ -128,7 +128,6 @@ code and is defended by coincidence. `ed3k` is the reference: 8,269 lines, 486 m
 | 62 | 931 | 15 | `ed2k` |
 | 58 | 3383 | 58 | `bittorrent` |
 | 51 | 1235 | 24 | `gnutella` |
-| 46 | 232 | 5 | `ares` |
 | 46 | 1605 | 35 | `fopnu` |
 | 46 | 275 | 6 | `openft` |
 | 45 | 269 | 6 | `retroshare` |
@@ -151,5 +150,6 @@ code and is defended by coincidence. `ed3k` is the reference: 8,269 lines, 486 m
 | 21 | 331 | 16 | `fasttrack` |
 | 19 | 558 | 29 | `syncthing` |
 | 17 | 8269 | 486 | `ed3k` |
+| 14 | 232 | 16 | `ares` |
 | 12 | 362 | 31 | `core` |
 | 9 | 117 | 13 | `blocks` |
