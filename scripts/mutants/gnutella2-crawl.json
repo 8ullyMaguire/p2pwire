@@ -1,0 +1,36 @@
+{
+  "crate": "p2pwire-gnutella2",
+  "test": "crawl",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-gnutella2/src/crawl.rs",
+      "why": "the address is read one byte late",
+      "old": "                    node.addr.copy_from_slice(&child.payload[..4]);",
+      "new": "                    node.addr.copy_from_slice(&child.payload[1..5]);"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/crawl.rs",
+      "why": "the port is read little-endian",
+      "old": "                    node.port = u16::from_be_bytes(child.payload[4..6].try_into().unwrap());",
+      "new": "                    node.port = u16::from_le_bytes(child.payload[4..6].try_into().unwrap());"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/crawl.rs",
+      "why": "the leaf count is read little-endian",
+      "old": "                    node.leafs = Some(u16::from_be_bytes(child.payload[..2].try_into().unwrap()));",
+      "new": "                    node.leafs = Some(u16::from_le_bytes(child.payload[..2].try_into().unwrap()));"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/crawl.rs",
+      "why": "the packed GPS word is read little-endian",
+      "old": "                        packed: u32::from_be_bytes(child.payload[..4].try_into().unwrap()),",
+      "new": "                        packed: u32::from_le_bytes(child.payload[..4].try_into().unwrap()),"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/crawl.rs",
+      "why": "a zero port is accepted",
+      "old": "        if !have_address || node.port == 0 {",
+      "new": "        if !have_address {"
+    }
+  ]
+}
