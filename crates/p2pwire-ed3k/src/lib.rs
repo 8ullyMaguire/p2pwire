@@ -33,6 +33,7 @@ pub mod kadmsg;
 pub mod obfs;
 pub mod peer;
 pub mod record;
+pub mod transfer;
 pub mod tree;
 
 pub use hash::{h, h128, h_xof};

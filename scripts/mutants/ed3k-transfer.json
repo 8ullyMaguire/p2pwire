@@ -1,0 +1,77 @@
+{
+  "crate": "p2pwire-ed3k",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed3k/src/transfer.rs",
+      "why": "the block size is 128 KiB",
+      "old": "pub const BLOCK: u64 = 256 * 1024;",
+      "new": "pub const BLOCK: u64 = 128 * 1024;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/transfer.rs",
+      "why": "seventeen ranges may be outstanding",
+      "old": "pub const MAX_OUTSTANDING: usize = 16;",
+      "new": "pub const MAX_OUTSTANDING: usize = 17;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/transfer.rs",
+      "why": "alignment is not checked",
+      "old": "            if off % BLOCK != 0 {",
+      "new": "            if false {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/transfer.rs",
+      "why": "an offset at the file size is accepted",
+      "old": "            if off >= file_size {",
+      "new": "            if off > file_size {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/transfer.rs",
+      "why": "a duplicate block is accepted",
+      "old": "            if seen.contains(&off) {",
+      "new": "            if false {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/transfer.rs",
+      "why": "the last block may be longer than the rest",
+      "old": "            let want = remaining.min(BLOCK);",
+      "new": "            let want = BLOCK;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/transfer.rs",
+      "why": "the count check is skipped",
+      "old": "        if self.offset.len() != self.length.len() {",
+      "new": "        if false {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/transfer.rs",
+      "why": "the outstanding cap is not enforced",
+      "old": "        if self.offset.len() > MAX_OUTSTANDING {",
+      "new": "        if false {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/transfer.rs",
+      "why": "the compressed size is compared instead of the plain size",
+      "old": "        let carrier = self.plain.unwrap_or(self.size);",
+      "new": "        let carrier = self.size;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/transfer.rs",
+      "why": "a size of 256 KiB + 1 is accepted",
+      "old": "        if u64::from(self.size) > BLOCK {",
+      "new": "        if u64::from(self.size) > BLOCK + 1 {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/transfer.rs",
+      "why": "the payload is split one byte short",
+      "old": "    if buf.len() < n {",
+      "new": "    if buf.len() < n + 1 {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/transfer.rs",
+      "why": "the block offset is field two",
+      "old": "        if self.offset != 0 {\n            put_varint(1, self.offset, &mut out);",
+      "new": "        if self.offset != 0 {\n            put_varint(2, self.offset, &mut out)"
+    }
+  ]
+}
