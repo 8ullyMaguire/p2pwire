@@ -1,0 +1,35 @@
+{
+  "crate": "p2pwire-fopnu",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-fopnu/src/classify.rs",
+      "why": "the ping10 head's second byte is 0x01",
+      "old": "        [0x10, 0x00] => Family::Ping10,",
+      "new": "        [0x10, 0x01] => Family::Ping10,"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/classify.rs",
+      "why": "the general marker's lead range stops at a5",
+      "old": "        if (0xa3..=0xa6).contains(&lead)",
+      "new": "        if (0xa3..=0xa5).contains(&lead)"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/classify.rs",
+      "why": "the marker's byte five is 0x1a",
+      "old": "            && buf[at + 5] == 0x1b",
+      "new": "            && buf[at + 5] == 0x1a"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/classify.rs",
+      "why": "the class bytes begin one byte late",
+      "old": "            let start = at + GENERAL_LEN;",
+      "new": "            let start = at + GENERAL_LEN + 1;"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/classify.rs",
+      "why": "a one-byte buffer is classified",
+      "old": "    if buf.len() < 2 {",
+      "new": "    if buf.len() < 1 {"
+    }
+  ]
+}
