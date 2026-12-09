@@ -26,6 +26,7 @@
 //!   when no answer comes (B probes before answering).
 //! * A non-`open` node becomes `open` only on PROBEs from **two sites** within 60 min.
 
+use crate::frame::read_varint;
 use crate::messages::{take_len, HelloError};
 
 /// "A first tries up to 2 *(initial)* more" B's after a decline.
@@ -203,27 +204,6 @@ pub fn a_may_ask(count_last_minute: usize) -> bool {
 /// B's limit: 2 per `target_ep` address per minute, "whichever A asks".
 pub fn b_may_probe(count_last_minute: usize) -> bool {
     count_last_minute < B_PROBES_PER_EP_PER_MIN
-}
-
-/// A varint, as everywhere else in this crate: no length prefix, little-endian groups of seven
-/// bits, at most ten bytes.
-fn read_varint(buf: &[u8]) -> Result<(u64, usize), HelloError> {
-    let mut value = 0u64;
-    let mut shift = 0u32;
-    for (i, b) in buf.iter().enumerate() {
-        if i >= 10 {
-            return Err(HelloError::Malformed);
-        }
-        value |= u64::from(b & 0x7f) << shift;
-        if b & 0x80 == 0 {
-            return Ok((value, i + 1));
-        }
-        shift += 7;
-        if shift >= 70 {
-            return Err(HelloError::Malformed);
-        }
-    }
-    Err(HelloError::Malformed)
 }
 
 fn put_key(v: u64, out: &mut Vec<u8>) {

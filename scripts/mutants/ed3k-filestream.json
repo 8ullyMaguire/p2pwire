@@ -1,6 +1,6 @@
 {
   "crate": "p2pwire-ed3k",
-  "_note": "§12.1's rules only. The three messages' protobuf encoding is NOT written; transfer.rs owns §12.2's blocks and no codec exists for FileRequest/FileStatus/SlotOffer. These mutants cover the root rule, the opposite bitmap defaults, the relay cap, the source caps and the two windows.",
+  "_note": "§12.1. The rules, plus FileRequest and SlotOffer encoded against protoc vectors (libprotoc 36.1); FileStatus is NOT encoded yet — its 13 fields and the repeated Peer/Note are the next step, and no mutant here claims them. The absent-vs-empty mutants are the point: proto3 `optional bytes` keeps `12 00` apart from nothing, and §12.1 gives those opposite meanings.",
   "mutants": [
     {
       "file": "crates/p2pwire-ed3k/src/filestream.rs",
@@ -121,6 +121,90 @@
       "why": "a backwards clock grants a repeat",
       "old": "        Some(last) => now_ms.saturating_sub(last) >= SOURCES_REPEAT_MS,",
       "new": "        Some(last) => now_ms.wrapping_sub(last) >= SOURCES_REPEAT_MS,"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "the root is written as field two",
+      "old": "            put_bytes(1, &self.root, &mut out);\n        }\n        if let Some(v) = &self.have {",
+      "new": "            put_bytes(2, &self.root, &mut out);\n        }\n        if let Some(v) = &self.have {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "an empty have is left out",
+      "old": "        if let Some(v) = &self.have {\n            put_bytes(2, v, &mut out);\n        }",
+      "new": "        if let Some(v) = self.have.as_ref().filter(|v| !v.is_empty()) {\n            put_bytes(2, v, &mut out);\n        }"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "an empty have decodes as absent",
+      "old": "                        2 => m.have = Some(b.to_vec()),",
+      "new": "                        2 => m.have = if b.is_empty() { None } else { Some(b.to_vec()) },"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "a zero want_sources is written",
+      "old": "        if self.want_sources != 0 {",
+      "new": "        if true {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "brief is written inverted",
+      "old": "        if self.brief {",
+      "new": "        if !self.brief {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "a false brief reads as true",
+      "old": "                    m.brief = v != 0;",
+      "new": "                    m.brief = v == 0;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "relays4 is written as field five",
+      "old": "            put_bytes(4, v, &mut out);",
+      "new": "            put_bytes(5, v, &mut out);"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "relays6 is written as field four",
+      "old": "            put_bytes(5, v, &mut out);",
+      "new": "            put_bytes(4, v, &mut out);"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "relays4 decodes into relays6",
+      "old": "                        4 => m.relays4 = Some(b.to_vec()),",
+      "new": "                        4 => m.relays6 = Some(b.to_vec()),"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "an oversized want_sources reads as none",
+      "old": "                    m.want_sources = u32::try_from(v).unwrap_or(u32::MAX);",
+      "new": "                    m.want_sources = u32::try_from(v).unwrap_or(0);"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "an empty root is still written",
+      "old": "        let mut out = Vec::new();\n        if !self.root.is_empty() {\n            put_bytes(1, &self.root, &mut out);\n        }\n        out",
+      "new": "        let mut out = Vec::new();\n        put_bytes(1, &self.root, &mut out);\n        out"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "a slot offer root is never written",
+      "old": "        let mut out = Vec::new();\n        if !self.root.is_empty() {\n            put_bytes(1, &self.root, &mut out);\n        }\n        out",
+      "new": "        let mut out = Vec::new();\n        if false {\n            put_bytes(1, &self.root, &mut out);\n        }\n        out"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "a length is one byte too long",
+      "old": "    put_key(value.len() as u64, out);",
+      "new": "    put_key(value.len() as u64 + 1, out);"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "a two byte varint boundary moves",
+      "old": "    while v >= 0x80 {",
+      "new": "    while v > 0x80 {"
     }
   ]
 }

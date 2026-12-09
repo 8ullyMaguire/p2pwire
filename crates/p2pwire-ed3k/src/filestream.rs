@@ -22,6 +22,8 @@
 //! * `want_sources` = 0 means "none" — and a later `FileRequest` is answered **only** when it is
 //!   above 0, so a `have`-only update gets no reply at all.
 
+use crate::messages::take_len;
+
 /// `root`'s length: "32 bytes (§0)".
 pub const ROOT_LEN: usize = 32;
 /// "uploader uses the first 2 *(initial)* compact nodes of each" relay list.
@@ -117,4 +119,159 @@ pub fn may_repeat_sources(last_sent_ms: Option<u64>, now_ms: u64) -> bool {
 /// hour.
 pub fn source_counts(verified_ms: u64, now_ms: u64) -> bool {
     now_ms.saturating_sub(verified_ms) <= SOURCE_VERIFIED_MS
+}
+
+// ---------------------------------------------------------------------------------------------
+// The two messages this stream opens with. `FileStatus` is not encoded yet.
+
+/// §12.1's `FileRequest`.
+///
+/// `have`, `relays4` and `relays6` are `Option` because the spec distinguishes **absent**
+/// ("unchanged") from **empty** ("none") — on the wire the first is the field missing and the
+/// second is the field present with length 0. A `Vec<u8>` would collapse the two, which is what
+/// `protoc`'s `1200` vector in the tests exists to catch.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct FileRequest {
+    /// 32 B; required in the first request of a stream, ignored in later ones.
+    pub root: Vec<u8>,
+    /// This side's piece bitmap; `Some(&[])` is "I hold nothing", `None` is "unchanged".
+    pub have: Option<Vec<u8>>,
+    /// Max number of sources wanted; 0 = none.
+    pub want_sources: u32,
+    /// Compact v4 relays; `Some(&[])` is "none", `None` is "unchanged".
+    pub relays4: Option<Vec<u8>>,
+    /// Compact v6 relays; same rule.
+    pub relays6: Option<Vec<u8>>,
+    /// Name, ed2k and note already known: leave them out.
+    pub brief: bool,
+}
+
+impl FileRequest {
+    /// Encodes as §12.1's message. Proto3 omits zero scalars, which is why `want_sources: 0` and
+    /// `brief: false` write nothing — and why an **empty** `have` still writes its key and a zero
+    /// length.
+    pub fn encode(&self) -> Vec<u8> {
+        let mut out = Vec::new();
+        if !self.root.is_empty() {
+            put_bytes(1, &self.root, &mut out);
+        }
+        if let Some(v) = &self.have {
+            put_bytes(2, v, &mut out);
+        }
+        if self.want_sources != 0 {
+            put_key(3 << 3, &mut out);
+            put_key(u64::from(self.want_sources), &mut out);
+        }
+        if let Some(v) = &self.relays4 {
+            put_bytes(4, v, &mut out);
+        }
+        if let Some(v) = &self.relays6 {
+            put_bytes(5, v, &mut out);
+        }
+        if self.brief {
+            put_key(6 << 3, &mut out);
+            put_key(1, &mut out);
+        }
+        out
+    }
+
+    /// Decodes §12.1's message, keeping absent-vs-empty apart and skipping unknown fields.
+    pub fn decode(buf: &[u8]) -> Result<FileRequest, StreamError> {
+        let mut m = FileRequest::default();
+        let mut at = 0usize;
+        while at < buf.len() {
+            let (key, n) =
+                crate::frame::read_varint(&buf[at..]).map_err(|_| StreamError::Malformed)?;
+            at += n;
+            let field = key >> 3;
+            let wire = key & 7;
+            match (field, wire) {
+                (1, 2) | (2, 2) | (4, 2) | (5, 2) => {
+                    let (b, n) = take_len(buf, at).map_err(|_| StreamError::Malformed)?;
+                    at += n;
+                    match field {
+                        1 => m.root = b.to_vec(),
+                        2 => m.have = Some(b.to_vec()),
+                        4 => m.relays4 = Some(b.to_vec()),
+                        _ => m.relays6 = Some(b.to_vec()),
+                    }
+                }
+                (3, 0) => {
+                    let (v, n) = crate::frame::read_varint(&buf[at..])
+                        .map_err(|_| StreamError::Malformed)?;
+                    at += n;
+                    m.want_sources = u32::try_from(v).unwrap_or(u32::MAX);
+                }
+                (6, 0) => {
+                    let (v, n) = crate::frame::read_varint(&buf[at..])
+                        .map_err(|_| StreamError::Malformed)?;
+                    at += n;
+                    m.brief = v != 0;
+                }
+                _ => {
+                    at +=
+                        crate::messages::skip(buf, at, wire).map_err(|_| StreamError::Malformed)?
+                }
+            }
+        }
+        Ok(m)
+    }
+}
+
+/// §12.1's `SlotOffer`: the file the downloader is queued for.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct SlotOffer {
+    /// 32 B.
+    pub root: Vec<u8>,
+}
+
+impl SlotOffer {
+    /// Encodes as §12.1's message.
+    pub fn encode(&self) -> Vec<u8> {
+        let mut out = Vec::new();
+        if !self.root.is_empty() {
+            put_bytes(1, &self.root, &mut out);
+        }
+        out
+    }
+
+    /// Decodes §12.1's message.
+    pub fn decode(buf: &[u8]) -> Result<SlotOffer, StreamError> {
+        let mut m = SlotOffer::default();
+        let mut at = 0usize;
+        while at < buf.len() {
+            let (key, n) =
+                crate::frame::read_varint(&buf[at..]).map_err(|_| StreamError::Malformed)?;
+            at += n;
+            let field = key >> 3;
+            let wire = key & 7;
+            match (field, wire) {
+                (1, 2) => {
+                    let (b, n) = take_len(buf, at).map_err(|_| StreamError::Malformed)?;
+                    at += n;
+                    m.root = b.to_vec();
+                }
+                _ => {
+                    at +=
+                        crate::messages::skip(buf, at, wire).map_err(|_| StreamError::Malformed)?
+                }
+            }
+        }
+        Ok(m)
+    }
+}
+
+fn put_key(v: u64, out: &mut Vec<u8>) {
+    let mut v = v;
+    while v >= 0x80 {
+        out.push((v as u8) | 0x80);
+        v >>= 7;
+    }
+    out.push(v as u8);
+}
+
+fn put_bytes(field: u64, value: &[u8], out: &mut Vec<u8>) {
+    put_key((field << 3) | 2, out);
+    put_key(value.len() as u64, out);
+    out.extend_from_slice(value);
 }

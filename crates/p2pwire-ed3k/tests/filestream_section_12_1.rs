@@ -146,3 +146,145 @@ fn the_durations_and_lengths_are_the_specs_literals() {
     assert!(!source_counts(0, 3_600_001));
     assert!(source_counts(0, 3_600_000));
 }
+
+// ---------------------------------------------------------------------------------------------
+// §12.1's two messages against `protoc` (libprotoc 36.1). The vectors:
+//
+//   FileRequest{root}                          0a20 <32 B>
+//   FileRequest{root, have: ""}                0a20 <32 B> 1200
+//   FileRequest{root, want_sources: 0}         0a20 <32 B>          (proto3 omits the zero)
+//   FileRequest{root, want_sources: 3, brief}  0a20 <32 B> 1803 3001
+//   FileRequest{root, have: 5 B, relays6: 2 B} 0a20 <32 B> 1205 <5 B> 2a02 <2 B>
+//   SlotOffer{root}                            0a20 <32 B>
+//
+// The second line is the whole point of `Option<Vec<u8>>`: proto3 `optional bytes` distinguishes
+// a present-but-empty field (`12 00`) from an absent one (nothing), and §12.1 gives those two
+// opposite meanings — "empty = none" versus "absent = unchanged".
+
+const ROOT: [u8; 32] = [
+    0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff,
+    0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff,
+];
+
+fn protoc_root_only() -> Vec<u8> {
+    let mut v = vec![0x0a, 0x20];
+    v.extend_from_slice(&ROOT);
+    v
+}
+
+#[test]
+fn a_request_with_only_a_root_matches_protoc() {
+    let m = FileRequest {
+        root: ROOT.to_vec(),
+        ..Default::default()
+    };
+    assert_eq!(m.encode(), protoc_root_only());
+    let d = FileRequest::decode(&protoc_root_only()).unwrap();
+    assert_eq!(d, m);
+    assert_eq!(d.have, None, "absent stays absent");
+}
+
+#[test]
+fn an_empty_have_is_not_the_same_as_a_missing_one() {
+    // `have: ""` on the wire: protoc writes the key and a zero length.
+    let m = FileRequest {
+        root: ROOT.to_vec(),
+        have: Some(Vec::new()),
+        ..Default::default()
+    };
+    let mut want = protoc_root_only();
+    want.extend_from_slice(&[0x12, 0x00]);
+    assert_eq!(m.encode(), want);
+    let d = FileRequest::decode(&want).unwrap();
+    assert_eq!(d.have, Some(Vec::new()), "present and empty stays present");
+    // And the absent form decodes to None, so the two are distinguishable after a round trip —
+    // which is the difference between "I hold nothing" and "unchanged".
+    assert_ne!(
+        FileRequest::decode(&want).unwrap().have,
+        FileRequest::decode(&protoc_root_only()).unwrap().have
+    );
+}
+
+#[test]
+fn want_sources_and_brief_follow_proto3s_zero_omission() {
+    let m = FileRequest {
+        root: ROOT.to_vec(),
+        want_sources: 3,
+        brief: true,
+        ..Default::default()
+    };
+    let mut want = protoc_root_only();
+    want.extend_from_slice(&[0x18, 0x03, 0x30, 0x01]);
+    assert_eq!(m.encode(), want);
+    assert_eq!(FileRequest::decode(&want).unwrap(), m);
+
+    // want_sources 0 and brief false write nothing, exactly as protoc leaves them out.
+    let zeros = FileRequest {
+        root: ROOT.to_vec(),
+        want_sources: 0,
+        brief: false,
+        ..Default::default()
+    };
+    assert_eq!(zeros.encode(), protoc_root_only());
+}
+
+#[test]
+fn relay_lists_keep_their_field_numbers_and_their_presence() {
+    let m = FileRequest {
+        root: ROOT.to_vec(),
+        have: Some(vec![1, 2, 3, 4, 5]),
+        relays6: Some(vec![0xaa, 0xbb]),
+        ..Default::default()
+    };
+    let mut want = protoc_root_only();
+    want.extend_from_slice(&[0x12, 0x05, 1, 2, 3, 4, 5]);
+    want.extend_from_slice(&[0x2a, 0x02, 0xaa, 0xbb]);
+    assert_eq!(m.encode(), want, "relays6 is field 5, key 0x2a");
+    assert_eq!(FileRequest::decode(&want).unwrap(), m);
+    // relays4 is field 4, key 0x22, and the two must not be confused.
+    let r4 = FileRequest {
+        root: ROOT.to_vec(),
+        relays4: Some(vec![0xaa]),
+        ..Default::default()
+    };
+    assert_eq!(
+        r4.encode(),
+        [protoc_root_only(), vec![0x22, 0x01, 0xaa]].concat()
+    );
+    assert_eq!(
+        FileRequest::decode(&r4.encode()).unwrap().relays4,
+        Some(vec![0xaa])
+    );
+    assert_eq!(FileRequest::decode(&r4.encode()).unwrap().relays6, None);
+}
+
+#[test]
+fn a_slot_offer_is_a_root_and_matches_protoc() {
+    let m = SlotOffer {
+        root: ROOT.to_vec(),
+    };
+    assert_eq!(m.encode(), protoc_root_only());
+    assert_eq!(SlotOffer::decode(&protoc_root_only()).unwrap(), m);
+}
+
+#[test]
+fn an_unknown_field_is_skipped_in_both_messages() {
+    // §16, as for every other message.
+    let mut v = protoc_root_only();
+    v.extend_from_slice(&[0xc8, 0x06, 0x2a]);
+    let d = FileRequest::decode(&v).unwrap();
+    assert_eq!(d.root, ROOT.to_vec());
+    assert!(d.have.is_none());
+    let mut s2 = protoc_root_only();
+    s2.extend_from_slice(&[0x10, 0x07]);
+    assert_eq!(SlotOffer::decode(&s2).unwrap().root, ROOT.to_vec());
+}
+
+#[test]
+fn a_length_past_the_end_is_malformed() {
+    let mut v = protoc_root_only();
+    v.push(0x12);
+    v.push(0x7f); // a 127-byte field with nothing behind it
+    assert_eq!(FileRequest::decode(&v), Err(StreamError::Malformed));
+    assert_eq!(SlotOffer::decode(&v), Err(StreamError::Malformed));
+}
