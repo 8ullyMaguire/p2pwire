@@ -156,17 +156,15 @@ doc-versus-code defects in `session.rs` and a redundant-check defect in `transfe
 | p2pwire-ed3k | 8269 | 486 | 17.0 |
 | p2pwire-core | 362 | 0 | — |
 | p2pwire-fixtures | 391 | 0 | — |
-
 ## Modules with no mutant spec
 
-This list is generated: every `src` file of 80 lines or more that no mutant spec names. It exists
-because it found that `p2pwire-bittorrent`'s two largest modules — 1,171 lines, 37% of the crate —
-had no gate at all, and that `p2pwire-gnutella2` and `p2pwire-winny` each carry their whole
-implementation in one ungated `lib.rs`. Ordered by size, because that is the order of risk.
+Generated: every `src` file of 80 lines or more that no mutant spec names. It found that
+`p2pwire-bittorrent`'s two largest modules (1,171 lines) had no gate at all, and that
+`p2pwire-gnutella2` carried its whole codec — the control byte, the length bytes, the child
+stream — in one ungated `lib.rs`. Ordered by size, because that is the order of risk.
 
 | lines | file |
 |---|---|
-| 411 | `crates/p2pwire-gnutella2/src/lib.rs` |
 | 383 | `crates/p2pwire-winny/src/lib.rs` |
 | 322 | `crates/p2pwire-fixtures/src/lib.rs` |
 | 243 | `crates/p2pwire-filetopia/src/base.rs` |
@@ -178,7 +176,6 @@ implementation in one ungated `lib.rs`. Ordered by size, because that is the ord
 | 110 | `crates/p2pwire-core/src/hexdump.rs` |
 | 107 | `crates/p2pwire-ed3k/src/hash.rs` |
 
-Gated since this list was first taken: `bittorrent/{transfer,session}.rs` (41 mutants) and
-`core/evidence.rs` (16). `p2pwire-fixtures` is test support rather than a protocol, and
-`ed3k/hash.rs` belongs to the module set the crate is already gated through — but neither is named
-by a spec, so both stay on the list until they are.
+Gated since this list began: `bittorrent/{transfer,session}.rs`, `core/evidence.rs`,
+`gnutella2/lib.rs`. `p2pwire-fixtures` is test support and `ed3k/hash.rs` belongs to a module set
+the crate is gated through — neither is named by a spec, so both stay until they are.
