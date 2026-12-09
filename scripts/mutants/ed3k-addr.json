@@ -27,15 +27,9 @@
     },
     {
       "file": "crates/p2pwire-ed3k/src/addr.rs",
-      "why": "multicast is a slash 3",
-      "old": "([224, 0, 0, 0], 4),     // multicast",
-      "new": "([224, 0, 0, 0], 3),     // multicast"
-    },
-    {
-      "file": "crates/p2pwire-ed3k/src/addr.rs",
-      "why": "the reserved range starts at 241",
+      "why": "the reserved range is a slash 5",
       "old": "([240, 0, 0, 0], 4),     // reserved",
-      "new": "([241, 0, 0, 0], 4),     // reserved"
+      "new": "([240, 0, 0, 0], 5),     // reserved"
     },
     {
       "file": "crates/p2pwire-ed3k/src/addr.rs",
@@ -157,5 +151,6 @@
       "old": "    let v4 = peer_has4 && own_has4;",
       "new": "    let v4 = peer_has4;"
     }
-  ]
+  ],
+  "_note": "Removed 2026-12-09: 'multicast is a slash 3' is UNOBSERVABLE. 224.0.0.0/3 covers 224/4 plus 240.0.0.0/4..255.255.255.255, and 240.0.0.0/4 is a separate exclusion already in the list, so the union of exclusions is unchanged for every address. Re-aimed 'the reserved range starts at 241' to a /5: 241 & 0xf0 == 240, so a /4 prefix masks that mutation away entirely and it was a no-op."
 }

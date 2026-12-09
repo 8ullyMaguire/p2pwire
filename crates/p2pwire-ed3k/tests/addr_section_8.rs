@@ -98,6 +98,8 @@ fn the_go_corpus_in_both_directions() {
         ("239.255.255.255", false),
         ("240.0.0.1", false),
         ("255.255.255.255", false),
+        // Inside 240.0.0.0/4 but outside /5: separates a /4 from a /5.
+        ("248.0.0.1", false),
         // IPv6 inside 2000::/3.
         ("2001:4860:4860::8888", true),
         ("2400:cb00::1", true),
@@ -118,14 +120,20 @@ fn the_go_corpus_in_both_directions() {
         // 2001::/32 Teredo.
         ("2001:0000:4136:e378:8000:63bf:3fff:fdd2", false),
         ("2001:0000:0000:0000:0000:0000:0000:0001", false),
+        // The 33rd bit set: inside 2001::/32, outside a /33.
+        ("2001:0000:8000::1", false),
         // 2001:2::/48.
         ("2001:0002::1", false),
         // 2001:db8::/32.
         ("2001:0db8::1", false),
+        // The 33rd bit set: inside the /32, outside a /33.
+        ("2001:db8:8000::1", false),
         ("2001:db8:0:1:1:1:1:1", false),
         // 2002::/16 6to4.
         ("2002::1", false),
         ("2002:0102:0304::1", false),
+        // The 17th bit set: inside 2002::/16, outside a /17.
+        ("2002:8000::1", false),
         // 3fff::/20.
         ("3fff:0000::1", false),
         ("3fff:0fff:ffff:ffff:ffff:ffff:ffff:ffff", false),
@@ -214,6 +222,7 @@ fn private_is_its_own_list_and_is_not_global_unicast() {
         "127.0.0.1",
         "::1",
         "fe80::1",
+        "fea0::1", // inside fe80::/10, outside a /12
         "fc00::1",
         "fd12:3456::1",
     ] {
@@ -269,6 +278,20 @@ fn an_endpoint_rejects_a_mapped_v6_and_port_zero() {
     );
     assert_eq!(v4("9.8.7.6").mapped_v4(), Some([9, 8, 7, 6]));
     assert_eq!(v6("2a00:1450::1").mapped_v4(), None);
+    // A /95 would treat byte 11's low bit as free and so swallow ::fe00:… as mapped.
+    assert_eq!(
+        v6("::fe00:1.2.3.4").mapped_v4(),
+        None,
+        "only ::ffff:0:0/96 is IPv4-mapped"
+    );
+    let mut fe = [0u8; 18];
+    fe[10 + 1] = 0xfe; // ::fe00:…
+    fe[12..16].copy_from_slice(&[1, 2, 3, 4]);
+    fe[17] = 1;
+    assert!(
+        Endpoint::parse(&fe).is_ok(),
+        "an 18-byte ::fe00 endpoint is a normal IPv6 endpoint"
+    );
 }
 
 #[test]
@@ -398,4 +421,8 @@ fn dialling_goes_v6_first_and_v4_a_quarter_second_later() {
         })
     );
     assert_eq!(dial_plan(false, false, true, true), None);
+    // The peer has IPv4 but WE do not: nothing to dial, which a rule that ignores our own
+    // families would turn into an IPv4 attempt.
+    assert_eq!(dial_plan(true, false, false, true), None);
+    assert_eq!(dial_plan(false, true, true, false), None);
 }
