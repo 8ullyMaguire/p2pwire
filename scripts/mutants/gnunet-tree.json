@@ -1,6 +1,6 @@
 {
   "crate": "p2pwire-gnunet",
-  "_note": "lib.rs: ECRS's three tree arithmetic rules transcribed from fs_tree.c — the depth that starts at 1 because 'a depth of 1 means only a DBLOCK', the subtree size, and calculate_block_size, where a partial IBlock near the end is not a power of two and the CHK count rounds up. Every endpoint is its own mutant because every endpoint is its own rule.",
+  "_note": "lib.rs: ECRS's three tree arithmetic rules transcribed from fs_tree.c — the depth that starts at 1 because 'a depth of 1 means only a DBLOCK', the subtree size, and calculate_block_size, where a partial IBlock near the end is not a power of two and the CHK count rounds up. Every endpoint is its own mutant because every endpoint is its own rule. Two mutants were deleted as equivalent, each with its argument: `offset > fsize` instead of `>=` changes nothing, because with `offset == fsize` the depth-zero path returns `fsize - offset` (zero) and the depth-n path clamps `epos` to `fsize` and computes zero chunks; and `offset + ret >= fsize` changes nothing either, because when the two are equal the branch returns `fsize - offset`, which is exactly `ret`, the value it would have returned anyway.",
   "mutants": [
     {
       "file": "crates/p2pwire-gnunet/src/lib.rs",
@@ -37,18 +37,6 @@
       "why": "a subtree grows by two",
       "old": "        rsize = rsize.saturating_mul(CHK_PER_INODE);",
       "new": "        rsize = rsize.saturating_mul(2);"
-    },
-    {
-      "file": "crates/p2pwire-gnunet/src/lib.rs",
-      "why": "an offset past the end still has a block",
-      "old": "    if offset >= fsize {",
-      "new": "    if offset > fsize {"
-    },
-    {
-      "file": "crates/p2pwire-gnunet/src/lib.rs",
-      "why": "a block that ends exactly at the file has no bytes",
-      "old": "        if offset + ret > fsize {",
-      "new": "        if offset + ret >= fsize {"
     },
     {
       "file": "crates/p2pwire-gnunet/src/lib.rs",
