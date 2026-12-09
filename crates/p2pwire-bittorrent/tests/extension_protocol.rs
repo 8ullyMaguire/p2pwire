@@ -283,3 +283,20 @@ fn an_empty_metadata_blob_assembles_to_empty() {
         Ok(Vec::new())
     );
 }
+
+#[test]
+fn the_metadata_piece_is_sixteen_kibibytes_not_a_rounder_number() {
+    use p2pwire_bittorrent::extension::metadata_pieces;
+    assert_eq!(metadata_pieces(1), 1);
+    assert_eq!(metadata_pieces(16383), 1);
+    assert_eq!(metadata_pieces(16384), 1, "an exact multiple is exactly one piece");
+    assert_eq!(metadata_pieces(16385), 2, "one byte over starts the second piece");
+}
+
+#[test]
+fn a_negative_piece_index_is_out_of_range() {
+    use p2pwire_bittorrent::extension::{MetadataError, MetadataMsg};
+    let payload = b"d8:msg_typei1e5:piecei-1e10:total_sizei100ee";
+    let e = MetadataMsg::parse(payload).expect_err("a negative piece cannot be a piece");
+    assert!(matches!(e, MetadataError::PieceOutOfRange(-1)), "{e:?}");
+}
