@@ -1,0 +1,41 @@
+{
+  "crate": "p2pwire-retroshare",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-retroshare/src/lib.rs",
+      "why": "the header is four bytes",
+      "old": "pub const RS_HEADER_LEN: usize = 8;",
+      "new": "pub const RS_HEADER_LEN: usize = 4;"
+    },
+    {
+      "file": "crates/p2pwire-retroshare/src/lib.rs",
+      "why": "the type id is read little-endian",
+      "old": "            type_id: u32::from_be_bytes([buf[0], buf[1], buf[2], buf[3]]),",
+      "new": "            type_id: u32::from_le_bytes([buf[0], buf[1], buf[2], buf[3]]),"
+    },
+    {
+      "file": "crates/p2pwire-retroshare/src/lib.rs",
+      "why": "the size is read little-endian",
+      "old": "            size: u32::from_be_bytes([buf[4], buf[5], buf[6], buf[7]]),",
+      "new": "            size: u32::from_le_bytes([buf[4], buf[5], buf[6], buf[7]]),"
+    },
+    {
+      "file": "crates/p2pwire-retroshare/src/lib.rs",
+      "why": "the size is read from byte three",
+      "old": "            size: u32::from_be_bytes([buf[4], buf[5], buf[6], buf[7]]),",
+      "new": "            size: u32::from_be_bytes([buf[3], buf[4], buf[5], buf[6]]),"
+    },
+    {
+      "file": "crates/p2pwire-retroshare/src/lib.rs",
+      "why": "the serial cap is one higher",
+      "old": "pub const MAX_SERIAL_SIZE: u32 = 262_143;",
+      "new": "pub const MAX_SERIAL_SIZE: u32 = 262_144;"
+    },
+    {
+      "file": "crates/p2pwire-retroshare/src/lib.rs",
+      "why": "a sixteen-bit length is read little-endian",
+      "old": "    let len = u16::from_be_bytes([buf[0], buf[1]]) as usize;",
+      "new": "    let len = u16::from_le_bytes([buf[0], buf[1]]) as usize;"
+    }
+  ]
+}
