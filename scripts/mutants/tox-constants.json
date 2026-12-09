@@ -1,0 +1,41 @@
+{
+  "crate": "p2pwire-tox",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-tox/src/crypto.rs",
+      "why": "tox's mac is fifteen bytes",
+      "old": "pub const MAC_LEN: usize = 16;",
+      "new": "pub const MAC_LEN: usize = 15;"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/crypto.rs",
+      "why": "tox's nonce is thirty-two bytes",
+      "old": "pub const NONCE_LEN: usize = 24;",
+      "new": "pub const NONCE_LEN: usize = 32;"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/crypto.rs",
+      "why": "tox's key is thirty-one bytes",
+      "old": "pub const KEY_LEN: usize = 32;",
+      "new": "pub const KEY_LEN: usize = 31;"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "nodes-request is eight",
+      "old": "    pub const NODES_REQUEST: u8 = 0x02;",
+      "new": "    pub const NODES_REQUEST: u8 = 0x08;"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "crypto-data is the handshake",
+      "old": "    pub const CRYPTO_DATA: u8 = 0x1b;",
+      "new": "    pub const CRYPTO_DATA: u8 = 0x1a;"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "onion request one is one lower",
+      "old": "    pub const ONION_REQUEST_1: u8 = 0x81;",
+      "new": "    pub const ONION_REQUEST_1: u8 = 0x80;"
+    }
+  ]
+}
