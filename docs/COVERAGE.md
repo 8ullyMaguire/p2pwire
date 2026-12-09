@@ -158,22 +158,21 @@ doc-versus-code defects in `session.rs` and a redundant-check defect in `transfe
 | p2pwire-fixtures | 391 | 0 | — |
 ## Modules with no mutant spec
 
-Generated: every `src` file of 80 lines or more that no mutant spec names. It found that
-`p2pwire-bittorrent`'s two largest modules (1,171 lines) had no gate at all, that
-`p2pwire-gnutella2` carried its whole codec in one ungated `lib.rs`, that `p2pwire-winny` did the
-same with its framing cipher, that `p2pwire-filetopia`'s header, framing rules, request codes and
-FastCrypt1 were ungated, and that `p2pwire-fopnu`'s key derivation — the most heavily argued
-measurement in the workspace — had no runnable test at all. Ordered by size, because that is the
-order of risk.
+Generated: every `src` file of 80 lines or more that no mutant spec names. This list has done its
+job: it found `p2pwire-bittorrent`'s two largest modules (1,171 lines) with no gate at all, the
+whole `gnutella2` codec and `winny` framing cipher each carried in one ungated `lib.rs`, the
+`filetopia` header and FastCrypt1, `fopnu`'s key derivation — the most heavily argued measurement
+in the workspace, backed only by private captures — and `core`'s fixture-safety predicate. All of
+them are gated now.
 
 | lines | file |
 |---|---|
 | 322 | `crates/p2pwire-fixtures/src/lib.rs` |
 | 111 | `crates/p2pwire-fopnu/src/bin/synth_search.rs` |
-| 110 | `crates/p2pwire-core/src/hexdump.rs` |
 | 107 | `crates/p2pwire-ed3k/src/hash.rs` |
 
-Gated since this list began: `bittorrent/{transfer,session}.rs`, `core/evidence.rs`,
-`gnutella2/lib.rs`, `winny/lib.rs`, `filetopia/{base,frame,header,fastcrypt}.rs`,
-`fopnu/cipher.rs`. `p2pwire-fixtures` is test support and `ed3k/hash.rs` belongs to a module set
-the crate is gated through — neither is named by a spec, so both stay until they are.
+What remains is not a gap: `p2pwire-fixtures` is test support with no protocol rules, and
+`ed3k/hash.rs` is gated through the `ed3k` module set it belongs to.
+
+**The remaining measurement gap is crate-level, not module-level**: fifteen crates are still
+defended by a single five-mutant spec each, and the `docs/ROADMAP.md` rows name them.
