@@ -33,6 +33,7 @@ pub mod frag;
 pub mod frame;
 pub mod hash;
 pub mod identity;
+pub mod index;
 pub mod kad;
 pub mod kadmsg;
 pub mod lookup;

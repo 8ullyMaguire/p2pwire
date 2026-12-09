@@ -1,0 +1,138 @@
+{
+  "crate": "p2pwire-ed3k",
+  "_note": "§11's remaining prose — Kad duty (a node without ROUTER keeps no table, answers without contacts), keyword levels at an index node, and the one-node-at-a-time policy — is not implemented here; only the redial state, the keepalive numbers, the search fan-out and the own-bound refusal are claimed.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed3k/src/index.rs",
+      "why": "the minimum redial is twenty seconds",
+      "old": "pub const REDIAL_MIN_MS: u64 = 30_000;",
+      "new": "pub const REDIAL_MIN_MS: u64 = 20_000;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/index.rs",
+      "why": "the maximum wait is five minutes",
+      "old": "pub const REDIAL_MAX_MS: u64 = 600_000;",
+      "new": "pub const REDIAL_MAX_MS: u64 = 300_000;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/index.rs",
+      "why": "the reset is thirty seconds",
+      "old": "pub const REDIAL_RESET_MS: u64 = 60_000;",
+      "new": "pub const REDIAL_RESET_MS: u64 = 30_000;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/index.rs",
+      "why": "the keeping ping is thirty seconds",
+      "old": "pub const PING_KEEPING_MS: u64 = 60_000;",
+      "new": "pub const PING_KEEPING_MS: u64 = 30_000;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/index.rs",
+      "why": "the open ping is two minutes",
+      "old": "pub const PING_OPEN_MS: u64 = 240_000;",
+      "new": "pub const PING_OPEN_MS: u64 = 120_000;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/index.rs",
+      "why": "the jitter is five percent",
+      "old": "pub const PING_JITTER_PCT: u64 = 10;",
+      "new": "pub const PING_JITTER_PCT: u64 = 5;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/index.rs",
+      "why": "a search may ask two others",
+      "old": "pub const SEARCH_OTHER_INDEX_MAX: usize = 3;",
+      "new": "pub const SEARCH_OTHER_INDEX_MAX: usize = 2;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/index.rs",
+      "why": "the idle timeout is four minutes",
+      "old": "pub const IDLE_TIMEOUT_MS: u64 = 300_000;",
+      "new": "pub const IDLE_TIMEOUT_MS: u64 = 240_000;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/index.rs",
+      "why": "the dial window is exclusive",
+      "old": "        now_ms >= self.next_at_ms",
+      "new": "        now_ms > self.next_at_ms"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/index.rs",
+      "why": "the doubling lands on the first gap",
+      "old": "        self.next_at_ms = now_ms + self.wait_ms;\n        self.wait_ms = self.grown();",
+      "new": "        self.next_at_ms = now_ms + self.grown();\n        self.wait_ms = self.grown();"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/index.rs",
+      "why": "the wait is never capped",
+      "old": "        (self.wait_ms * 2).min(REDIAL_MAX_MS)",
+      "new": "        self.wait_ms * 2"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/index.rs",
+      "why": "the reset boundary is exclusive",
+      "old": "        if open_for_ms >= REDIAL_RESET_MS {",
+      "new": "        if open_for_ms > REDIAL_RESET_MS {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/index.rs",
+      "why": "an open connection does not reset the wait",
+      "old": "            self.wait_ms = REDIAL_MIN_MS;",
+      "new": "            self.wait_ms = self.wait_ms;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/index.rs",
+      "why": "a short connection does not count as failed",
+      "old": "        if open_for_ms < REDIAL_RESET_MS {\n            self.wait_ms = self.grown();\n        }",
+      "new": "        if false {\n            self.wait_ms = self.grown();\n        }"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/index.rs",
+      "why": "a shorter retry after is taken",
+      "old": "        if floor > self.next_at_ms {",
+      "new": "        if floor < self.next_at_ms {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/index.rs",
+      "why": "retry after overrides the computed wait",
+      "old": "            self.next_at_ms = floor;",
+      "new": "            self.next_at_ms = now_ms + retry_after_ms;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/index.rs",
+      "why": "keeping the connection uses the long interval",
+      "old": "        PING_KEEPING_MS\n    } else {\n        PING_OPEN_MS",
+      "new": "        PING_OPEN_MS\n    } else {\n        PING_KEEPING_MS"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/index.rs",
+      "why": "three others is too many",
+      "old": "    n <= SEARCH_OTHER_INDEX_MAX",
+      "new": "    n < SEARCH_OTHER_INDEX_MAX"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/index.rs",
+      "why": "the bound refuses only past itself",
+      "old": "    if held >= bound {",
+      "new": "    if held > bound {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/index.rs",
+      "why": "the bound answers busy",
+      "old": "        Some(OwnBound::Rejected)",
+      "new": "        Some(OwnBound::Busy)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/index.rs",
+      "why": "the jitter is unbounded",
+      "old": "    let pct = jitter_pct.clamp(-(PING_JITTER_PCT as i64), PING_JITTER_PCT as i64);",
+      "new": "    let pct = jitter_pct;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/index.rs",
+      "why": "the jitter runs the wrong way",
+      "old": "    let mut out = interval_ms as i64 * (100 + pct) / 100;",
+      "new": "    let mut out = interval_ms as i64 * (100 - pct) / 100;"
+    }
+  ]
+}
