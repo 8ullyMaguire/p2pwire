@@ -1,0 +1,35 @@
+{
+  "crate": "p2pwire-gnutella",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-gnutella/src/handshake.rs",
+      "why": "the header limit is one hundred and twenty-nine",
+      "old": "pub const MAX_HEADER_LINES: usize = 128;",
+      "new": "pub const MAX_HEADER_LINES: usize = 129;"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/handshake.rs",
+      "why": "a folded line is not trimmed",
+      "old": "                let text = String::from_utf8_lossy(trim_start(&line[1..])).into_owned();",
+      "new": "                let text = String::from_utf8_lossy(&line[1..]).into_owned();"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/handshake.rs",
+      "why": "an empty header name is accepted",
+      "old": "            if colon == 0 {",
+      "new": "            if colon == usize::MAX {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/handshake.rs",
+      "why": "the header value keeps its leading spaces",
+      "old": "            let value = String::from_utf8_lossy(trim_start(&line[colon + 1..])).into_owned();",
+      "new": "            let value = String::from_utf8_lossy(&line[colon + 1..]).into_owned();"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/ggep.rs",
+      "why": "the ggep id cap is fifteen",
+      "old": "pub const MAX_ID: usize = 16;",
+      "new": "pub const MAX_ID: usize = 15;"
+    }
+  ]
+}
