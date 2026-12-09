@@ -1,0 +1,78 @@
+{
+  "crate": "p2pwire-ed2k",
+  "_note": "userhash.rs and link.rs: §14.2's derived user hash — five bytes of the node ID, a marker at 5, seven more, a check byte at 13, a marker at 14, a check byte at 15 — and `ed3k_hint`, which requires BOTH markers and BOTH check bytes so a hash from another client is never mistaken for a derived one. Plus the link's percent escapes in both directions.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed2k/src/userhash.rs",
+      "why": "the first marker lands a byte early",
+      "old": "        u[5] = EMULE_USERHASH_BYTE5;",
+      "new": "        u[4] = EMULE_USERHASH_BYTE5;"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/userhash.rs",
+      "why": "the tail is copied one byte off",
+      "old": "        u[6..13].copy_from_slice(&prefix[5..12]);",
+      "new": "        u[6..13].copy_from_slice(&prefix[4..11]);"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/userhash.rs",
+      "why": "the first check byte is the second",
+      "old": "        u[13] = c0;",
+      "new": "        u[13] = c1;"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/userhash.rs",
+      "why": "the second marker is off by two",
+      "old": "        u[14] = EMULE_USERHASH_BYTE14;",
+      "new": "        u[12] = EMULE_USERHASH_BYTE14;"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/userhash.rs",
+      "why": "the second check byte is the first",
+      "old": "        u[15] = c1;",
+      "new": "        u[15] = c0;"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/userhash.rs",
+      "why": "one marker is enough",
+      "old": "        if u[13] == c0 && u[15] == c1 {",
+      "new": "        if u[13] == c0 || u[15] == c1 {"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/userhash.rs",
+      "why": "the hint rebuilds the wrong tail",
+      "old": "        prefix[5..12].copy_from_slice(&u[6..13]);",
+      "new": "        prefix[5..12].copy_from_slice(&u[7..14]);"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/userhash.rs",
+      "why": "a hex hash may be thirty-three characters",
+      "old": "        if s.len() != 32 {",
+      "new": "        if s.len() != 33 {"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/link.rs",
+      "why": "a percent is escaped as 24",
+      "old": "            b'%' => out.push_str(\"%25\"),",
+      "new": "            b'%' => out.push_str(\"%24\"),"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/link.rs",
+      "why": "a backslash is escaped as 5d",
+      "old": "            0x5c => out.push_str(\"%5C\"), // backslash",
+      "new": "            0x5c => out.push_str(\"%5D\"),"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/link.rs",
+      "why": "an escape may end exactly at the buffer edge",
+      "old": "        if b[i] == b'%' && i + 2 < b.len() {",
+      "new": "        if b[i] == b'%' && i + 2 <= b.len() {"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/link.rs",
+      "why": "an escape consumes two bytes",
+      "old": "                i += 3;",
+      "new": "                i += 2;"
+    }
+  ]
+}
