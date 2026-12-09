@@ -1,0 +1,42 @@
+{
+  "crate": "p2pwire-winny",
+  "test": "control",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-winny/src/control.rs",
+      "why": "tag 16 parses as tag 10",
+      "old": "            TAG_SOLICIT_QUERY => Ok(Control::SolicitQuery),",
+      "new": "            TAG_SOLICIT_QUERY => Ok(Control::SolicitQueryPlain),"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/control.rs",
+      "why": "tag 31 parses instead of reporting no reader",
+      "old": "            TAG_END_OF_REFERRALS => Err(WinnyError::NoReader { tag: bytes[0] }),",
+      "new": "            TAG_END_OF_REFERRALS => Ok(Control::EndOfReferrals),"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/control.rs",
+      "why": "a control message may carry a body",
+      "old": "        if bytes.len() != 1 {",
+      "new": "        if bytes.len() < 1 {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/control.rs",
+      "why": "the BBS flag is inverted",
+      "old": "            Control::SolicitQuery => Some(true),",
+      "new": "            Control::SolicitQuery => Some(false),"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/control.rs",
+      "why": "the cluster gate sits on the wrong tag",
+      "old": "        matches!(self, Control::SolicitQuery)",
+      "new": "        matches!(self, Control::SolicitQueryPlain)"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/control.rs",
+      "why": "tag 10 loses its reader",
+      "old": "            Control::SolicitQueryPlain => Some(\"mf_CMainControl_0850\"),",
+      "new": "            Control::SolicitQueryPlain => None,"
+    }
+  ]
+}
