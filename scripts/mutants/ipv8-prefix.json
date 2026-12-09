@@ -1,0 +1,35 @@
+{
+  "crate": "p2pwire-ipv8",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ipv8/src/lib.rs",
+      "why": "the prefix is twenty-one bytes",
+      "old": "pub const PREFIX_LEN: usize = 1 + 1 + COMMUNITY_ID_LEN;",
+      "new": "pub const PREFIX_LEN: usize = 1 + 1 + COMMUNITY_ID_LEN - 1;"
+    },
+    {
+      "file": "crates/p2pwire-ipv8/src/lib.rs",
+      "why": "the message id starts one byte late",
+      "old": "pub const MSG_ID_OFFSET: usize = PREFIX_LEN;",
+      "new": "pub const MSG_ID_OFFSET: usize = PREFIX_LEN + 1;"
+    },
+    {
+      "file": "crates/p2pwire-ipv8/src/lib.rs",
+      "why": "a message length is read little-endian",
+      "old": "    let len = u16::from_be_bytes([buf[0], buf[1]]) as usize;",
+      "new": "    let len = u16::from_le_bytes([buf[0], buf[1]]) as usize;"
+    },
+    {
+      "file": "crates/p2pwire-ipv8/src/lib.rs",
+      "why": "a sixty-four-bit field is read little-endian",
+      "old": "    Ok(u64::from_be_bytes([",
+      "new": "    Ok(u64::from_le_bytes(["
+    },
+    {
+      "file": "crates/p2pwire-ipv8/src/lib.rs",
+      "why": "the community id is nineteen bytes",
+      "old": "pub const COMMUNITY_ID_LEN: usize = 20;",
+      "new": "pub const COMMUNITY_ID_LEN: usize = 19;"
+    }
+  ]
+}
