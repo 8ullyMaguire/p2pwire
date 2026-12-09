@@ -1,0 +1,35 @@
+{
+  "crate": "p2pwire-soulseek",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-soulseek/src/lib.rs",
+      "why": "md4's second round indexes without the offset",
+      "old": "                1 => ((d & b) | (!d & c), (5 * i + 1) % 16),",
+      "new": "                1 => ((d & b) | (!d & c), (5 * i) % 16),"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/lib.rs",
+      "why": "md4's third round indexes without the offset",
+      "old": "                2 => (b ^ c ^ d, (3 * i + 5) % 16),",
+      "new": "                2 => (b ^ c ^ d, (3 * i) % 16),"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/lib.rs",
+      "why": "md4's initial a is one off",
+      "old": "    let mut a0: u32 = 0x67452301;",
+      "new": "    let mut a0: u32 = 0x67452302;"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/lib.rs",
+      "why": "md4 pads to fifty-five bytes",
+      "old": "    while msg.len() % 64 != 56 {",
+      "new": "    while msg.len() % 64 != 55 {"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/lib.rs",
+      "why": "md4 writes the bit length big-endian",
+      "old": "    msg.extend_from_slice(&bit_len.to_le_bytes());",
+      "new": "    msg.extend_from_slice(&bit_len.to_be_bytes());"
+    }
+  ]
+}
