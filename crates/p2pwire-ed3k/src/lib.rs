@@ -24,6 +24,7 @@
 //! later module will name): the protobuf messages and framing (§5), Kad targets
 //! and routing (§10), NAT traversal (§9), and the transfer state machine (§12).
 
+pub mod budget;
 pub mod checks;
 pub mod frag;
 pub mod frame;

@@ -1,0 +1,113 @@
+{
+  "crate": "p2pwire-ed3k",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed3k/src/budget.rs",
+      "why": "eleven node completions per minute",
+      "old": "pub const NODE_NEW_PER_MIN: u32 = 10;",
+      "new": "pub const NODE_NEW_PER_MIN: u32 = 11;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/budget.rs",
+      "why": "the ban lasts twelve hours",
+      "old": "pub const NODE_BAN_SECS: u64 = 24 * 60 * 60;",
+      "new": "pub const NODE_BAN_SECS: u64 = 12 * 60 * 60;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/budget.rs",
+      "why": "thirty-one address completions per minute",
+      "old": "pub const ADDR_NEW_PER_MIN: u32 = 30;",
+      "new": "pub const ADDR_NEW_PER_MIN: u32 = 31;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/budget.rs",
+      "why": "sixty-five open per address",
+      "old": "pub const MAX_OPEN_PER_ADDR: usize = 64;",
+      "new": "pub const MAX_OPEN_PER_ADDR: usize = 65;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/budget.rs",
+      "why": "two hundred and fifty-seven open per site",
+      "old": "pub const MAX_OPEN_PER_SITE: usize = 256;",
+      "new": "pub const MAX_OPEN_PER_SITE: usize = 257;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/budget.rs",
+      "why": "the window is a hundred and twenty seconds",
+      "old": "pub const WINDOW_SECS: u64 = 60;",
+      "new": "pub const WINDOW_SECS: u64 = 120;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/budget.rs",
+      "why": "the node row bans on reaching the limit",
+      "old": "            if n > NODE_NEW_PER_MIN {",
+      "new": "            if n >= NODE_NEW_PER_MIN {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/budget.rs",
+      "why": "the address row refuses on reaching the limit",
+      "old": "            if n > ADDR_NEW_PER_MIN {",
+      "new": "            if n >= ADDR_NEW_PER_MIN {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/budget.rs",
+      "why": "the address row also bans",
+      "old": "                return Admission::Refuse;",
+      "new": "                self.banned.insert(node_id, now.saturating_add(NODE_BAN_SECS));\n                return Admission::Ban;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/budget.rs",
+      "why": "a private address is counted",
+      "old": "        if !private {",
+      "new": "        if true {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/budget.rs",
+      "why": "a host alpn connection is counted for the node",
+      "old": "        if !host_alpn {",
+      "new": "        if true {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/budget.rs",
+      "why": "the ban is not checked before counting",
+      "old": "        if self.is_banned(&node_id, now) {",
+      "new": "        if false {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/budget.rs",
+      "why": "a ban ends at its start instant",
+      "old": "        self.banned.get(node_id).is_some_and(|until| *until > now)",
+      "new": "        self.banned.get(node_id).is_some_and(|until| *until >= now)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/budget.rs",
+      "why": "the open caps are not enforced",
+      "old": "        a < MAX_OPEN_PER_ADDR && s < MAX_OPEN_PER_SITE",
+      "new": "        true"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/budget.rs",
+      "why": "the site cap uses the address cap",
+      "old": "        a < MAX_OPEN_PER_ADDR && s < MAX_OPEN_PER_SITE",
+      "new": "        a < MAX_OPEN_PER_ADDR && s < MAX_OPEN_PER_ADDR"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/budget.rs",
+      "why": "closing does not free a place",
+      "old": "            if let Some(n) = map.get_mut(&key) {\n                *n = n.saturating_sub(1);\n            }",
+      "new": "            let _ = (map, key);"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/budget.rs",
+      "why": "the tie-break prefers the higher id",
+      "old": "    if our_id < their_id {",
+      "new": "    if our_id > their_id {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/budget.rs",
+      "why": "a second connection in one family is allowed",
+      "old": "    existing == 0",
+      "new": "    existing < 2"
+    }
+  ]
+}
