@@ -1,0 +1,102 @@
+{
+  "crate": "p2pwire-core",
+  "_note": "evidence.rs: the tiers' obligations, the UNVERIFIED contradiction, and the rendered line. The module had five inline tests and no mutant spec: this is the crate that audits every other crate's claims, so its own rules are the last place a silent drift should survive. The test that matters most is the count in EvidenceOnUnverified (one artifact must say one) and the no-bracket case for a claim with nothing to cite.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-core/src/evidence.rs",
+      "why": "a retracted claim need not cite what disproved it",
+      "old": "        matches!(self, Tier::Measured | Tier::Derived | Tier::Retracted)",
+      "new": "        matches!(self, Tier::Measured | Tier::Derived)"
+    },
+    {
+      "file": "crates/p2pwire-core/src/evidence.rs",
+      "why": "a derived claim need not cite anything",
+      "old": "        matches!(self, Tier::Measured | Tier::Derived | Tier::Retracted)",
+      "new": "        matches!(self, Tier::Measured | Tier::Retracted)"
+    },
+    {
+      "file": "crates/p2pwire-core/src/evidence.rs",
+      "why": "an unverified claim must cite too",
+      "old": "        matches!(self, Tier::Measured | Tier::Derived | Tier::Retracted)",
+      "new": "        matches!(self, Tier::Measured | Tier::Derived | Tier::Unverified | Tier::Retracted)"
+    },
+    {
+      "file": "crates/p2pwire-core/src/evidence.rs",
+      "why": "every tier must cite",
+      "old": "        matches!(self, Tier::Measured | Tier::Derived | Tier::Retracted)",
+      "new": "        true"
+    },
+    {
+      "file": "crates/p2pwire-core/src/evidence.rs",
+      "why": "no tier must cite",
+      "old": "        matches!(self, Tier::Measured | Tier::Derived | Tier::Retracted)",
+      "new": "        false"
+    },
+    {
+      "file": "crates/p2pwire-core/src/evidence.rs",
+      "why": "measured claims are labelled derived",
+      "old": "            Tier::Measured => \"MEASURED\",",
+      "new": "            Tier::Measured => \"DERIVED\","
+    },
+    {
+      "file": "crates/p2pwire-core/src/evidence.rs",
+      "why": "a retracted claim is labelled unverified",
+      "old": "            Tier::Retracted => \"RETRACTED\",",
+      "new": "            Tier::Retracted => \"UNVERIFIED\","
+    },
+    {
+      "file": "crates/p2pwire-core/src/evidence.rs",
+      "why": "a probe is labelled a capture",
+      "old": "            Artifact::Probe => \"probe\",",
+      "new": "            Artifact::Probe => \"capture\","
+    },
+    {
+      "file": "crates/p2pwire-core/src/evidence.rs",
+      "why": "an unverified claim may carry proof",
+      "old": "            Tier::Unverified if !self.evidence.is_empty() => {",
+      "new": "            Tier::Unverified if false => {"
+    },
+    {
+      "file": "crates/p2pwire-core/src/evidence.rs",
+      "why": "the count of artifacts is one too many",
+      "old": "                    count: self.evidence.len(),",
+      "new": "                    count: self.evidence.len() + 1,"
+    },
+    {
+      "file": "crates/p2pwire-core/src/evidence.rs",
+      "why": "every claim needs evidence, whatever its tier",
+      "old": "            t if t.requires_evidence() && self.evidence.is_empty() => {",
+      "new": "            t if self.evidence.is_empty() => {"
+    },
+    {
+      "file": "crates/p2pwire-core/src/evidence.rs",
+      "why": "a missing artifact is reported as unverified",
+      "old": "                Err(ClaimError::MissingEvidence { id: self.id.clone(), tier: t })",
+      "new": "                Err(ClaimError::MissingEvidence { id: self.id.clone(), tier: Tier::Unverified })"
+    },
+    {
+      "file": "crates/p2pwire-core/src/evidence.rs",
+      "why": "the rendered line never lists artifacts",
+      "old": "        let tail = if refs.is_empty() { String::new() } else { format!(\" [{}]\", refs.join(\"; \")) };",
+      "new": "        let tail = String::new();"
+    },
+    {
+      "file": "crates/p2pwire-core/src/evidence.rs",
+      "why": "artifacts are separated by commas",
+      "old": "        let tail = if refs.is_empty() { String::new() } else { format!(\" [{}]\", refs.join(\"; \")) };",
+      "new": "        let tail = if refs.is_empty() { String::new() } else { format!(\" [{}]\", refs.join(\", \")) };"
+    },
+    {
+      "file": "crates/p2pwire-core/src/evidence.rs",
+      "why": "an artifact and its reference are separated by an equals sign",
+      "old": "            .map(|e| format!(\"{}:{}\", e.artifact.as_str(), e.reference))",
+      "new": "            .map(|e| format!(\"{}=\", e.artifact.as_str(), e.reference))"
+    },
+    {
+      "file": "crates/p2pwire-core/src/evidence.rs",
+      "why": "the rendered line puts the text before the id",
+      "old": "        format!(\"- **{}** {} — {}{}\", self.tier, self.id, self.text, tail)",
+      "new": "        format!(\"- **{}** {} — {}{}\", self.tier, self.text, self.id, tail)"
+    }
+  ]
+}
