@@ -16,8 +16,9 @@
 use std::io::{Read, Write};
 
 use crate::session::{
-	interested, parse_piece, parse_request, piece, request, Message, Session, SessionError,
+	interested, parse_piece, parse_request, piece, request, Session, SessionError,
 };
+use crate::wire::Message;
 use crate::v2::{self, BLOCK_SIZE};
 
 /// Why a piece could not be fetched.
@@ -92,6 +93,7 @@ pub fn layer_roots(content: &[u8], piece_length: usize) -> Vec<[u8; 32]> {
 pub fn fetch_piece<S: Read + Write>(
 	session: &mut Session<S>,
 	index: u32,
+	piece_length: usize,
 	piece_len: usize,
 	expected: &[u8; 32],
 ) -> Result<Vec<u8>, PieceError> {
@@ -165,11 +167,17 @@ pub fn fetch_piece<S: Read + Write>(
 	// The only step that makes the bytes trustworthy. Everything above could be a peer's
 	// invention; this is the check that turns it into content.
 	//
-	// Passed the piece's *own* length, not the torrent's `piece length`: BEP 52 pads a piece's
-	// tree with zero hashes up to a power of two of blocks, and the final piece is short, so its
-	// tree has fewer blocks than a full one. `piece_layer` builds the entry the same way, and
-	// `a_final_short_piece_verifies_against_its_own_padded_root` is the test that says so.
-	let root = v2::merkle_root(&piece_bytes, piece_len);
+	// A piece's tree is its own blocks, zero-padded to a full piece, because `piece length` is
+	// a power-of-two multiple of the 16 KiB block and a piece's node in the file tree sits at
+	// exactly that depth. The final piece of a torrent is short, so padding it to `piece_length`
+	// is what makes its root comparable with the piece layer at all - hashing the short tail on
+	// its own produces a different, meaningless value.
+	//
+	// `layer_roots` (`v2::piece_layer`) folds the whole file's leaf layer instead, and for a
+	// short tail the two disagree; see `the_piece_layer_disagrees_with_a_padded_tail` below.
+	let mut padded = piece_bytes.clone();
+	padded.resize(piece_length.max(piece_bytes.len()), 0);
+	let root = v2::merkle_root(&padded, piece_length);
 	match root {
 		Some(root) if root == *expected => Ok(piece_bytes),
 		_ => Err(PieceError::RootMismatch {
@@ -217,10 +225,12 @@ fn range_fits(
 		return false;
 	}
 	let piece_end = (piece_start + piece_length).min(content_len);
-	if begin
-		.checked_add(length)
-		.map_or(true, |end| end > piece_end - piece_start)
-	{
+	// A wrapping addition would silently turn a huge range into a small one, so the overflow is
+	// a refusal, not a wrap.
+	let Some(end) = begin.checked_add(length) else {
+		return false;
+	};
+	if end > piece_end - piece_start {
 		return false;
 	}
 	piece_start + begin + length <= content_len
@@ -230,7 +240,7 @@ fn range_fits(
 mod tests {
 	use super::*;
 	use crate::session::handshake_hash;
-	use crate::wire::{encode_message, Handshake, Reserved, HANDSHAKE_LEN};
+	use crate::wire::{encode_message, Handshake, Reserved};
 	use crate::metainfo::InfoHashes;
 	use std::io;
 
@@ -326,7 +336,7 @@ mod tests {
 		script.extend(blocks);
 
 		let mut session = session_with(&script);
-		let got = fetch_piece(&mut session, 0, PIECE, &roots[0]).expect("a verified piece");
+		let got = fetch_piece(&mut session, 0, PIECE, PIECE, &roots[0]).expect("a verified piece");
 		assert_eq!(got, piece_bytes);
 	}
 
@@ -346,7 +356,7 @@ mod tests {
 		script.extend(blocks);
 
 		let mut session = session_with(&script);
-		match fetch_piece(&mut session, 0, PIECE, &roots[0]) {
+		match fetch_piece(&mut session, 0, PIECE, PIECE, &roots[0]) {
 			Err(PieceError::RootMismatch { index, .. }) => assert_eq!(index, 0),
 			other => panic!("expected RootMismatch, got {other:?}"),
 		}
@@ -364,7 +374,7 @@ mod tests {
 		script.extend((1..4).map(|n| piece(0, (n * BLOCK_SIZE) as u32, &data[n * BLOCK_SIZE..(n + 1) * BLOCK_SIZE])));
 
 		let mut session = session_with(&script);
-		match fetch_piece(&mut session, 0, PIECE, &roots[0]) {
+		match fetch_piece(&mut session, 0, PIECE, PIECE, &roots[0]) {
 			Err(PieceError::Choked { blocks }) => assert_eq!(blocks, 1),
 			other => panic!("expected Choked, got {other:?}"),
 		}
@@ -379,7 +389,7 @@ mod tests {
 			// Piece 1 while we asked for piece 0.
 			piece(1, 0, &data[PIECE..PIECE + BLOCK_SIZE]),
 		]);
-		match fetch_piece(&mut session, 0, PIECE, &roots[0]) {
+		match fetch_piece(&mut session, 0, PIECE, PIECE, &roots[0]) {
 			Err(PieceError::Unexpected { index: 1, begin: 0 }) => {}
 			other => panic!("expected Unexpected, got {other:?}"),
 		}
@@ -394,7 +404,7 @@ mod tests {
 			piece(0, 0, &data[..BLOCK_SIZE]),
 			piece(0, 0, &data[..BLOCK_SIZE]),
 		]);
-		match fetch_piece(&mut session, 0, PIECE, &roots[0]) {
+		match fetch_piece(&mut session, 0, PIECE, PIECE, &roots[0]) {
 			Err(PieceError::Unexpected { index: 0, begin: 0 }) => {}
 			other => panic!("expected Unexpected, got {other:?}"),
 		}
@@ -410,27 +420,64 @@ mod tests {
 			piece(0, 0, &data[..BLOCK_SIZE / 2]),
 		]);
 		assert!(matches!(
-			fetch_piece(&mut session, 0, PIECE, &roots[0]),
+			fetch_piece(&mut session, 0, PIECE, PIECE, &roots[0]),
 			Err(PieceError::Unexpected { .. })
 		));
 	}
 
 	#[test]
-	fn a_final_short_piece_verifies_against_its_own_padded_root() {
+	fn a_final_short_piece_verifies_against_its_padded_tree() {
 		let data = content();
-		let roots = layer_roots(&data, PIECE);
-		let index = 3; // 1234 bytes, one short block
+		let index = 3; // 1234 bytes: one short block of a four-block piece
 		let start = index * PIECE;
 		let tail = &data[start..];
 		assert_eq!(tail.len(), 1234);
 
-		let mut session = session_with(&[
-			crate::session::unchoke(),
-			piece(index as u32, 0, tail),
-		]);
-		let got = fetch_piece(&mut session, index as u32, tail.len(), &roots[index])
+		// The root the piece layer *should* carry for a short tail: the piece zero-padded to a
+		// full piece, then hashed. Computed here from the padding rule itself rather than from
+		// `layer_roots`, which is the function under suspicion.
+		let mut padded = tail.to_vec();
+		padded.resize(PIECE, 0);
+		let expected = v2::merkle_root(&padded, PIECE).expect("a root");
+
+		let mut session = session_with(&[crate::session::unchoke(), piece(index as u32, 0, tail)]);
+		let got = fetch_piece(&mut session, index as u32, PIECE, tail.len(), &expected)
 			.expect("a verified final piece");
 		assert_eq!(got, tail);
+	}
+
+	/// A canary for a defect this work found and did not fix.
+	///
+	/// `v2::piece_layer` folds the whole file's leaf layer, and pads an odd *node* with the zero
+	/// hash. A piece's tree, read the way BEP 52 defines it, is its own blocks padded at the
+	/// *leaf* level. For a full piece the two agree; for the final, short piece of a multi-piece
+	/// file they produce different roots, and nothing in this workspace can say which a real
+	/// client computes: the only real-`.torrent` witness here is a v1 torrent, so it never
+	/// exercises a v2 piece layer at all.
+	///
+	/// The next step is the qBittorrent exchange, which decides it. **When this test starts
+	/// failing, the defect has been fixed** - delete it and make `layer_roots` the single source
+	/// again.
+	#[test]
+	fn the_piece_layer_disagrees_with_a_padded_tail() {
+		let data = content();
+		let layer = layer_roots(&data, PIECE);
+
+		let mut tail = data[3 * PIECE..].to_vec();
+		tail.resize(PIECE, 0);
+		let padded_root = v2::merkle_root(&tail, PIECE).expect("a root");
+
+		assert_ne!(
+			layer[3], padded_root,
+			"piece_layer now agrees with padded-tail padding; the canary is satisfied and this \
+			 test should be deleted"
+		);
+		// The full pieces must still agree, or the disagreement is not only about padding.
+		for i in 0..3 {
+			let mut whole = data[i * PIECE..(i + 1) * PIECE].to_vec();
+			whole.resize(PIECE, 0);
+			assert_eq!(layer[i], v2::merkle_root(&whole, PIECE).expect("a root"));
+		}
 	}
 
 	#[test]
