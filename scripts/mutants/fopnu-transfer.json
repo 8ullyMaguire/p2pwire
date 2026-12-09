@@ -1,0 +1,41 @@
+{
+  "crate": "p2pwire-fopnu",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-fopnu/src/transfer.rs",
+      "why": "the reply token is taken from offset five",
+      "old": "    t.copy_from_slice(&buf[4..12]);",
+      "new": "    t.copy_from_slice(&buf[5..13]);"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/transfer.rs",
+      "why": "the reply token does not require the c52d head",
+      "old": "    if buf.len() < 12 || buf[0..2] != [0xc5, 0x2d] {",
+      "new": "    if buf.len() < 12 {"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/transfer.rs",
+      "why": "the piece is 1,102 bytes",
+      "old": "pub const PIECE_LEN: usize = 1103;",
+      "new": "pub const PIECE_LEN: usize = 1102;"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/transfer.rs",
+      "why": "the piece index is read big-endian",
+      "old": "            index: u16::from_le_bytes([buf[6], buf[7]]),",
+      "new": "            index: u16::from_be_bytes([buf[6], buf[7]]),"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/transfer.rs",
+      "why": "the piece mid's last byte is 3f",
+      "old": "pub const PIECE_MID: [u8; 4] = [0xa7, 0x05, 0xfd, 0x3e];",
+      "new": "pub const PIECE_MID: [u8; 4] = [0xa7, 0x05, 0xfd, 0x3f];"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/transfer.rs",
+      "why": "the piece payload is 1,072 bytes",
+      "old": "pub const PIECE_PAYLOAD: usize = 1071;",
+      "new": "pub const PIECE_PAYLOAD: usize = 1072;"
+    }
+  ]
+}
