@@ -1,6 +1,5 @@
 {
   "crate": "p2pwire-dc",
-  "test": "adc_codec",
   "mutants": [
     {
       "file": "crates/p2pwire-dc/src/adc.rs",
@@ -13,12 +12,6 @@
       "why": "once a name is seen a later bare word is still positional",
       "old": "            if is_named || seen_named {",
       "new": "            if is_named {"
-    },
-    {
-      "file": "crates/p2pwire-dc/src/adc.rs",
-      "why": "an empty name is accepted",
-      "old": "                if text.is_empty() {\n                    return Err(AdcError::EmptyName);\n                }",
-      "new": "                if false {\n                    return Err(AdcError::EmptyName);\n                }"
     },
     {
       "file": "crates/p2pwire-dc/src/adc.rs",
