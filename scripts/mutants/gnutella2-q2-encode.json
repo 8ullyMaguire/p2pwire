@@ -1,0 +1,36 @@
+{
+  "crate": "p2pwire-gnutella2",
+  "test": "q2",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-gnutella2/src/query.rs",
+      "why": "a UDP endpoint also gets a QKY",
+      "old": "        } else if let Some(k) = self.query_key {",
+      "new": "        }\n        if let Some(k) = self.query_key {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/query.rs",
+      "why": "keywords are written even when a hash is present",
+      "old": "        if self.hash.is_none() {",
+      "new": "        if true {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/query.rs",
+      "why": "the size floor is not rounded down",
+      "old": "                let lo = (min & 0xffff_ffff_fff0_0000) as u32;",
+      "new": "                let lo = min as u32;"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/query.rs",
+      "why": "the size ceiling is not rounded up",
+      "old": "                    Some(m) => (m | 0x000f_ffff) as u32,",
+      "new": "                    Some(m) => m as u32,"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/query.rs",
+      "why": "the NAT flag gets a different name",
+      "old": "            p = p.child(Packet::new(\"NAT\"));",
+      "new": "            p = p.child(Packet::new(\"NATX\"));"
+    }
+  ]
+}
