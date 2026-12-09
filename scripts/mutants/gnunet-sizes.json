@@ -1,0 +1,35 @@
+{
+  "crate": "p2pwire-gnunet",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-gnunet/src/lib.rs",
+      "why": "the dblock is sixteen kibibytes",
+      "old": "pub const DBLOCK_SIZE: usize = 32 * 1024;",
+      "new": "pub const DBLOCK_SIZE: usize = 16 * 1024;"
+    },
+    {
+      "file": "crates/p2pwire-gnunet/src/lib.rs",
+      "why": "an inode holds 255 chunks",
+      "old": "pub const CHK_PER_INODE: u64 = 256;",
+      "new": "pub const CHK_PER_INODE: u64 = 255;"
+    },
+    {
+      "file": "crates/p2pwire-gnunet/src/lib.rs",
+      "why": "the chk is 127 bytes",
+      "old": "pub const CHK_LEN: usize = 128;",
+      "new": "pub const CHK_LEN: usize = 127;"
+    },
+    {
+      "file": "crates/p2pwire-gnunet/src/lib.rs",
+      "why": "the aead tag is 15 bytes",
+      "old": "pub const AEAD_TAG: usize = 16;",
+      "new": "pub const AEAD_TAG: usize = 15;"
+    },
+    {
+      "file": "crates/p2pwire-gnunet/src/lib.rs",
+      "why": "the hash is 32 bytes",
+      "old": "pub const HASH_LEN: usize = 64;",
+      "new": "pub const HASH_LEN: usize = 32;"
+    }
+  ]
+}
