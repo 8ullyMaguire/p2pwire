@@ -1,0 +1,126 @@
+{
+  "crate": "p2pwire-filetopia",
+  "_note": "base.rs, frame.rs and header.rs: the accessors that are rules (codeRequest's Java arithmetic, decodeRequest's empty string), the four-byte header's byte order and the byte the client deliberately never reads, the frame's compression rule (HT_REQSMALL is the one uncompressed channel) and its partial-packet rule (nothing may be consumed). No mutant here touches the constants themselves: a wrong literal is a transcription error, and those are checked against javap output in base.rs's own tests.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-filetopia/src/header.rs",
+      "why": "the revision byte is written as a zero",
+      "old": "            PROTOCOL_REVISION,\n            self.kind.as_u8(),\n            (self.len & 0xff) as u8,\n            (self.len >> 8) as u8,",
+      "new": "                        0,"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/header.rs",
+      "why": "the header type is written where the revision belongs",
+      "old": "            PROTOCOL_REVISION,\n            self.kind.as_u8(),\n            (self.len & 0xff) as u8,\n            (self.len >> 8) as u8,",
+      "new": "                        self.kind.as_u8(),\n            PROTOCOL_REVISION,"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/header.rs",
+      "why": "the body length is written big endian",
+      "old": "            PROTOCOL_REVISION,\n            self.kind.as_u8(),\n            (self.len & 0xff) as u8,\n            (self.len >> 8) as u8,",
+      "new": "                        PROTOCOL_REVISION, #KEEP"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/header.rs",
+      "why": "the header type is read from the revision byte",
+      "old": "        let kind = HeaderType::from_u8(h[1]).ok_or(HeaderError::UnknownType { got: h[1] })?;",
+      "new": "        HeaderType::from_u8(h[0]).ok_or(HeaderError::UnknownType { got: h[0] })"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/header.rs",
+      "why": "the body length is read big endian",
+      "old": "        let len = u16::from_le_bytes([h[2], h[3]]);",
+      "new": "        let len = u16::from_le_bytes([h[3], h[2]]);"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/header.rs",
+      "why": "a four byte header is too short",
+      "old": "        if bytes.len() < HEADER_LEN {",
+      "new": "        if bytes.len() <= HEADER_LEN {"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/header.rs",
+      "why": "the decoder checks the revision",
+      "old": "    pub fn checks_revision() -> bool {\n        false\n    }",
+      "new": "    pub fn checks_revision() -> bool {\n        true\n    }"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/header.rs",
+      "why": "the wire length is the body alone",
+      "old": "        HEADER_LEN + self.len as usize",
+      "new": "        self.len as usize"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/frame.rs",
+      "why": "every body is compressed",
+      "old": "    !matches!(kind, HeaderType::ReqSmall)",
+      "new": "    true"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/frame.rs",
+      "why": "no body is compressed",
+      "old": "    !matches!(kind, HeaderType::ReqSmall)",
+      "new": "    false"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/frame.rs",
+      "why": "the uncompressed channel is the compressed one",
+      "old": "    !matches!(kind, HeaderType::ReqSmall)",
+      "new": "    matches!(kind, HeaderType::ReqSmall)"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/frame.rs",
+      "why": "a partial header is decoded",
+      "old": "    if buf.len() < HEADER_LEN {",
+      "new": "    if buf.len() <= HEADER_LEN {"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/frame.rs",
+      "why": "a partial body is split off",
+      "old": "    if buf.len() < total {",
+      "new": "    if buf.len() <= total {"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/frame.rs",
+      "why": "the split counts the body without its header",
+      "old": "    let total = HEADER_LEN + header.len as usize;",
+      "new": "    let total = header.len as usize;"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/frame.rs",
+      "why": "a body longer than u16 is truncated",
+      "old": "    let len = u16::try_from(body.len()).map_err(|_| FrameError::BodyTooLarge { len: body.len() })?;",
+      "new": "    let len = body.len() as u16;"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/base.rs",
+      "why": "the request code's high character counts tens",
+      "old": "    let hi = 48u32 + (n as u32) / 100;",
+      "new": "    let hi = 48u32 + (n as u32) / 10;"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/base.rs",
+      "why": "the request code's low character counts tens",
+      "old": "    let lo = 48u32 + (n as u32) % 100;",
+      "new": "    let lo = 48u32 + (n as u32) % 10;"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/base.rs",
+      "why": "the decoded code does not wrap",
+      "old": "    Ok(((hi * 100 + lo) & 0xffff) as u16)",
+      "new": "    Ok((hi * 100 + lo) as u16)"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/base.rs",
+      "why": "an empty code is an error",
+      "old": "    if chars.is_empty() {\n        return Ok(0);\n    }",
+      "new": "    if chars.is_empty() {\n        return Err(RequestCodeError::ShortCode { len: 0 });\n    }"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/base.rs",
+      "why": "a one character code is accepted",
+      "old": "    if chars.len() < 2 {",
+      "new": "    if chars.len() < 1 {"
+    }
+  ]
+}
