@@ -1,0 +1,84 @@
+{
+  "crate": "p2pwire-overnet",
+  "_note": "lib.rs: the 0xE3 envelope in both directions, the 23-byte peer record's field offsets (md4, ip, little-endian port, then a kind byte the decoder deliberately preserves rather than normalises), and the arithmetic that sizes a peer list — twenty-three bytes each, not sixteen, which is the mistake a reader coming from eDonkey's own formats would make.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "a one byte datagram is an envelope",
+      "old": "    if buf.len() < ENVELOPE_LEN {",
+      "new": "    if buf.len() <= ENVELOPE_LEN {"
+    },
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "the magic is 0xe2",
+      "old": "    if buf[0] != ENVELOPE_MAGIC {",
+      "new": "    if buf[0] != 0xE2 {"
+    },
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "the opcode stays in the body",
+      "old": "    Ok((buf[1], &buf[ENVELOPE_LEN..]))",
+      "new": "    Ok((buf[1], &buf[1..]))"
+    },
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "the frame drops the opcode",
+      "old": "    out.extend_from_slice(message);",
+      "new": "    out.extend_from_slice(&message[1..]);"
+    },
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "a peer record one byte short is read",
+      "old": "        if s.len() < pos + PEER_LEN {",
+      "new": "        if s.len() <= pos + PEER_LEN {"
+    },
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "the port is read big endian",
+      "old": "        let port = u16::from_le_bytes([s[pos + 20], s[pos + 21]]);",
+      "new": "        let port = u16::from_be_bytes([s[pos + 20], s[pos + 21]]);"
+    },
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "the kind is the port's high byte",
+      "old": "        Ok(Peer { md4, ip, port, kind: s[pos + 22] })",
+      "new": "        kind: s[pos + 21]"
+    },
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "the port is written big endian",
+      "old": "        out.extend_from_slice(&self.port.to_le_bytes());",
+      "new": "        out.extend_from_slice(&self.port.to_be_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "a peer list is sized as sixteen bytes per peer",
+      "old": "            let need = 2 + count * PEER_LEN;",
+      "new": "            let need = 2 + count * 16;"
+    },
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "a connect carries sixteen bytes",
+      "old": "        10 => {\n            exact(s, PEER_LEN)?;\n            Ok(Message::Connect(Peer::read(s, 0)?))\n        }",
+      "new": "        10 => {\n            exact(s, 16)?;\n            Ok(Message::Connect(Peer::read(s, 0)?))\n        }"
+    },
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "the peers start one byte late",
+      "old": "                peers.push(Peer::read(s, 2 + i * PEER_LEN)?);",
+      "new": "                peers.push(Peer::read(s, 3 + i * PEER_LEN)?);"
+    },
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "a search is sixteen bytes",
+      "old": "            exact(s, 17)?;",
+      "new": "            exact(s, 16)?;"
+    },
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "a search reply is sized sixteen bytes per peer",
+      "old": "            let need = 17 + count * PEER_LEN;",
+      "new": "            let need = 16 + count * PEER_LEN;"
+    }
+  ]
+}
