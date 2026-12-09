@@ -1,0 +1,77 @@
+{
+  "crate": "p2pwire-ed3k",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed3k/src/record.rs",
+      "why": "the context string loses a space",
+      "old": "pub const RECORD_CONTEXT: &[u8] = b\"ed3k v1 record\";",
+      "new": "pub const RECORD_CONTEXT: &[u8] = b\"ed3k v1record\";"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/record.rs",
+      "why": "the kind is left out of the preimage",
+      "old": "    out.push(kind);\n    out.extend_from_slice(target);",
+      "new": "    out.extend_from_slice(target);"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/record.rs",
+      "why": "the target is left out of the preimage",
+      "old": "    out.extend_from_slice(target);\n    out.extend_from_slice(body);",
+      "new": "    out.extend_from_slice(body);"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/record.rs",
+      "why": "alg zero is accepted",
+      "old": "        if s.alg == 0 || seen.contains(&s.alg) {",
+      "new": "        if seen.contains(&s.alg) {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/record.rs",
+      "why": "a duplicate alg is accepted",
+      "old": "        if s.alg == 0 || seen.contains(&s.alg) {",
+      "new": "        if s.alg == 0 {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/record.rs",
+      "why": "a signature of sixty-three bytes is accepted",
+      "old": "    if ed.sig.len() != SIG_LEN {",
+      "new": "    if ed.sig.len() > SIG_LEN {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/record.rs",
+      "why": "the signed cap is two kib",
+      "old": "pub const MAX_SIGNED: usize = 1024;",
+      "new": "pub const MAX_SIGNED: usize = 2048;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/record.rs",
+      "why": "an expired record is accepted",
+      "old": "    if record.expires <= now {",
+      "new": "    if record.expires < now {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/record.rs",
+      "why": "the expiry check is removed",
+      "old": "    if record.expires <= now {\n        return Err(RecordError::BadSignature); // expired: not a signature fault, but a reject\n    }",
+      "new": "    if false {\n        return Err(RecordError::BadSignature); // expired: not a signature fault, but a reject\n    }"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/record.rs",
+      "why": "the ed25519 required alg is two",
+      "old": "pub const ALG_ED25519: u32 = 1;",
+      "new": "pub const ALG_ED25519: u32 = 2;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/record.rs",
+      "why": "the strict verification is the loose one",
+      "old": "    vk.verify_strict(msg, &signature)\n        .map_err(|_| RecordError::BadSignature)?;",
+      "new": "    vk.verify(msg, &signature)\n        .map_err(|_| RecordError::BadSignature)?;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/record.rs",
+      "why": "the parse-before-verify check is skipped",
+      "old": "    let record = Record::decode(&signed.body).map_err(|_| RecordError::BodyMalformed)?;",
+      "new": "    let record = Record::decode(&signed.body).unwrap_or_default();"
+    }
+  ]
+}
