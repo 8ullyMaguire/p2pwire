@@ -1,0 +1,35 @@
+{
+  "crate": "p2pwire-fopnu",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-fopnu/src/fileinfo.rs",
+      "why": "a zero-length tag is accepted",
+      "old": "            if n > 0 && at + 2 + n <= buf.len() {",
+      "new": "            if at + 2 + n <= buf.len() {"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/fileinfo.rs",
+      "why": "any byte can be the tag",
+      "old": "        if buf[at] == 0x41 {",
+      "new": "        if true {"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/fileinfo.rs",
+      "why": "a record may run one byte past the end",
+      "old": "            if n > 0 && at + 2 + n <= buf.len() {",
+      "new": "            if n > 0 && at + 2 + n <= buf.len() + 1 {"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/fileinfo.rs",
+      "why": "a non-printable byte is accepted",
+      "old": "                if v.iter().all(|c| (0x20..0x7f).contains(c)) {",
+      "new": "                if true {"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/fileinfo.rs",
+      "why": "the printable range includes 0x7f",
+      "old": "                if v.iter().all(|c| (0x20..0x7f).contains(c)) {",
+      "new": "                if v.iter().all(|c| (0x20..=0x7f).contains(c)) {"
+    }
+  ]
+}
