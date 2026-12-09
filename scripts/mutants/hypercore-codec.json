@@ -23,20 +23,20 @@
     {
       "file": "crates/p2pwire-hypercore/src/varint.rs",
       "why": "the two byte form is big endian",
-      "old": "        out.extend_from_slice(&(n as u16).to_le_bytes());",
-      "new": "        out.extend_from_slice(&(n as u16).to_be_bytes());"
+      "old": "out.extend_from_slice(&(n as u16).to_le_bytes());",
+      "new": "out.extend_from_slice(&(n as u16).to_be_bytes());"
     },
     {
       "file": "crates/p2pwire-hypercore/src/varint.rs",
       "why": "the four byte form is big endian",
-      "old": "        out.extend_from_slice(&(n as u32).to_le_bytes());",
-      "new": "        out.extend_from_slice(&(n as u32).to_be_bytes());"
+      "old": "out.extend_from_slice(&(n as u32).to_le_bytes());",
+      "new": "out.extend_from_slice(&(n as u32).to_be_bytes());"
     },
     {
       "file": "crates/p2pwire-hypercore/src/varint.rs",
       "why": "the eight byte form is big endian",
-      "old": "        out.extend_from_slice(&n.to_le_bytes());",
-      "new": "        out.extend_from_slice(&n.to_be_bytes());"
+      "old": "out.extend_from_slice(&n.to_le_bytes());",
+      "new": "out.extend_from_slice(&n.to_be_bytes());"
     },
     {
       "file": "crates/p2pwire-hypercore/src/varint.rs",
@@ -47,8 +47,8 @@
     {
       "file": "crates/p2pwire-hypercore/src/varint.rs",
       "why": "a non canonical two byte form is accepted",
-      "old": "            if n <= 0xfc {",
-      "new": "            if n < 0xfc {"
+      "old": "            if n <= 0xfc {\n                return Err(VarintError::NonCanonical);",
+      "new": "            if n < 0xfc {\n                return Err(VarintError::NonCanonical);"
     },
     {
       "file": "crates/p2pwire-hypercore/src/varint.rs",
@@ -59,8 +59,8 @@
     {
       "file": "crates/p2pwire-hypercore/src/varint.rs",
       "why": "a non canonical four byte form below 253 is accepted",
-      "old": "    } else if n <= 0xffff {",
-      "new": "    if n <= 0xfc {"
+      "old": "            if n <= 0xffff {\n                return Err(VarintError::NonCanonical);",
+      "new": "            if n <= 0xfc {\n                return Err(VarintError::NonCanonical);"
     },
     {
       "file": "crates/p2pwire-hypercore/src/varint.rs",
@@ -71,26 +71,26 @@
     {
       "file": "crates/p2pwire-hypercore/src/varint.rs",
       "why": "a non canonical eight byte form below two bytes is accepted",
-      "old": "    } else if n <= 0xffff_ffff {",
-      "new": "    if n <= 0xffff {"
+      "old": "            if n <= 0xffff_ffff {\n                return Err(VarintError::NonCanonical);",
+      "new": "            if n <= 0xffff {\n                return Err(VarintError::NonCanonical);"
     },
     {
       "file": "crates/p2pwire-hypercore/src/lib.rs",
       "why": "the handshake's defined bit is the second one",
-      "old": "                seeks: flags & 1 != 0,",
-      "new": "                seeks: flags & 2 != 0,"
+      "old": "seeks: flags & 1 != 0,",
+      "new": "seeks: flags & 2 != 0,"
     },
     {
       "file": "crates/p2pwire-hypercore/src/lib.rs",
       "why": "a handshake capability may be one byte short",
-      "old": "        if buf.len() < at + 32 {",
-      "new": "        if buf.len() < at + 31 {"
+      "old": "if buf.len() < at + 32 {",
+      "new": "if buf.len() < at + 31 {"
     },
     {
       "file": "crates/p2pwire-hypercore/src/lib.rs",
       "why": "the capability is copied from the start of the buffer",
-      "old": "        capability.copy_from_slice(&buf[at..at + 32]);",
-      "new": "        capability.copy_from_slice(&buf[0..32]);"
+      "old": "capability.copy_from_slice(&buf[at..at + 32]);",
+      "new": "capability.copy_from_slice(&buf[0..32]);"
     },
     {
       "file": "crates/p2pwire-hypercore/src/lib.rs",
@@ -101,32 +101,32 @@
     {
       "file": "crates/p2pwire-hypercore/src/lib.rs",
       "why": "a zero priority is announced",
-      "old": "        if self.priority != 0 {",
-      "new": "        if self.priority >= 0 {"
+      "old": "        if self.priority != 0 {\n            flags |= flag::PRIORITY;",
+      "new": "        if self.priority >= 0 {\n            flags |= flag::PRIORITY;"
     },
     {
       "file": "crates/p2pwire-hypercore/src/lib.rs",
       "why": "a priority is announced but not written",
-      "old": "        if self.priority != 0 {",
-      "new": "        if false {"
+      "old": "        if self.priority != 0 {\n            encode_uint(self.priority, &mut out);",
+      "new": "        if false {\n            encode_uint(self.priority, &mut out);"
     },
     {
       "file": "crates/p2pwire-hypercore/src/lib.rs",
       "why": "a seek writes its padding before the byte count",
       "old": "            encode_uint(s.bytes, &mut out);\n            encode_uint(s.padding, &mut out);",
-      "new": "                        encode_uint(s.bytes, &mut out);"
+      "new": "            encode_uint(s.padding, &mut out);\n            encode_uint(s.bytes, &mut out);"
     },
     {
       "file": "crates/p2pwire-hypercore/src/lib.rs",
       "why": "an upgrade writes its length before its start",
       "old": "            encode_uint(u.start, &mut out);\n            encode_uint(u.length, &mut out);",
-      "new": "                        encode_uint(u.start, &mut out);"
+      "new": "            encode_uint(u.length, &mut out);\n            encode_uint(u.start, &mut out);"
     },
     {
       "file": "crates/p2pwire-hypercore/src/lib.rs",
       "why": "an upgrade is parsed when a seek is flagged",
-      "old": "        let (upgrade, at) = if flags & flag::UPGRADE != 0 {",
-      "new": "        flags & flag::SEEK != 0 {"
+      "old": "flags & flag::UPGRADE != 0 {",
+      "new": "flags & flag::SEEK != 0 {"
     }
   ]
 }
