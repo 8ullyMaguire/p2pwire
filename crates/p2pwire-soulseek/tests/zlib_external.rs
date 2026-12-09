@@ -90,3 +90,27 @@ fn our_own_stored_encoder_output_is_accepted_by_pythons_zlib_semantics() {
         assert_eq!(zlib_decompress(&ours).unwrap(), plain, "{name}");
     }
 }
+
+#[test]
+fn a_run_of_one_byte_is_a_distance_one_match() {
+    // `zlib.compress(b"a" * 512, 9)` in CPython -> 14 bytes, ending in a match whose
+    // distance is 1. Nothing else in this suite forces distance code 0, whose base is
+    // the entry a `1 -> 2` mutation moves.
+    let compressed = hex("78da4b4c1c05231900006e5ec201");
+    let out = zlib_decompress(&compressed).expect("decompresses");
+    assert_eq!(out, vec![b'a'; 512]);
+}
+
+#[test]
+fn a_distance_one_match_at_the_second_byte_copies_the_previous_byte() {
+    // Hand-built: header, literal 'a', then length symbol 257 (3 bytes) at distance
+    // code 0, then end-of-block. Python's `zlib.decompress` returns b"aaaa" for this
+    // exact byte string, so it is a legal stream and not a construction of ours.
+    //
+    // Distance code 0 has base 1. With the base mutated to 2 the copy starts two bytes
+    // back from an output that is only one byte long, which is not a wrong answer but
+    // an error -- and no compressor emits this shape (a 512-'a' run from CPython does
+    // not), so it takes a crafted stream to reach the entry.
+    let out = zlib_decompress(&hex("789c4b04020003ce0185")).expect("decompresses");
+    assert_eq!(out, b"aaaa");
+}
