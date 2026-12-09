@@ -26,6 +26,7 @@
 
 pub mod frame;
 pub mod hash;
+pub mod messages;
 pub mod identity;
 pub mod obfs;
 pub mod tree;

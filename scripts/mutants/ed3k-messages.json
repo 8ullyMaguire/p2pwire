@@ -1,0 +1,65 @@
+{
+  "crate": "p2pwire-ed3k",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed3k/src/messages.rs",
+      "why": "nat four reads as open",
+      "old": "            3 => Nat::Symmetric,\n            _ => Nat::Unknown,",
+      "new": "            3 => Nat::Symmetric,\n            4 => Nat::Open,\n            _ => Nat::Unknown,"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/messages.rs",
+      "why": "the text cap is sixty-five",
+      "old": "pub const MAX_TEXT: usize = 64;",
+      "new": "pub const MAX_TEXT: usize = 65;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/messages.rs",
+      "why": "an ep4 of any length is accepted",
+      "old": "                    if bytes.len() != want {",
+      "new": "                    if bytes.len() > want {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/messages.rs",
+      "why": "ep6 expects six bytes",
+      "old": "pub const EP6_LEN: usize = 18;",
+      "new": "pub const EP6_LEN: usize = 6;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/messages.rs",
+      "why": "retry_after is not clamped",
+      "old": "                    e.retry_after = (v as u32).min(MAX_RETRY_AFTER);",
+      "new": "                    e.retry_after = v as u32;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/messages.rs",
+      "why": "the clamp is a day and an hour",
+      "old": "pub const MAX_RETRY_AFTER: u32 = 24 * 60 * 60;",
+      "new": "pub const MAX_RETRY_AFTER: u32 = 25 * 60 * 60;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/messages.rs",
+      "why": "code six reads as unsupported",
+      "old": "            1 => ErrorCode::Unsupported,",
+      "new": "            1 => ErrorCode::Unsupported,\n            6 => ErrorCode::Unsupported,"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/messages.rs",
+      "why": "dict is field eleven",
+      "old": "                (10, 0) => {\n                    let (v, n) = read_varint(&buf[at..]).map_err(|_| HelloError::Malformed)?;\n                    at += n;\n                    h.dict = v as u32;",
+      "new": "                (11, 0) => {\n                    let (v, n) = read_varint(&buf[at..]).map_err(|_| HelloError::Malformed)?;\n                    at += n;\n                    h.dict = v as u32;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/messages.rs",
+      "why": "an unknown wire type is skipped silently",
+      "old": "        _ => Err(HelloError::Malformed),",
+      "new": "        _ => Ok(0)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/messages.rs",
+      "why": "a fixed32 field is skipped by zero bytes",
+      "old": "            Ok(4)",
+      "new": "            Ok(0)"
+    }
+  ]
+}
