@@ -1,0 +1,23 @@
+{
+  "crate": "p2pwire-ed2k",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed2k/src/hash.rs",
+      "why": "the part size is nine million seven hundred and twenty-eight thousand and one",
+      "old": "pub const PART_SIZE: usize = 9_728_000;",
+      "new": "pub const PART_SIZE: usize = 9_728_001;"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/userhash.rs",
+      "why": "the first eMule marker byte is fifteen",
+      "old": "pub const EMULE_USERHASH_BYTE5: u8 = 14;",
+      "new": "pub const EMULE_USERHASH_BYTE5: u8 = 15;"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/userhash.rs",
+      "why": "the second eMule marker byte is one hundred and twelve",
+      "old": "pub const EMULE_USERHASH_BYTE14: u8 = 111;",
+      "new": "pub const EMULE_USERHASH_BYTE14: u8 = 112;"
+    }
+  ]
+}
