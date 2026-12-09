@@ -1,0 +1,35 @@
+{
+  "crate": "p2pwire-gnutella2",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-gnutella2/src/query.rs",
+      "why": "the query key is read one byte late",
+      "old": "                    q.query_key = Some(u32::from_be_bytes(child.payload[..4].try_into().unwrap()));",
+      "new": "                    q.query_key = Some(u32::from_be_bytes(child.payload[1..5].try_into().unwrap()));"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/query.rs",
+      "why": "the address is read one byte late",
+      "old": "                    addr.copy_from_slice(&child.payload[..4]);",
+      "new": "                    addr.copy_from_slice(&child.payload[1..5]);"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/query.rs",
+      "why": "the guid is copied one byte late",
+      "old": "            q.guid.copy_from_slice(&packet.payload[1..17]);",
+      "new": "            q.guid.copy_from_slice(&packet.payload[2..18]);"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/query.rs",
+      "why": "the port is read little-endian",
+      "old": "                        port: u16::from_be_bytes(port),",
+      "new": "                        port: u16::from_le_bytes(port),"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/query.rs",
+      "why": "the 64-bit low half is read little-endian",
+      "old": "                        let lo = u64::from_be_bytes(child.payload[..8].try_into().unwrap());",
+      "new": "                        let lo = u64::from_le_bytes(child.payload[..8].try_into().unwrap());"
+    }
+  ]
+}
