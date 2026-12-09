@@ -1,0 +1,42 @@
+{
+  "crate": "p2pwire-winny",
+  "test": "querybroadcast",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-winny/src/querybroadcast.rs",
+      "why": "tag 15 is refused",
+      "old": "        if bytes[0] != TAG_QUERY && bytes[0] != TAG_QUERY_BBS {",
+      "new": "        if bytes[0] != TAG_QUERY {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/querybroadcast.rs",
+      "why": "the name field is 255 bytes",
+      "old": "        if self.name.len() >= NAME_FIELD {",
+      "new": "        if self.name.len() >= NAME_FIELD - 1 {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/querybroadcast.rs",
+      "why": "the second name is read one byte short",
+      "old": "        let name2 = cstr(&bytes[1 + NAME_FIELD..1 + 272])?;",
+      "new": "        let name2 = cstr(&bytes[1 + NAME_FIELD..1 + 271])?;"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/querybroadcast.rs",
+      "why": "the word is read big-endian",
+      "old": "            word: u32::from_le_bytes(bytes[273..277].try_into().unwrap()),",
+      "new": "            word: u32::from_be_bytes(bytes[273..277].try_into().unwrap()),"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/querybroadcast.rs",
+      "why": "the wire is one byte short",
+      "old": "pub const WIRE_LEN: usize = BODY_LEN + 1;",
+      "new": "pub const WIRE_LEN: usize = BODY_LEN;"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/querybroadcast.rs",
+      "why": "a sixteen-byte second name is accepted",
+      "old": "        if self.name2.len() > MAX_SECOND_NAME {",
+      "new": "        if self.name2.len() >= MAX_SECOND_NAME {"
+    }
+  ]
+}
