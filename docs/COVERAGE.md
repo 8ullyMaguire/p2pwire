@@ -126,7 +126,6 @@ code and is defended by coincidence. `ed3k` is the reference: 8,269 lines, 486 m
 | 391000 | 391 | 0 | `fixtures` |
 | 74 | 1105 | 15 | `soulseek` |
 | 62 | 931 | 15 | `ed2k` |
-| 58 | 117 | 2 | `blocks` |
 | 58 | 3383 | 58 | `bittorrent` |
 | 55 | 331 | 6 | `fasttrack` |
 | 51 | 1235 | 24 | `gnutella` |
@@ -153,3 +152,4 @@ code and is defended by coincidence. `ed3k` is the reference: 8,269 lines, 486 m
 | 19 | 558 | 29 | `syncthing` |
 | 17 | 8269 | 486 | `ed3k` |
 | 12 | 362 | 31 | `core` |
+| 9 | 117 | 13 | `blocks` |
