@@ -159,6 +159,23 @@ fn every_claim_is_evidenced() {
         .with(Evidence::probe("`the_crate_reads_what_the_real_writer_wrote` decodes them to `written by the client` and `and a second packet` through `Session::for_peer` on 10.0.0.5, one session, in order — so the stream carries across the client's packets exactly as this crate assumes"))
         .with(Evidence::probe("`the_two_ends_agree_because_each_writes_with_its_own_address` asserts a session's send key equals its peer's receive key in both directions, which is what makes the derivation work without any exchange"))
         .with(Evidence::probe("UNVERIFIED: still `ReqSmall`, so the client's lossy `Zlib` is out of the path; and no live socket was opened — two implementations agree on bytes, no peer accepted a connection")),
+        Claim::new(
+            "filetopia.the_writer_never_compresses",
+            "`P2PPacketWriter.write` hardcodes compression **off**: it stores `Boolean.valueOf(true)` into a local at offset 22, branches on that local to pass the buffer through unchanged, and stamps the header with `sipush 186` — so `setCompression` writes a field that `write` never reads, the `Zlib.compress` call at offset 57 is unreachable, and the `sipush 182` branch is dead. Every packet the client sends is type 186, uncompressed. Compression exists only on its **receiving** side",
+            Tier::Measured,
+        )
+        .with(Evidence::probe("`javap -p -c P2PPacketWriter.class`: `iconst_1` / `Boolean.valueOf` / `astore 5` at 22-26, `aload 5` / `booleanValue` / `ifeq 47` at 28-33, `Zlib.compress` at 57 inside the not-taken branch, and `aload 5` / `booleanValue` / `ifeq 118` / `sipush 186` / `sipush 182` at 104-121"))
+        .with(Evidence::probe("measured both ways: `java WriteCompressed` with `setCompression(TRUE)` and a 1000-byte `a` body produced `wire=1004 type=186` with the body unchanged, and the earlier `setCompression(FALSE)` run also produced 186 — the flag makes no difference"))
+        .with(Evidence::probe("consequence for this crate: the reverse compressed direction cannot be measured against the client's writer, because it cannot produce one. That is a property of the client, recorded, not a gap in the crate")),
+
+        Claim::new(
+            "filetopia.the_client_inflates_a_deflated_packet_this_crate_writes",
+            "the client's reader inflates a deflated body this crate wrote: a `Group` packet of 26 bytes on the wire decoded to its full 120-byte plaintext through `P2PPacketReader`, so this crate's `deflate` is readable by the client's `Zlib.decompress` within its `CalcSize` window, which is the last direction of interop that had been untested",
+            Tier::Measured,
+        )
+        .with(Evidence::probe("`examples/print_compressed.rs` wrote the packet; `java ReadCompressed` printed `R group type=183 on_wire=26 got=120 first=nnnnnnnn`, committed as tests/fixtures/compressed_group.tsv"))
+        .with(Evidence::probe("`the_client_inflated_a_deflated_packet_this_crate_wrote` reproduces the 120 bytes from the committed fixture without Java, so the claim is checkable from the repo alone"))
+        .with(Evidence::probe("UNVERIFIED: the body was 120 bytes, far inside the client's `CalcSize` window; a larger plaintext would still be cut by its buffer, so this proves the format and not a size")),
     ];
     for c in &claims {
         c.validate()

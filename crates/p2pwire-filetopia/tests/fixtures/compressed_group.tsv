@@ -1,0 +1,5 @@
+# A deflated Group packet written by examples/print_compressed.rs (Session::for_peer 10.0.0.5 -> 10.0.0.9)
+# with the verdict of the client's own reader: java ReadCompressed printed
+#   R group type=183 on_wire=26 got=120 first=nnnnnnnn
+# plaintext length<TAB>hex<TAB>client verdict
+120	0498dd22f9bbaa67b616c4599e7d53b49a1c67675a7764717d5f	READ 120/120

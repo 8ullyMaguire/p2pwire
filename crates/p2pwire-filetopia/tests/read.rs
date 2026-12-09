@@ -76,3 +76,28 @@ fn the_body_cipher_is_applied_before_the_inflate_and_not_after() {
     let (msg, _) = read(&wire, b"freqhead").expect("read").expect("complete");
     assert_eq!(msg.body, b"order matters");
 }
+
+#[test]
+fn the_client_inflated_a_deflated_packet_this_crate_wrote() {
+    // `tests/fixtures/compressed_group.tsv` records a `Group` packet this crate produced and the
+    // verdict `java ReadCompressed` gave it: `R group type=183 on_wire=26 got=120`. The crate must
+    // inflate its own packet to the same 120 bytes, so the fixture is reproducible without Java.
+    let fixture = include_str!("fixtures/compressed_group.tsv");
+    let row = fixture
+        .lines()
+        .find(|l| !l.starts_with('#'))
+        .expect("a row");
+    let f: Vec<&str> = row.split('\t').collect();
+    let n: usize = f[0].parse().expect("n");
+    let bytes: Vec<u8> = (0..f[1].len() / 2)
+        .map(|i| u8::from_str_radix(&f[1][i * 2..i * 2 + 2], 16).expect("hex"))
+        .collect();
+    assert_eq!(bytes.len(), 26, "the packet on the wire");
+    let mut s = p2pwire_filetopia::session::Session::for_peer("10.0.0.9", "10.0.0.5").expect("s");
+    let (msg, used) = s.read(&bytes).expect("read").expect("complete");
+    assert_eq!(used, 26);
+    assert_eq!(msg.kind, HeaderType::Group);
+    assert_eq!(msg.body.len(), n);
+    assert!(msg.body.iter().all(|&b| b == b'n'));
+    assert!(f[2].starts_with("READ 120/120"), "the client read it in full");
+}
