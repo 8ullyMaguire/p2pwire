@@ -1,0 +1,23 @@
+{
+  "crate": "p2pwire-share",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-share/src/base64.rs",
+      "why": "the lowercase block starts one low",
+      "old": "        b'a'..=b'z' => Some(c - b'a' + 26),",
+      "new": "        b'a'..=b'z' => Some(c - b'a' + 25),"
+    },
+    {
+      "file": "crates/p2pwire-share/src/base64.rs",
+      "why": "a single leftover character is accepted",
+      "old": "    if values.len() % 4 == 1 {",
+      "new": "    if values.len() % 4 == 3 {"
+    },
+    {
+      "file": "crates/p2pwire-share/src/base64.rs",
+      "why": "plus is the same value as slash",
+      "old": "        b'+' => Some(62),",
+      "new": "        b'+' => Some(63),"
+    }
+  ]
+}
