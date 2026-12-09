@@ -118,13 +118,11 @@ section listed here is only *located*.
 
 ## Crate-level gate coverage
 
-Lines of source per mutant, measured over the workspace. This is a count, not a verdict: a crate
-with few mutants may be small, and a crate with many may have redundant ones. It is here because
-it found the worst case in one command — `p2pwire-bittorrent` at 187 source lines per mutant, the
-weakest of any crate, with its two largest modules (`transfer.rs`, `session.rs`) having no mutant
-spec at all. Both are testable by design (generic over `Read + Write`, an inline `Scripted`
-socket); they were simply never gated. `transfer.rs` is gated now (21 mutants); `session.rs` is
-the next row.
+Lines of source per mutant, measured over the workspace. A count, not a verdict — it is here
+because it found the worst case in one command: `p2pwire-bittorrent` at 187 source lines per
+mutant, with `transfer.rs` and `session.rs` (1,171 lines together, 37% of the crate) having no
+mutant spec at all. Both are gated now (21 and 20 mutants), and writing their tests found two
+doc-versus-code defects in `session.rs` and a redundant-check defect in `transfer.rs`.
 
 | crate | src lines | mutants | src/mutant |
 |---|---|---|---|
@@ -134,7 +132,6 @@ the next row.
 | p2pwire-tox | 736 | 6 | 122.7 |
 | p2pwire-nntp | 378 | 4 | 94.5 |
 | p2pwire-freenet | 447 | 5 | 89.4 |
-| p2pwire-bittorrent | 3364 | 38 | 88.5 |
 | p2pwire-ipfs | 518 | 6 | 86.3 |
 | p2pwire-i2p | 477 | 6 | 79.5 |
 | p2pwire-dc | 710 | 9 | 78.9 |
@@ -146,6 +143,7 @@ the next row.
 | p2pwire-ed2k | 931 | 15 | 62.1 |
 | p2pwire-filetopia | 1174 | 20 | 58.7 |
 | p2pwire-blocks | 117 | 2 | 58.5 |
+| p2pwire-bittorrent | 3383 | 58 | 58.3 |
 | p2pwire-gnutella2 | 2478 | 43 | 57.6 |
 | p2pwire-fopnu | 1605 | 28 | 57.3 |
 | p2pwire-fasttrack | 331 | 6 | 55.2 |
