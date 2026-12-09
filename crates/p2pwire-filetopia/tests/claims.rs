@@ -187,6 +187,16 @@ fn every_claim_is_evidenced() {
         .with(Evidence::probe("the encoding is checked against the client's own: `java NickVec` printed `ünicode c3bc6e69636f6465`, `日本語 e697a5e69cace8aa9e`, `a-nickname-16chr 612d6e69636b6e616d652d3136636872`, all reproduced by `greeting` from tests/fixtures/nick_bytes.tsv"))
         .with(Evidence::probe("7 tests, 3/3 mutants caught — no trim, empty accepted, lossy UTF-8 accepted"))
         .with(Evidence::probe("UNVERIFIED: no socket was opened. This is read from bytecode plus an encoding comparison, so it says what the client would send first, not that it accepted a greeting from this crate")),
+        Claim::new(
+            "filetopia.the_greeting_is_one_sided_and_unverified",
+            "the listener never answers: `P2PListener$Peer.setPeerId` stores the claimed name, takes the address and port from the socket, attaches the peer and marks the connection connected, then returns — it writes nothing, builds no `Header`, and never calls `connectionOpened`. So a Filetopia conversation opens with one string travelling one way. The name is also unverified: `Contacts.isIgnored` is consulted on the `peerID` **field** before assignment, so it sees `null`, and a peer can present any nickname it likes, including one it is blocked under",
+            Tier::Measured,
+        )
+        .with(Evidence::probe("tests/fixtures/peer_setpeerid.txt is the verbatim `javap -p -c` disassembly of the method, committed because the claim is about an **absence** and an absence is only checkable against the artefact"))
+        .with(Evidence::probe("`the_listener_never_writes_anything_in_setpeerid` asserts the body contains no `NIOSocket.write`, `Socket.write`, `getBytes`, `Cipher`, `Header`, `P2PPacketWriter` or `connectionOpened`, and `it_records_the_name_...` asserts the last instruction is `183: return` after `setPeer` and `ConnectionManager.setConnected`"))
+        .with(Evidence::probe("`the_identity_is_whatever_the_peer_claimed` asserts `isIgnored` appears at offset 29 and `putfield peerID` at 47, i.e. the check runs before the name is stored"))
+        .with(Evidence::probe("the gate is proved able to fail: injecting a `NIOSocket.write` line into the fixture, and removing the `isIgnored` call, were both caught (2/2) — so the assertions read the artefact and are not tautologies"))
+        .with(Evidence::probe("UNVERIFIED: no socket opened, so this is what the code does, not a live session confirming nothing arrives back")),
     ];
     for c in &claims {
         c.validate()
