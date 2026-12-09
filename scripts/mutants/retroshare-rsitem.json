@@ -1,0 +1,84 @@
+{
+  "crate": "p2pwire-retroshare",
+  "_note": "lib.rs: `pack_type`'s four byte fields (version/class/kind/subtype) and the four accessors that read them back, the big-endian 8-byte header whose size counts the header itself, the length-prefixed string, and `match_key`, which **widens** its mask with each step so a serialiser registered broadly catches everything under it — the exact-match step ignores the subtype, the next ignores the kind, the last keeps only the version.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-retroshare/src/lib.rs",
+      "why": "the version is shifted sixteen",
+      "old": "        ((version as u32) << 24)",
+      "new": "        ((version as u32) << 16)"
+    },
+    {
+      "file": "crates/p2pwire-retroshare/src/lib.rs",
+      "why": "the class is shifted eight",
+      "old": "            | ((class as u32) << 16)",
+      "new": "            | ((class as u32) << 8)"
+    },
+    {
+      "file": "crates/p2pwire-retroshare/src/lib.rs",
+      "why": "the kind is shifted sixteen",
+      "old": "            | ((kind as u32) << 8)",
+      "new": "            | ((kind as u32) << 16)"
+    },
+    {
+      "file": "crates/p2pwire-retroshare/src/lib.rs",
+      "why": "the class reads the wrong byte",
+      "old": "        ((self.type_id >> 16) & 0xFF) as u8",
+      "new": "        ((self.type_id >> 8) & 0xFF) as u8"
+    },
+    {
+      "file": "crates/p2pwire-retroshare/src/lib.rs",
+      "why": "the subtype keeps four bits",
+      "old": "        (self.type_id & 0xFF) as u8",
+      "new": "        (self.type_id & 0x0F) as u8"
+    },
+    {
+      "file": "crates/p2pwire-retroshare/src/lib.rs",
+      "why": "the service starts at the version",
+      "old": "        ((self.type_id >> 8) & 0xFFFF) as u16",
+      "new": "        ((self.type_id >> 16) & 0xFFFF) as u16"
+    },
+    {
+      "file": "crates/p2pwire-retroshare/src/lib.rs",
+      "why": "the size is written little endian",
+      "old": "        out[4..].copy_from_slice(&self.size.to_be_bytes());",
+      "new": "        out[4..].copy_from_slice(&self.size.to_le_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-retroshare/src/lib.rs",
+      "why": "an eight byte header is truncated",
+      "old": "        if buf.len() < RS_HEADER_LEN {",
+      "new": "        if buf.len() <= RS_HEADER_LEN {"
+    },
+    {
+      "file": "crates/p2pwire-retroshare/src/lib.rs",
+      "why": "the size is read little endian",
+      "old": "            size: u32::from_be_bytes([buf[4], buf[5], buf[6], buf[7]]),",
+      "new": "            size: u32::from_le_bytes([buf[4], buf[5], buf[6], buf[7]]),"
+    },
+    {
+      "file": "crates/p2pwire-retroshare/src/lib.rs",
+      "why": "a string at the cap is refused",
+      "old": "    if s.len() > u16::MAX as usize {",
+      "new": "    if s.len() >= u16::MAX as usize {"
+    },
+    {
+      "file": "crates/p2pwire-retroshare/src/lib.rs",
+      "why": "a string that exactly fits is truncated",
+      "old": "    if buf.len() < 2 + len {",
+      "new": "    if buf.len() <= 2 + len {"
+    },
+    {
+      "file": "crates/p2pwire-retroshare/src/lib.rs",
+      "why": "the exact match ignores four bits",
+      "old": "        0 => type_id & 0xFFFF_FF00,",
+      "new": "        0 => type_id & 0xFFFF_FFF0,"
+    },
+    {
+      "file": "crates/p2pwire-retroshare/src/lib.rs",
+      "why": "the broadest match keeps the class",
+      "old": "        _ => type_id & 0xFF00_0000,",
+      "new": "        _ => type_id & 0xFFFF_0000,"
+    }
+  ]
+}
