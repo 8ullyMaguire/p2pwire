@@ -1,0 +1,90 @@
+{
+  "crate": "p2pwire-tox",
+  "_note": "crypto.rs and lib.rs: the nonce's big-endian carry, which is the spec's rule and explicitly not libsodium's little-endian increment (tests/against_libsodium.rs pins both side by side), HSalsa20 with the U10 double-round parameter the module warns about, NaCl's prepended MAC over the ciphertext, and the packed node record's big-endian port.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-tox/src/crypto.rs",
+      "why": "the nonce carries little endian",
+      "old": "        for i in (0..NONCE_LEN).rev() {",
+      "new": "        for i in 0..NONCE_LEN {"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/crypto.rs",
+      "why": "the addend is three bytes",
+      "old": "            let a = if i >= NONCE_LEN - 4 { add[i - (NONCE_LEN - 4)] } else { 0 };",
+      "new": "            let a = if i >= NONCE_LEN - 3 {"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/crypto.rs",
+      "why": "the carry is discarded each byte",
+      "old": "            carry += self.0[i] as u16 + a as u16;",
+      "new": "            carry = self.0[i] as u16 + a as u16;"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/crypto.rs",
+      "why": "the byte keeps seven bits",
+      "old": "            self.0[i] = (carry & 0xff) as u8;",
+      "new": "            self.0[i] = (carry & 0x7f) as u8;"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/crypto.rs",
+      "why": "the carry shifts by four",
+      "old": "            carry >>= 8;",
+      "new": "            carry >>= 4;"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/crypto.rs",
+      "why": "the addend is little endian",
+      "old": "        let add = n.to_be_bytes();",
+      "new": "        let add = n.to_le_bytes();"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/crypto.rs",
+      "why": "hsalsa20 runs forty rounds",
+      "old": "    salsa20::hsalsa::<cipher::consts::U10>(k, n).into()",
+      "new": "    salsa20::hsalsa::<cipher::consts::U20>(k, n).into()"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/crypto.rs",
+      "why": "the mac authenticates the plaintext",
+      "old": "    mac.update_padded(&ct);",
+      "new": "    mac.update_padded(plaintext);"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/crypto.rs",
+      "why": "the mac is appended after the ciphertext",
+      "old": "    out.extend_from_slice(tag.as_slice());\n    out.extend_from_slice(&ct);",
+      "new": "    out.extend_from_slice(&ct);\n    out.extend_from_slice(tag.as_slice());"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/crypto.rs",
+      "why": "the shared secret is used without hsalsa20",
+      "old": "        CombinedKey(hsalsa20_zero_nonce(shared.as_bytes()))",
+      "new": "        CombinedKey(*shared.as_bytes())"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "the node port is little endian",
+      "old": "        let port = u16::from_be_bytes([p[0], p[1]]);",
+      "new": "        let port = u16::from_le_bytes([p[0], p[1]]);"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "the port is read where the address begins",
+      "old": "        let port_at = 1 + addr_len;",
+      "new": "        let port_at = 1;"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "an empty packet parses as a ping",
+      "old": "        let Some((&kind, payload)) = buf.split_first() else {\n            return Err(ToxError::Truncated);",
+      "new": "        let Some((&kind, payload)) = buf.split_first() else {\n            return Ok(Packet { kind: 0, payload: Vec::new() });"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "the key is read one byte early",
+      "old": "        let key_at = port_at + 2;",
+      "new": "        let key_at = port_at + 1;"
+    }
+  ]
+}
