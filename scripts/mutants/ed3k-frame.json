@@ -1,0 +1,53 @@
+{
+  "crate": "p2pwire-ed3k",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed3k/src/frame.rs",
+      "why": "the z bit is the second bit",
+      "old": "pub const FLAG_ZSTD: u64 = 1;",
+      "new": "pub const FLAG_ZSTD: u64 = 2;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/frame.rs",
+      "why": "the type is shifted twice",
+      "old": "    let msg_type = tag >> 1;",
+      "new": "    let msg_type = tag >> 2;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/frame.rs",
+      "why": "a ninth byte alone is enough to fail",
+      "old": "        if i >= 10 {",
+      "new": "        if i >= 9 {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/frame.rs",
+      "why": "a tenth byte of two is accepted",
+      "old": "        if i == 9 && low > 1 {",
+      "new": "        if i == 9 && low > 2 {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/frame.rs",
+      "why": "the body cap is two mebibytes",
+      "old": "    if len > MAX_FRAME_BODY as u64 {",
+      "new": "    if len > 2 * MAX_FRAME_BODY as u64 {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/frame.rs",
+      "why": "a header one byte past the cap is accepted",
+      "old": "    if len > MAX_FRAME_BODY as u64 {",
+      "new": "    if len > MAX_FRAME_BODY as u64 + 1 {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/frame.rs",
+      "why": "the tag is written without the z bit",
+      "old": "    let tag = (h.msg_type << 1) | u64::from(h.zstd);",
+      "new": "    let tag = h.msg_type << 1;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/frame.rs",
+      "why": "a truncated varint is an error not Incomplete",
+      "old": "    Err(FrameError::Incomplete)",
+      "new": "    Err(FrameError::BadVarint)"
+    }
+  ]
+}
