@@ -1,0 +1,24 @@
+{
+  "crate": "p2pwire-winny",
+  "test": "indirectrequest",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-winny/src/indirectrequest.rs",
+      "why": "the name starts at the last hash byte",
+      "old": "            name: bytes[25..].to_vec(),",
+      "new": "            name: bytes[24..].to_vec(),"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/indirectrequest.rs",
+      "why": "the hash is fifteen bytes",
+      "old": "            hash: bytes[9..25].try_into().unwrap(),",
+      "new": "            hash: bytes[9..24].try_into().unwrap(),"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/indirectrequest.rs",
+      "why": "the fixed prefix forgets its tag",
+      "old": "        let need = 1 + FIXED_PREFIX;",
+      "new": "        let need = FIXED_PREFIX;"
+    }
+  ]
+}

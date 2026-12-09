@@ -1,0 +1,24 @@
+{
+  "crate": "p2pwire-winny",
+  "test": "cacheblock",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-winny/src/cacheblock.rs",
+      "why": "the header guard is 63",
+      "old": "        if bytes.len() < 64 {",
+      "new": "        if bytes.len() < 63 {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/cacheblock.rs",
+      "why": "port_zero is inverted",
+      "old": "                port_zero: bytes[61] != 0,",
+      "new": "                port_zero: bytes[61] == 0,"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/cacheblock.rs",
+      "why": "flag302 is inverted",
+      "old": "                flag302: bytes[63] != 0,",
+      "new": "                flag302: bytes[63] == 0,"
+    }
+  ]
+}
