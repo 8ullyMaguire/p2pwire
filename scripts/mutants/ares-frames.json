@@ -1,0 +1,72 @@
+{
+  "crate": "p2pwire-ares",
+  "_note": "lib.rs: the three-byte header (a little-endian length word then the command), the encrypted frame whose declared length is `payload + 2` because the two check bytes are counted, and the parser that must remove those check bytes from the payload. The length word is little-endian, which is the opposite of almost every other protocol in this workspace.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ares/src/lib.rs",
+      "why": "the length is read big endian",
+      "old": "    Ok(u16::from_le_bytes([buf[0], buf[1]]))",
+      "new": "    Ok(u16::from_be_bytes([buf[0], buf[1]]))"
+    },
+    {
+      "file": "crates/p2pwire-ares/src/lib.rs",
+      "why": "a two byte length word is truncated",
+      "old": "    if buf.len() < 2 {",
+      "new": "    if buf.len() <= 2 {"
+    },
+    {
+      "file": "crates/p2pwire-ares/src/lib.rs",
+      "why": "the length is written big endian",
+      "old": "    v.to_le_bytes()",
+      "new": "    v.to_be_bytes()"
+    },
+    {
+      "file": "crates/p2pwire-ares/src/lib.rs",
+      "why": "a payload at the cap is refused",
+      "old": "    if payload.len() > MAX_PAYLOAD {",
+      "new": "    if payload.len() >= MAX_PAYLOAD {"
+    },
+    {
+      "file": "crates/p2pwire-ares/src/lib.rs",
+      "why": "the command comes before the length",
+      "old": "    out.extend_from_slice(&write_length(payload.len() as u16));\n    out.push(command);",
+      "new": "    out.push(command);\n    out.extend_from_slice(&write_length(payload.len() as u16));"
+    },
+    {
+      "file": "crates/p2pwire-ares/src/lib.rs",
+      "why": "the encrypted length omits the check bytes",
+      "old": "    let declared = payload.len() + ARES_CHECK_LEN;",
+      "new": "    let declared = payload.len();"
+    },
+    {
+      "file": "crates/p2pwire-ares/src/lib.rs",
+      "why": "the check bytes follow the payload",
+      "old": "    out.extend_from_slice(&check_bytes);\n    out.extend_from_slice(payload);",
+      "new": "    out.extend_from_slice(payload);\n    out.extend_from_slice(&check_bytes);"
+    },
+    {
+      "file": "crates/p2pwire-ares/src/lib.rs",
+      "why": "the frame is one byte longer than declared",
+      "old": "    let total = body_start + len;",
+      "new": "    let total = body_start + len + 1;"
+    },
+    {
+      "file": "crates/p2pwire-ares/src/lib.rs",
+      "why": "the command is read from the length's second byte",
+      "old": "    let command = buf[2];",
+      "new": "    let command = buf[1];"
+    },
+    {
+      "file": "crates/p2pwire-ares/src/lib.rs",
+      "why": "the check bytes are left in the payload",
+      "old": "                payload: &body[ARES_CHECK_LEN..],",
+      "new": "                payload: body,"
+    },
+    {
+      "file": "crates/p2pwire-ares/src/lib.rs",
+      "why": "the check bytes are reversed",
+      "old": "                check_bytes: Some([body[0], body[1]]),",
+      "new": "                check_bytes: Some([body[1], body[0]]),"
+    }
+  ]
+}
