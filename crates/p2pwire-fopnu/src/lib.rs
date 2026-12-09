@@ -1,9 +1,13 @@
 //! Fopnu v1.68 datagram wire format, recovered by measurement.
 //!
-//! Everything here is backed by `evidence/kdf-proof.json` and checked by
-//! `tools/verify_kdf_proof.py`. Claims that are not measured are marked
-//! `UNVERIFIED` in the doc comments and must stay that way until a probe
-//! proves them.
+//! Everything here is backed by redacted captures in `fixtures/` and by the claim
+//! tests in `tests/published.rs`, which is what a reader can actually run. The
+//! unredacted captures stay private because they carry other people's addresses,
+//! file names and user names; where a doc comment names one, it says so.
+//! `tests/evidence_paths.rs` fails the build if a citation resolves to neither a
+//! committed file nor a declared private path. Claims that are not measured are
+//! marked `UNVERIFIED` in the doc comments and must stay that way until a probe
+//! proves it.
 
 pub mod response;
 pub mod search;

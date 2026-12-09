@@ -1,6 +1,8 @@
 //! The record cipher and the per-datagram key derivation.
 //!
-//! Measured facts (evidence/kdf-proof.json, tools/verify_kdf_proof.py):
+//! Measured facts, reproducible from the repository: the redacted inputs are
+//! `fixtures/kdf-1.jsonl` and the assertions that consume them are the claim tests in
+//! `tests/published.rs`. The unredacted captures are private (see below).
 //!
 //! * The cipher is AES-128-CTR with an all-zero IV, key length 16, block size 1.
 //!   Proven by `EVP_CIPHER` at `0x2b4c800`: `nid=904` (`NID_aes_128_ctr`),
@@ -13,8 +15,9 @@
 //!   key = d[0:16] XOR d[16:32]               // 16 bytes
 //!   ```
 //!
-//!   This matched **237/237** key derivations in `captures/kdf-1.jsonl` and
-//!   **216/216** in `captures/repro-1.jsonl`. SHA-256, BLAKE2s, BLAKE2b-32,
+//!   This matched **237/237** key derivations in the private `captures/kdf-1.jsonl` and
+//!   **216/216** in the private `captures/repro-1.jsonl`; their redacted copies are
+//!   `fixtures/kdf-1.jsonl` and `fixtures/spawn-prove.jsonl`. SHA-256, BLAKE2s, BLAKE2b-32,
 //!   SHA-512[:32] and the fold variants each scored 0/237.
 //! * Because the IV is zero and the key is fresh per datagram, the keystream is
 //!   fully determined by the key: there is no counter to carry between records.
