@@ -1,0 +1,35 @@
+{
+  "crate": "p2pwire-opennap",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-opennap/src/lib.rs",
+      "why": "a doubled space is normalised away by split_fields",
+      "old": "        .split(' ')\n        .collect()",
+      "new": "        .split(' ')\n        .filter(|s| !s.is_empty())\n        .collect()"
+    },
+    {
+      "file": "crates/p2pwire-opennap/src/lib.rs",
+      "why": "split_fields_n keeps one fewer field",
+      "old": "        .splitn(n, ' ')\n        .collect()",
+      "new": "        .splitn(n.saturating_sub(1), ' ')\n        .collect()"
+    },
+    {
+      "file": "crates/p2pwire-opennap/src/lib.rs",
+      "why": "the packet header is three bytes",
+      "old": "pub const HEADER_LEN: usize = 4;",
+      "new": "pub const HEADER_LEN: usize = 3;"
+    },
+    {
+      "file": "crates/p2pwire-opennap/src/lib.rs",
+      "why": "the data cap is four kilobytes",
+      "old": "pub const MAX_DATA: usize = 8192;",
+      "new": "pub const MAX_DATA: usize = 4096;"
+    },
+    {
+      "file": "crates/p2pwire-opennap/src/lib.rs",
+      "why": "a declared length one past the cap is accepted",
+      "old": "        if declared > MAX_DATA {",
+      "new": "        if declared > MAX_DATA + 1 {"
+    }
+  ]
+}
