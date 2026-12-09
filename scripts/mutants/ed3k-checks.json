@@ -1,0 +1,95 @@
+{
+  "crate": "p2pwire-ed3k",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed3k/src/checks.rs",
+      "why": "the note text cap is 511",
+      "old": "pub const MAX_NOTE_TEXT: usize = 512;",
+      "new": "pub const MAX_NOTE_TEXT: usize = 511;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/checks.rs",
+      "why": "the note nick cap is 63",
+      "old": "pub const MAX_NOTE_NICK: usize = 64;",
+      "new": "pub const MAX_NOTE_NICK: usize = 63;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/checks.rs",
+      "why": "the tag cap is 127",
+      "old": "pub const MAX_TAG: usize = 128;",
+      "new": "pub const MAX_TAG: usize = 127;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/checks.rs",
+      "why": "the codec cap is 33",
+      "old": "pub const MAX_CODEC_TAG: usize = 32;",
+      "new": "pub const MAX_CODEC_TAG: usize = 33;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/checks.rs",
+      "why": "a rating of six is allowed",
+      "old": "pub const MAX_RATING: u32 = 5;",
+      "new": "pub const MAX_RATING: u32 = 6;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/checks.rs",
+      "why": "a keyword record may omit its file",
+      "old": "    if needs_file && record.file.is_none() {",
+      "new": "    if false {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/checks.rs",
+      "why": "a keyword record may also carry a note",
+      "old": "    if needs_file && record.note.is_some() {",
+      "new": "    if false {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/checks.rs",
+      "why": "a note record may also carry a file",
+      "old": "    if needs_note && record.file.is_some() {",
+      "new": "    if false {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/checks.rs",
+      "why": "the keyword row is not checked",
+      "old": "            if !keyword_targets_at(&f.name, level).iter().any(|t| t == request_target) {",
+      "new": "            if false {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/checks.rs",
+      "why": "the keyword row ignores the level",
+      "old": "            if !keyword_targets_at(&f.name, level).iter().any(|t| t == request_target) {",
+      "new": "            if !keyword_targets_at(&f.name, 1).iter().any(|t| t == request_target) {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/checks.rs",
+      "why": "an empty name is allowed",
+      "old": "    if name == 0 || name > 255 {",
+      "new": "    if name > 255 {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/checks.rs",
+      "why": "a name of 256 bytes is allowed",
+      "old": "    if name == 0 || name > 255 {",
+      "new": "    if name == 0 || name > 256 {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/checks.rs",
+      "why": "a root of 31 bytes is allowed",
+      "old": "    if f.root.len() != 32 {",
+      "new": "    if f.root.len() > 32 {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/checks.rs",
+      "why": "a 17-byte ed2k hash is allowed",
+      "old": "    if !f.ed2k.is_empty() && f.ed2k.len() != 16 {",
+      "new": "    if f.ed2k.len() > 16 {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/checks.rs",
+      "why": "the codec shares the tag cap",
+      "old": "        (\"codec\", &f.codec, MAX_CODEC_TAG),",
+      "new": "        (\"codec\", &f.codec, MAX_TAG),"
+    }
+  ]
+}

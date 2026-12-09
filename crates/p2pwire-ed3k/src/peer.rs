@@ -242,6 +242,62 @@ impl FileInfo {
         Ok(f)
     }
 
+    /// Parse a `FileInfo` **without** enforcing the caps or the fixed lengths.
+    ///
+    /// §10.7's Checks table makes the size rules part of the *record* check, and needs to
+    /// name which one failed; [`FileInfo::decode`] refuses the whole body at the first
+    /// violation, which would collapse four distinct rules into one error. This parser is
+    /// that row's input: it accepts anything well-formed as protobuf, and
+    /// [`crate::checks::check_file_sizes`] applies the caps afterwards.
+    pub fn decode_lenient(buf: &[u8]) -> Result<FileInfo, HelloError> {
+        let mut f = FileInfo::default();
+        let mut at = 0usize;
+        while at < buf.len() {
+            let (key, n) = read_varint(&buf[at..]).map_err(|_| HelloError::Malformed)?;
+            at += n;
+            let field = key >> 3;
+            let wire = key & 7;
+            match (field, wire) {
+                (2, 0) | (5, 0) | (6, 0) | (7, 0) | (10, 0) => {
+                    let (v, n) = read_varint(&buf[at..]).map_err(|_| HelloError::Malformed)?;
+                    at += n;
+                    match field {
+                        2 => f.size = v,
+                        5 => f.sources = v as u32,
+                        6 => f.duration = v as u32,
+                        7 => f.bitrate = v as u32,
+                        _ => f.partial = v as u32,
+                    }
+                }
+                (1, 2) | (4, 2) => {
+                    let (b, n) = take_len(buf, at)?;
+                    at += n;
+                    if field == 1 {
+                        f.root = b.to_vec();
+                    } else {
+                        f.ed2k = b.to_vec();
+                    }
+                }
+                (3, 2) | (11, 2) | (12, 2) | (13, 2) | (14, 2) => {
+                    let (b, n) = take_len(buf, at)?;
+                    at += n;
+                    let s = core::str::from_utf8(b)
+                        .map_err(|_| HelloError::Malformed)?
+                        .to_owned();
+                    match field {
+                        3 => f.name = s,
+                        11 => f.artist = s,
+                        12 => f.album = s,
+                        13 => f.title = s,
+                        _ => f.codec = s,
+                    }
+                }
+                _ => at += skip(buf, at, wire)?,
+            }
+        }
+        Ok(f)
+    }
+
     /// Serialise a `FileInfo` in ascending field order, defaults omitted.
     pub fn encode(&self) -> Vec<u8> {
         let mut out = Vec::new();
