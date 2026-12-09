@@ -139,3 +139,20 @@ fn the_wrong_tag_is_refused_by_kind() {
         Err(p2pwire_winny::WinnyError::WrongTag { want: 21, got: 20 })
     ));
 }
+
+// --- the header guard counts its tag ------------------------------------------------------
+//
+// `let need = 1 + HEADER_LEN` is nine; the dispatcher's own floor is `local_03 < 9`. A guard
+// written as `HEADER_LEN` alone admits an eight-byte message, and then `tail = len - 1 - 8`
+// wraps in `usize` instead of returning `Truncated`.
+
+#[test]
+fn an_eight_byte_message_is_refused_before_a_tail_is_computed() {
+    let eight = [21u8, 0, 0, 0, 0, 0, 0, 0];
+    let e = p2pwire_winny::uploadblock::UploadBlock::parse(&eight)
+        .expect_err("eight bytes is a tag and seven bytes of header");
+    assert!(
+        matches!(e, p2pwire_winny::WinnyError::Truncated { need: 9, got: 8 }),
+        "{e:?}"
+    );
+}

@@ -181,3 +181,55 @@ fn the_long_form_is_two_hundred_and_forty_one_bytes_where_the_short_one_is_two_f
     assert_eq!(&long.encode_plain()[64 + 240..64 + 241], b"x");
     assert_eq!(&long.encode_plain()[64 + 241..64 + 252], &[0u8; 11], "truncated at 241");
 }
+
+// --- `Header::parse`, which had no test at all until a mutation showed the hole -------------
+//
+// `Header::encode` was covered; the parser that reads these bytes off the network was not.
+// Every field below is written into a **hand-built** 64-byte array rather than through `encode`,
+// so an inverted flag cannot cancel itself out on a round trip.
+
+
+#[test]
+fn parse_reads_every_field_from_its_own_offset() {
+    let mut b = [0u8; 64];
+    b[..16].copy_from_slice(&[0xF0; 16]);
+    b[16..20].copy_from_slice(&0x1122_3344u32.to_le_bytes());
+    b[20..24].copy_from_slice(&0x0001_0004u32.to_le_bytes());
+    b[24..28].copy_from_slice(&0x9876_5432u32.to_le_bytes());
+    b[28..32].copy_from_slice(&1_700_000_000u32.to_le_bytes());
+    b[32..48].copy_from_slice(&[0xA5; 16]);
+    b[48..59].copy_from_slice(b"11bytesnazo");
+    b[60] = 7;
+    b[61] = 1;
+    b[62] = 7;
+    b[63] = 0;
+
+    let (h, filler) = Header::parse(&b).expect("sixty-four bytes is a header");
+    assert_eq!(filler, [0xF0; 16], "the filler is returned, not interpreted");
+    assert_eq!(h.counter, 0x1122_3344);
+    assert_eq!(h.md5, None, "the parser always takes the counter form");
+    assert_eq!(h.unk13, 0x0001_0004);
+    assert_eq!(h.unk204, 0x9876_5432);
+    assert_eq!(h.time, 1_700_000_000);
+    assert_eq!(h.hash, [0xA5; 16]);
+    assert_eq!(&h.nazo2, b"11bytesnazo");
+    assert_eq!((h.len_b60, h.len_b62), (7, 7), "bytes 60 and 62 are separate fields");
+    assert!(h.port_zero, "byte 61 is 1");
+    assert!(!h.flag302, "byte 63 is 0");
+}
+
+#[test]
+fn the_two_flags_are_not_swapped_and_zero_means_false() {
+    let mut b = [0u8; 64];
+    b[61] = 0;
+    b[63] = 1;
+    let (h, _) = Header::parse(&b).expect("sixty-four bytes is a header");
+    assert!(!h.port_zero, "byte 61 is 0");
+    assert!(h.flag302, "byte 63 is 1");
+}
+
+#[test]
+fn sixty_three_bytes_is_not_a_header() {
+    assert!(Header::parse(&[0u8; 63]).is_none());
+    assert!(Header::parse(&[0u8; 64]).is_some());
+}
