@@ -50,8 +50,17 @@ def git(*args: str) -> str:
     ).stdout
 
 
-def specs() -> list[Path]:
-    return sorted(SPEC_DIR.glob("*.json"))
+def specs(include_gaps: bool = True) -> list[Path]:
+    """Every spec, including the ones parked in `known-gaps/`.
+
+    A gap spec is a set of mutants that survive against the current tree; it is kept so the
+    hole is evidence instead of a memory. `all` runs only the default set, but naming a gap
+    spec explicitly must work, or the evidence cannot be re-checked.
+    """
+    found = sorted(SPEC_DIR.glob("*.json"))
+    if include_gaps:
+        found += sorted((SPEC_DIR / "known-gaps").glob("*.json"))
+    return found
 
 
 def load(spec_path: Path) -> dict:
@@ -88,11 +97,11 @@ def main() -> int:
     if shutil.which("cargo") is None:
         raise SystemExit("cargo not found")
 
-    chosen = specs()
+    chosen = [p for p in specs() if "known-gaps" not in p.parts]
     if args.target != "all":
         chosen = [
             p
-            for p in chosen
+            for p in specs()
             if p.stem == Path(args.target).name.replace("p2pwire-", "")
             or p.stem == args.target
             or Path(args.target).name in load(p)["crate"]

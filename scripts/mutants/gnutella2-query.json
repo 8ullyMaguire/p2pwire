@@ -31,5 +31,6 @@
       "old": "                        let lo = u64::from_be_bytes(child.payload[..8].try_into().unwrap());",
       "new": "                        let lo = u64::from_le_bytes(child.payload[..8].try_into().unwrap());"
     }
-  ]
+  ],
+  "test": "query_fields"
 }
