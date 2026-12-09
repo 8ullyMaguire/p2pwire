@@ -1,0 +1,42 @@
+{
+  "crate": "p2pwire-winny",
+  "test": "bucket",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-winny/src/bucket.rs",
+      "why": "the kanji range starts at 128",
+      "old": "    (129..=159).contains(&ch) || ch >= 224",
+      "new": "    (128..=159).contains(&ch) || ch >= 224"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/bucket.rs",
+      "why": "the second kanji range starts at 223",
+      "old": "    (129..=159).contains(&ch) || ch >= 224",
+      "new": "    (129..=159).contains(&ch) || ch >= 223"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/bucket.rs",
+      "why": "the fold is a no-op",
+      "old": "        c.wrapping_add(224)",
+      "new": "        c"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/bucket.rs",
+      "why": "the terminator is not the zero byte",
+      "old": "        if c == 0 {\n            break;\n        }",
+      "new": "        if c == 1 {\n            break;\n        }"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/bucket.rs",
+      "why": "a leading kanji folds its second byte",
+      "old": "            return u16::from_be_bytes([c, next]);",
+      "new": "            return u16::from_be_bytes([c, fold(next)]);"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/bucket.rs",
+      "why": "the pair's bucket is little-endian",
+      "old": "        return u16::from_be_bytes([fold(c), fold(next)]);",
+      "new": "        return u16::from_le_bytes([fold(c), fold(next)]);"
+    }
+  ]
+}
