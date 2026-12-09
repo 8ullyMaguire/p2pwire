@@ -30,6 +30,7 @@ pub mod bridge;
 pub mod budget;
 pub mod caps;
 pub mod checks;
+pub mod duty;
 pub mod filestream;
 pub mod frag;
 pub mod frame;

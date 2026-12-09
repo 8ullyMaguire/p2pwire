@@ -1,0 +1,78 @@
+{
+  "crate": "p2pwire-ed3k",
+  "_note": "§11's Kad-duty profile and the two-axis publisher bound. The relay condition takes no role on purpose (both profiles offer it); the bound composes index::own_bound_refusal rather than reimplementing it, so the REJECTED-not-BUSY rule has one home.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed3k/src/duty.rs",
+      "why": "in_routing_tables is always true",
+      "old": "    pub fn in_routing_tables(self) -> bool {\n        matches!(self, KadRole::Router)\n    }",
+      "new": "    pub fn in_routing_tables(self) -> bool {\n        true\n    }"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/duty.rs",
+      "why": "keeps_table is always true",
+      "old": "    pub fn keeps_table(self) -> bool {\n        matches!(self, KadRole::Router)\n    }",
+      "new": "    pub fn keeps_table(self) -> bool {\n        true\n    }"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/duty.rs",
+      "why": "answers_with_contacts is always true",
+      "old": "    pub fn answers_with_contacts(self) -> bool {\n        matches!(self, KadRole::Router)\n    }",
+      "new": "    pub fn answers_with_contacts(self) -> bool {\n        true\n    }"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/duty.rs",
+      "why": "may_dial is always true",
+      "old": "    pub fn may_dial(self) -> bool {\n        matches!(self, KadRole::Router)\n    }",
+      "new": "    pub fn may_dial(self) -> bool {\n        true\n    }"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/duty.rs",
+      "why": "reach_test_ok is always true",
+      "old": "    pub fn reach_test_ok(self) -> bool {\n        matches!(self, KadRole::Router)\n    }",
+      "new": "    pub fn reach_test_ok(self) -> bool {\n        true\n    }"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/duty.rs",
+      "why": "a router stores only chosen kinds",
+      "old": "        self == KadRole::Router || chosen",
+      "new": "        chosen"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/duty.rs",
+      "why": "a non router stores every kind",
+      "old": "        self == KadRole::Router || chosen",
+      "new": "        self == KadRole::Router"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/duty.rs",
+      "why": "responsibility ignores what is stored",
+      "old": "        self.stores_kind(chosen)",
+      "new": "        true"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/duty.rs",
+      "why": "relay ignores the free slot",
+      "old": "    offers_relay && open && free_slot",
+      "new": "    offers_relay && open"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/duty.rs",
+      "why": "relay ignores whether it is offered",
+      "old": "    offers_relay && open && free_slot",
+      "new": "    open && free_slot"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/duty.rs",
+      "why": "both axes must be over the bound",
+      "old": "        (Some(_), _) | (_, Some(_)) => Some(OwnBound::Rejected),",
+      "new": "        (Some(_), Some(_)) => Some(OwnBound::Rejected),"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/duty.rs",
+      "why": "the publisher bound answers busy",
+      "old": "        (Some(_), _) | (_, Some(_)) => Some(OwnBound::Rejected),",
+      "new": "        (Some(_), _) | (_, Some(_)) => Some(OwnBound::Busy),"
+    }
+  ]
+}
