@@ -1,0 +1,29 @@
+{
+  "crate": "p2pwire-nntp",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-nntp/src/lib.rs",
+      "why": "the command line cap is 511",
+      "old": "pub const MAX_COMMAND_LINE: usize = 512;",
+      "new": "pub const MAX_COMMAND_LINE: usize = 511;"
+    },
+    {
+      "file": "crates/p2pwire-nntp/src/lib.rs",
+      "why": "the arguments cap is 496",
+      "old": "pub const MAX_ARGUMENTS: usize = 497;",
+      "new": "pub const MAX_ARGUMENTS: usize = 496;"
+    },
+    {
+      "file": "crates/p2pwire-nntp/src/lib.rs",
+      "why": "the response line cap is 1024",
+      "old": "pub const MAX_RESPONSE_LINE: usize = 512;",
+      "new": "pub const MAX_RESPONSE_LINE: usize = 1024;"
+    },
+    {
+      "file": "crates/p2pwire-nntp/src/lib.rs",
+      "why": "the termination octet is a semicolon",
+      "old": "pub const TERMINATION_OCTET: u8 = b'.';",
+      "new": "pub const TERMINATION_OCTET: u8 = b';';"
+    }
+  ]
+}
