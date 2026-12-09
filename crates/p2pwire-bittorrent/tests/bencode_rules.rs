@@ -270,3 +270,18 @@ fn a_deeply_nested_value_does_not_blow_the_stack() {
         Err(e) => panic!("unexpected error for deep nesting: {e:?}"),
     }
 }
+
+#[test]
+fn a_multi_digit_length_is_accumulated_in_base_ten() {
+    // Every length fixture in this file is a single digit, so a base other than ten
+    // decodes them all correctly. `10:` is the smallest length that can tell.
+    assert_eq!(
+        decode(b"10:abcdefghij").unwrap(),
+        Value::Bytes(b"abcdefghij".to_vec())
+    );
+    assert_eq!(
+        decode(b"12:ab").is_err(),
+        true,
+        "twelve asked for but only two present"
+    );
+}

@@ -25,12 +25,6 @@
       "why": "the sign of a negative integer is dropped",
       "old": "        acc = acc.checked_neg().ok_or(DecodeError::IntegerOverflow)?;",
       "new": "        acc = acc;"
-    },
-    {
-      "file": "crates/p2pwire-bittorrent/src/bencode.rs",
-      "why": "the colon after a length is not required",
-      "old": "        if self.peek() != Some(b':') {",
-      "new": "        if false {"
     }
   ]
 }
