@@ -1,0 +1,113 @@
+{
+  "crate": "p2pwire-ed3k",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed3k/src/nat.rs",
+      "why": "the lead needs only two reports",
+      "old": "    if top_n < min {\n        return None;\n    }",
+      "new": "    if top_n < min - 1 {\n        return None;\n    }"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/nat.rs",
+      "why": "the lead needs only one-and-a-half times the next",
+      "old": "    if top_n >= 2 * second {\n        Some(top)",
+      "new": "    if top_n * 2 >= 3 * second {\n        Some(top)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/nat.rs",
+      "why": "the lead ignores the runner-up",
+      "old": "    let second = counts\n        .iter()\n        .filter(|(v, _)| *v != top)\n        .map(|(_, n)| *n)\n        .max()\n        .unwrap_or(0);",
+      "new": "    let second = 0;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/nat.rs",
+      "why": "open evidence needs a reach test specifically",
+      "old": "        self.reach_tests_in_two_sites || self.unasked_connections || self.operator_declared",
+      "new": "        self.reach_tests_in_two_sites"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/nat.rs",
+      "why": "the class table puts cone before open",
+      "old": "    if evidence.any() {\n        return NatClass::Open;\n    }",
+      "new": "    if false {\n        return NatClass::Open;\n    }"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/nat.rs",
+      "why": "symmetric is never reached",
+      "old": "    if lead_address(reports).is_some() {\n        return NatClass::Symmetric;\n    }",
+      "new": "    if false {\n        return NatClass::Symmetric;\n    }"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/nat.rs",
+      "why": "an address lead counts ports",
+      "old": "    for r in reports {\n        match counts.iter_mut().find(|(a, _)| *a == r.addr) {",
+      "new": "    for r in reports {\n        let _ = r.port;\n        match counts.iter_mut().find(|(a, _)| *a == r.endpoint().0) {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/nat.rs",
+      "why": "seen three is accepted",
+      "old": "            0 | 1 | 2 => Ok(()),",
+      "new": "            0 | 1 | 2 | 3 => Ok(()),"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/nat.rs",
+      "why": "a probe nonce is little-endian too",
+      "old": "        self.nonce.to_be_bytes()",
+      "new": "        self.nonce.to_le_bytes()"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/nat.rs",
+      "why": "the nonce is written as a varint",
+      "old": "            put_key((5 << 3) | 1, &mut out);\n            out.extend_from_slice(&self.nonce.to_le_bytes());",
+      "new": "            put_key((5 << 3) | 0, &mut out);\n            put_raw(self.nonce, &mut out);"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/nat.rs",
+      "why": "relays6 takes two when both families are closed",
+      "old": "    let r6_cap = if both_closed { 1 } else { 2 };",
+      "new": "    let r6_cap = 2;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/nat.rs",
+      "why": "a both-family relay is not preferred",
+      "old": "        candidates.sort_by(|a, b| {\n            let ab = a.has4 && a.has6;\n            let bb = b.has4 && b.has6;\n            bb.cmp(&ab).then(b.chosen.cmp(&a.chosen))\n        });",
+      "new": "        candidates.sort_by(|a, b| b.chosen.cmp(&a.chosen));"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/nat.rs",
+      "why": "the newest relay is not preferred",
+      "old": "        candidates.sort_by(|a, b| {\n            let ab = a.has4 && a.has6;\n            let bb = b.has4 && b.has6;\n            bb.cmp(&ab).then(b.chosen.cmp(&a.chosen))\n        });",
+      "new": "        candidates.sort_by(|a, b| {\n            let ab = a.has4 && a.has6;\n            let bb = b.has4 && b.has6;\n            bb.cmp(&ab)\n        });"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/nat.rs",
+      "why": "a relay is listed even without an endpoint in the family",
+      "old": "            .filter(|r| if family4 { r.has4 } else { r.has6 })",
+      "new": "            .filter(|_r| true)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/nat.rs",
+      "why": "a node open in both families still lists relays",
+      "old": "    let needs_any = !(open4 && open6);",
+      "new": "    let needs_any = true;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/nat.rs",
+      "why": "the release answer sets a ttl",
+      "old": "pub fn release_answer() -> Relay {\n    Relay {\n        reserve: false,\n        ttl: 0,\n    }\n}",
+      "new": "pub fn release_answer() -> Relay {\n    Relay {\n        reserve: false,\n        ttl: 60,\n    }\n}"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/nat.rs",
+      "why": "the relay ttl is field three",
+      "old": "        if self.ttl != 0 {\n            put_varint(2, u64::from(self.ttl), &mut out);",
+      "new": "        if self.ttl != 0 {\n            put_varint(3, u64::from(self.ttl), &mut out)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/nat.rs",
+      "why": "a fixed64 nonce may be short",
+      "old": "                (5, 1) => {\n                    if at + 8 > buf.len() {\n                        return Err(HelloError::Malformed);\n                    }",
+      "new": "                (5, 1) => {\n                    if at + 8 > buf.len() {\n                        return Ok(p);\n                    }"
+    }
+  ]
+}

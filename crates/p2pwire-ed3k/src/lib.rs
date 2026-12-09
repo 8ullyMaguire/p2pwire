@@ -31,6 +31,7 @@ pub mod messages;
 pub mod identity;
 pub mod kad;
 pub mod kadmsg;
+pub mod nat;
 pub mod obfs;
 pub mod peer;
 pub mod record;
