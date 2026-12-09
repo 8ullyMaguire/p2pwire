@@ -1,35 +1,96 @@
 {
   "crate": "p2pwire-ipv8",
+  "_note": "lib.rs: the 22-byte prefix (a leading zero, a version, then the 20-byte community id), the big-endian u64, the varlenH string whose length is a big-endian u16, and the auth/distribution split where the payload's offset depends on the key's length — which is why unpack_auth_and_dist cannot use a fixed offset.",
   "mutants": [
     {
       "file": "crates/p2pwire-ipv8/src/lib.rs",
-      "why": "the prefix is twenty-one bytes",
-      "old": "pub const PREFIX_LEN: usize = 1 + 1 + COMMUNITY_ID_LEN;",
-      "new": "pub const PREFIX_LEN: usize = 1 + 1 + COMMUNITY_ID_LEN - 1;"
+      "why": "the version comes before the zero",
+      "old": "        out[0] = self.leading_zero;\n        out[1] = self.version;",
+      "new": "        out[0] = self.version;\n        out[1] = self.leading_zero;"
     },
     {
       "file": "crates/p2pwire-ipv8/src/lib.rs",
-      "why": "the message id starts one byte late",
-      "old": "pub const MSG_ID_OFFSET: usize = PREFIX_LEN;",
-      "new": "pub const MSG_ID_OFFSET: usize = PREFIX_LEN + 1;"
+      "why": "a prefix may omit its leading zero",
+      "old": "        if self.leading_zero != 0 {",
+      "new": "        if false {"
     },
     {
       "file": "crates/p2pwire-ipv8/src/lib.rs",
-      "why": "a message length is read little-endian",
+      "why": "a prefix of exactly the length is truncated",
+      "old": "        if buf.len() < PREFIX_LEN {",
+      "new": "        if buf.len() <= PREFIX_LEN {"
+    },
+    {
+      "file": "crates/p2pwire-ipv8/src/lib.rs",
+      "why": "the community id is read from byte three",
+      "old": "        community_id.copy_from_slice(&buf[2..PREFIX_LEN]);",
+      "new": "        community_id.copy_from_slice(&buf[3..PREFIX_LEN + 1]);"
+    },
+    {
+      "file": "crates/p2pwire-ipv8/src/lib.rs",
+      "why": "the zero and the version are read the wrong way round",
+      "old": "            leading_zero: buf[0],\n            version: buf[1],",
+      "new": "            leading_zero: buf[1],\n            version: buf[0],"
+    },
+    {
+      "file": "crates/p2pwire-ipv8/src/lib.rs",
+      "why": "a body that is only a signature is split",
+      "old": "    if body.len() < signature_len {",
+      "new": "    if body.len() <= signature_len {"
+    },
+    {
+      "file": "crates/p2pwire-ipv8/src/lib.rs",
+      "why": "a u64 is written little endian",
+      "old": "    v.to_be_bytes()",
+      "new": "    v.to_le_bytes()"
+    },
+    {
+      "file": "crates/p2pwire-ipv8/src/lib.rs",
+      "why": "a u64 of exactly eight bytes is truncated",
+      "old": "    if buf.len() < 8 {",
+      "new": "    if buf.len() <= 8 {"
+    },
+    {
+      "file": "crates/p2pwire-ipv8/src/lib.rs",
+      "why": "a string at the varlen cap is refused",
+      "old": "    if data.len() > u16::MAX as usize {",
+      "new": "    if data.len() >= u16::MAX as usize {"
+    },
+    {
+      "file": "crates/p2pwire-ipv8/src/lib.rs",
+      "why": "the string length is written little endian",
+      "old": "    out.extend_from_slice(&(data.len() as u16).to_be_bytes());",
+      "new": "    out.extend_from_slice(&(data.len() as u16).to_le_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-ipv8/src/lib.rs",
+      "why": "a two byte buffer has no length",
+      "old": "    if buf.len() < 2 {",
+      "new": "    if buf.len() <= 2 {"
+    },
+    {
+      "file": "crates/p2pwire-ipv8/src/lib.rs",
+      "why": "the string length is read little endian",
       "old": "    let len = u16::from_be_bytes([buf[0], buf[1]]) as usize;",
       "new": "    let len = u16::from_le_bytes([buf[0], buf[1]]) as usize;"
     },
     {
       "file": "crates/p2pwire-ipv8/src/lib.rs",
-      "why": "a sixty-four-bit field is read little-endian",
-      "old": "    Ok(u64::from_be_bytes([",
-      "new": "    Ok(u64::from_le_bytes(["
+      "why": "a string that exactly fits is an overrun",
+      "old": "    if buf.len() < 2 + len {",
+      "new": "    if buf.len() <= 2 + len {"
     },
     {
       "file": "crates/p2pwire-ipv8/src/lib.rs",
-      "why": "the community id is nineteen bytes",
-      "old": "pub const COMMUNITY_ID_LEN: usize = 20;",
-      "new": "pub const COMMUNITY_ID_LEN: usize = 19;"
+      "why": "the payload starts inside the timestamp",
+      "old": "    let payload = &after_key[8..];",
+      "new": "    let payload = &after_key[7..];"
+    },
+    {
+      "file": "crates/p2pwire-ipv8/src/lib.rs",
+      "why": "the used count omits the timestamp",
+      "old": "        used: key_used + 8 + payload.len(),",
+      "new": "        used: key_used + payload.len(),"
     }
   ]
 }
