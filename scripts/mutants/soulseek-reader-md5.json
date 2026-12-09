@@ -1,0 +1,78 @@
+{
+  "crate": "p2pwire-soulseek",
+  "_note": "lib.rs's ungated half: the little-endian reader (Soulseek is little-endian throughout, unlike i2p and FastTrack), the bool that accepts any non-zero byte, the length-prefixed string whose overrun check is inclusive, MD5's bit length and its sine-derived constant table (the login checksum is MD5 of the credentials and a wrong table is rejected by the server), the connection-type letters, and PierceFireWall's four-byte token.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-soulseek/src/lib.rs",
+      "why": "the u16 is read big endian",
+      "old": "            Ok(u16::from_le_bytes([b[0], b[1]]))",
+      "new": "            Ok(u16::from_be_bytes([b[0], b[1]]))"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/lib.rs",
+      "why": "the u32 is read big endian",
+      "old": "            Ok(u32::from_le_bytes([b[0], b[1], b[2], b[3]]))",
+      "new": "            Ok(u32::from_be_bytes([b[0], b[1], b[2], b[3]]))"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/lib.rs",
+      "why": "the u64 is read big endian",
+      "old": "            Ok(u64::from_le_bytes([",
+      "new": "            Ok(u64::from_be_bytes(["
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/lib.rs",
+      "why": "only a one is true",
+      "old": "            Ok(self.u8()? != 0)",
+      "new": "            Ok(self.u8()? == 1)"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/lib.rs",
+      "why": "a string that exactly fills the buffer is refused",
+      "old": "        pub fn string(&mut self) -> Result<String, ReadError> {\n            let len = self.u32()? as usize;\n            if self.remaining() < len {\n                return Err(ReadError::StringOverrun {\n                    len,\n                    got: self.remaining(),",
+      "new": "        pub fn string(&mut self) -> Result<String, ReadError> {\n            let len = self.u32()? as usize;\n            if self.remaining() <= len {\n                return Err(ReadError::StringOverrun {\n                    len,\n                    got: self.remaining(),"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/lib.rs",
+      "why": "the high hex digit keeps three bits",
+      "old": "        s.push(char::from_digit((b >> 4) as u32, 16).unwrap());",
+      "new": "        s.push(char::from_digit((b >> 3) as u32, 16).unwrap());"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/lib.rs",
+      "why": "the low hex digit keeps three bits",
+      "old": "        s.push(char::from_digit((b & 0xf) as u32, 16).unwrap());",
+      "new": "        s.push(char::from_digit((b & 0x7) as u32, 16).unwrap());"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/lib.rs",
+      "why": "the bit length counts nibbles",
+      "old": "    let bit_len = (input.len() as u64).wrapping_mul(8);",
+      "new": "    let bit_len = (input.len() as u64).wrapping_mul(4);"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/lib.rs",
+      "why": "the sine table is one short",
+      "old": "        ((i as f64 + 1.0).sin().abs() * 4_294_967_296.0) as u32",
+      "new": "        ((i as f64 + 1.0).sin().abs() * 4_294_967_295.0) as u32"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/lib.rs",
+      "why": "the peer letter is lower case",
+      "old": "            ConnectionType::PeerToPeer => 'P',",
+      "new": "            ConnectionType::PeerToPeer => 'p',"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/lib.rs",
+      "why": "an unknown letter is a file transfer",
+      "old": "            _ => return None,",
+      "new": "            _ => ConnectionType::FileTransfer,"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/lib.rs",
+      "why": "the firewall token is two bytes",
+      "old": "        Ok(PierceFireWall { token: r.u32()? })",
+      "new": "        Ok(PierceFireWall { token: r.u16()? as u32 })"
+    }
+  ]
+}
