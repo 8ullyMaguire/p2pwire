@@ -1,0 +1,29 @@
+{
+  "crate": "p2pwire-syncthing",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "the magic number is off by one",
+      "old": "pub const MAGIC: u32 = 0x2EA7_D90B;",
+      "new": "pub const MAGIC: u32 = 0x2EA7_D90C;"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "the fixed-64 wire type is two",
+      "old": "pub const WIRE_FIXED64: u8 = 1;",
+      "new": "pub const WIRE_FIXED64: u8 = 2;"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "the varint wire type is one",
+      "old": "pub const WIRE_VARINT: u8 = 0;",
+      "new": "pub const WIRE_VARINT: u8 = 1;"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "a frame length may exceed signed sixteen bits",
+      "old": "    if len > i16::MAX as u16 {",
+      "new": "    if len > u16::MAX {"
+    }
+  ]
+}
