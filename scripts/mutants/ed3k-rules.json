@@ -1,0 +1,66 @@
+{
+  "crate": "p2pwire-ed3k",
+  "_note": "§16's network-rules mechanism. No date is fixed here: the spec fixes dates per rule and version 1 has none pending, so the module carries the mechanism and the 7-day example, not a schedule.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed3k/src/rules.rs",
+      "why": "the records last five days",
+      "old": "pub const SEVEN_DAY_RECORDS_MS: u64 = 7 * 24 * 60 * 60 * 1000;",
+      "new": "pub const SEVEN_DAY_RECORDS_MS: u64 = 5 * 24 * 60 * 60 * 1000;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/rules.rs",
+      "why": "a sender starts the day before",
+      "old": "        now_ms >= self.date_ms\n    }",
+      "new": "        now_ms > self.date_ms\n    }"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/rules.rs",
+      "why": "the date boundary is exclusive",
+      "old": "        if now_ms < self.date_ms {",
+      "new": "        if now_ms <= self.date_ms {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/rules.rs",
+      "why": "an unannounced rule never applies",
+      "old": "            None => true,",
+      "new": "            None => false,"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/rules.rs",
+      "why": "the bit is inverted",
+      "old": "            Some(bit) => peer_caps & bit != 0,",
+      "new": "            Some(bit) => peer_caps & bit == 0,"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/rules.rs",
+      "why": "announced means no bit",
+      "old": "    pub fn is_announced(&self) -> bool {\n        self.bit.is_some()\n    }",
+      "new": "    pub fn is_announced(&self) -> bool {\n        self.bit.is_none()\n    }"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/rules.rs",
+      "why": "the seven day rule carries a bit",
+      "old": "    NetworkRule { bit: None, date_ms }",
+      "new": "    NetworkRule { bit: Some(1), date_ms }"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/rules.rs",
+      "why": "an announced rule arrives unannounced",
+      "old": "    NetworkRule {\n        bit: Some(bit),\n        date_ms,\n    }",
+      "new": "    NetworkRule {\n        bit: None,\n        date_ms,\n    }"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/rules.rs",
+      "why": "the date does not gate enforcement",
+      "old": "        if now_ms < self.date_ms {\n            return false;\n        }\n        match self.bit {",
+      "new": "        match self.bit {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/rules.rs",
+      "why": "a sender never waits",
+      "old": "    pub fn may_send(&self, now_ms: u64) -> bool {\n        now_ms >= self.date_ms\n    }",
+      "new": "    pub fn may_send(&self, _now_ms: u64) -> bool {\n        true\n    }"
+    }
+  ]
+}

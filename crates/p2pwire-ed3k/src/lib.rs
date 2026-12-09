@@ -43,6 +43,7 @@ pub mod obfs;
 pub mod peer;
 pub mod record;
 pub mod renew;
+pub mod rules;
 pub mod store;
 pub mod table;
 pub mod transfer;
