@@ -30,3 +30,18 @@ fn the_trailing_nfkc_recomposes_a_decomposed_letter() {
     assert_eq!(words("a\u{0301}.txt"), vec!["á", "txt"]);
     assert_eq!(keywords("a\u{0301}.txt"), vec!["\u{e1}"], "one precomposed code point");
 }
+
+#[test]
+fn a_math_bold_capital_proves_nfkc_precedes_folding() {
+    // U+1D400 MATHEMATICAL BOLD CAPITAL A. NFKC gives `A`, then folding gives `a` —
+    // a 1-byte keyword, so nothing survives. Fold first and U+1D400's lowercase is itself
+    // (it has no lowercase mapping), so NFKC then yields `A`: a 1-byte word too, but a
+    // CAPITAL one, and the two implementations would disagree on the target bytes.
+    assert_eq!(words("\u{1d400}.txt"), vec!["a", "txt"], "NFKC before fold gives lowercase");
+    assert_eq!(keywords("\u{1d400}.txt"), Vec::<String>::new());
+
+    // With more letters the difference reaches the keyword itself: `\u{1d400}bc` -> `abc`,
+    // where fold-then-NFKC would give `Abc`.
+    assert_eq!(words("\u{1d400}bc.mkv"), vec!["abc", "mkv"]);
+    assert_eq!(keywords("\u{1d400}bc.mkv"), vec!["abc"]);
+}
