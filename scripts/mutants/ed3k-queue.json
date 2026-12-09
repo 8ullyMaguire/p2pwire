@@ -1,0 +1,150 @@
+{
+  "crate": "p2pwire-ed3k",
+  "_note": "§12.5's arithmetic only. The scheduler (which downloader is offered a slot, whom the uploader dials, the SlotOffer exchange) is not implemented in this module and is not claimed by these mutants.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed3k/src/queue.rs",
+      "why": "the early return budget is an hour",
+      "old": "pub const EARLY_RETURN_BUDGET_MS: u64 = 30 * 60 * 1000;",
+      "new": "pub const EARLY_RETURN_BUDGET_MS: u64 = 60 * 60 * 1000;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/queue.rs",
+      "why": "the entry is kept an hour past",
+      "old": "pub const ENTRY_KEEP_AFTER_COME_BACK_MS: u64 = 30 * 60 * 1000;",
+      "new": "pub const ENTRY_KEEP_AFTER_COME_BACK_MS: u64 = 60 * 60 * 1000;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/queue.rs",
+      "why": "recheck clamps low at a thousand",
+      "old": "pub const RECHECK_MIN: u32 = 1_800;",
+      "new": "pub const RECHECK_MIN: u32 = 1_000;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/queue.rs",
+      "why": "recheck clamps high at a day",
+      "old": "pub const RECHECK_MAX: u32 = 14_400;",
+      "new": "pub const RECHECK_MAX: u32 = 86_400;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/queue.rs",
+      "why": "a slot is eight mebibytes",
+      "old": "pub const SLOT_BYTES: u64 = 16 * 1024 * 1024;",
+      "new": "pub const SLOT_BYTES: u64 = 8 * 1024 * 1024;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/queue.rs",
+      "why": "the shortest serve is two minutes",
+      "old": "pub const SLOT_MIN_SERVE_MS: u64 = 60 * 1000;",
+      "new": "pub const SLOT_MIN_SERVE_MS: u64 = 120 * 1000;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/queue.rs",
+      "why": "the longest turn is two hours",
+      "old": "pub const SLOT_MAX_MS: u64 = 60 * 60 * 1000;",
+      "new": "pub const SLOT_MAX_MS: u64 = 2 * 60 * 60 * 1000;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/queue.rs",
+      "why": "an idle slot waits a minute",
+      "old": "pub const SLOT_NO_RANGE_MS: u64 = 30 * 1000;",
+      "new": "pub const SLOT_NO_RANGE_MS: u64 = 60 * 1000;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/queue.rs",
+      "why": "a stall waits two minutes",
+      "old": "pub const STALL_MS: u64 = 60 * 1000;",
+      "new": "pub const STALL_MS: u64 = 120 * 1000;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/queue.rs",
+      "why": "a paid stall waits ten minutes",
+      "old": "pub const STALL_PAID_MS: u64 = 15 * 60 * 1000;",
+      "new": "pub const STALL_PAID_MS: u64 = 10 * 60 * 1000;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/queue.rs",
+      "why": "the hold is a minute",
+      "old": "pub const HOLD_MS: u64 = 30 * 1000;",
+      "new": "pub const HOLD_MS: u64 = 60 * 1000;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/queue.rs",
+      "why": "the ping is hourly",
+      "old": "pub const PING_MS: u64 = 30 * 60 * 1000;",
+      "new": "pub const PING_MS: u64 = 60 * 60 * 1000;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/queue.rs",
+      "why": "a ping is answered within a minute",
+      "old": "pub const PING_ANSWER_MS: u64 = 30 * 1000;",
+      "new": "pub const PING_ANSWER_MS: u64 = 60 * 1000;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/queue.rs",
+      "why": "one slot is enough",
+      "old": "pub const MIN_SLOTS: usize = 2;",
+      "new": "pub const MIN_SLOTS: usize = 1;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/queue.rs",
+      "why": "the slot rate floor is 8 KiB",
+      "old": "pub const SLOT_RATE_MIN: u64 = 9 * 1024;",
+      "new": "pub const SLOT_RATE_MIN: u64 = 8 * 1024;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/queue.rs",
+      "why": "the slot rate ceiling is 4 MiB",
+      "old": "pub const SLOT_RATE_MAX: u64 = 5 * 1024 * 1024;",
+      "new": "pub const SLOT_RATE_MAX: u64 = 4 * 1024 * 1024;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/queue.rs",
+      "why": "a zero recheck is clamped into the range",
+      "old": "    if value == 0 {\n        0\n    } else {\n        value.clamp(RECHECK_MIN, RECHECK_MAX)\n    }",
+      "new": "    value.clamp(RECHECK_MIN, RECHECK_MAX)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/queue.rs",
+      "why": "the entry removal drops the come back time",
+      "old": "    u64::from(come_back_seconds) * 1000 + ENTRY_KEEP_AFTER_COME_BACK_MS",
+      "new": "    ENTRY_KEEP_AFTER_COME_BACK_MS"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/queue.rs",
+      "why": "the budget is exclusive",
+      "old": "        Some(last) => now_ms.saturating_sub(last) >= EARLY_RETURN_BUDGET_MS,",
+      "new": "        Some(last) => now_ms.saturating_sub(last) > EARLY_RETURN_BUDGET_MS,"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/queue.rs",
+      "why": "the budget trusts a backwards clock",
+      "old": "        Some(last) => now_ms.saturating_sub(last) >= EARLY_RETURN_BUDGET_MS,",
+      "new": "        Some(last) => now_ms.wrapping_sub(last) >= EARLY_RETURN_BUDGET_MS,"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/queue.rs",
+      "why": "a turn ends when either is done",
+      "old": "    bytes_sent >= SLOT_BYTES && served_ms >= SLOT_MIN_SERVE_MS",
+      "new": "    bytes_sent >= SLOT_BYTES || served_ms >= SLOT_MIN_SERVE_MS"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/queue.rs",
+      "why": "a paid turn uses the ordinary stall",
+      "old": "    if paid_or_proxied {\n        no_byte_ms >= STALL_PAID_MS\n    } else {\n        no_byte_ms >= STALL_MS\n    }",
+      "new": "    no_byte_ms >= STALL_MS"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/queue.rs",
+      "why": "one failure ends the offers",
+      "old": "    failures >= 2",
+      "new": "    failures >= 1"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/queue.rs",
+      "why": "the rate floor is exclusive",
+      "old": "    (SLOT_RATE_MIN..=SLOT_RATE_MAX).contains(&rate)",
+      "new": "    (SLOT_RATE_MIN + 1..=SLOT_RATE_MAX).contains(&rate)"
+    }
+  ]
+}
