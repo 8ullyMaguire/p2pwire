@@ -1,0 +1,138 @@
+{
+  "crate": "p2pwire-ed3k",
+  "_note": "§10.4's renewal arithmetic. The 'three stores and nothing else' case is a READING: the spec excuses a retry only when 'the others answered REJECTED or OLDER', so an empty others list is taken to mean nothing refused it (a vacuous reading would leave such a target with no retry at all). The test asserts both sides of that choice.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed3k/src/renew.rs",
+      "why": "the deadline is five hours",
+      "old": "pub const RENEW_AFTER_MS: u64 = 4 * 3600 * 1000;",
+      "new": "pub const RENEW_AFTER_MS: u64 = 5 * 3600 * 1000;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/renew.rs",
+      "why": "the lifetime is four hours",
+      "old": "pub const RECORD_LIFETIME_MS: u64 = 5 * 3600 * 1000;",
+      "new": "pub const RECORD_LIFETIME_MS: u64 = 4 * 3600 * 1000;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/renew.rs",
+      "why": "the batch cap is 255",
+      "old": "pub const BATCH_ALSO_MAX: usize = 256;",
+      "new": "pub const BATCH_ALSO_MAX: usize = 255;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/renew.rs",
+      "why": "a target stored an hour ago is skipped",
+      "old": "pub const BATCH_SKIP_STORED_WITHIN_MS: u64 = 2 * 3600 * 1000;",
+      "new": "pub const BATCH_SKIP_STORED_WITHIN_MS: u64 = 3600 * 1000;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/renew.rs",
+      "why": "five stores are enough",
+      "old": "pub const OWN_LOOKUP_STORED_MIN: usize = 4;",
+      "new": "pub const OWN_LOOKUP_STORED_MIN: usize = 5;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/renew.rs",
+      "why": "five further nodes may be asked",
+      "old": "pub const FURTHER_STORES_MAX: usize = 4;",
+      "new": "pub const FURTHER_STORES_MAX: usize = 5;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/renew.rs",
+      "why": "the first wait is five minutes",
+      "old": "pub const RESTORE_FIRST_WAIT_MS: u64 = 10 * 60 * 1000;",
+      "new": "pub const RESTORE_FIRST_WAIT_MS: u64 = 5 * 60 * 1000;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/renew.rs",
+      "why": "the restore cap is two hours",
+      "old": "pub const RESTORE_MAX_WAIT_MS: u64 = 4 * 3600 * 1000;",
+      "new": "pub const RESTORE_MAX_WAIT_MS: u64 = 2 * 3600 * 1000;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/renew.rs",
+      "why": "the deadline window is exclusive",
+      "old": "    now_ms >= renew_due_ms(last_success_ms)",
+      "new": "    now_ms > renew_due_ms(last_success_ms)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/renew.rs",
+      "why": "five stores are required",
+      "old": "    if stored >= OWN_LOOKUP_STORED_MIN {",
+      "new": "    if stored > OWN_LOOKUP_STORED_MIN {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/renew.rs",
+      "why": "a short store with no refusals is left alone",
+      "old": "    if answers.iter().all(|a| *a == Answer::Stored) {\n        return true;\n    }",
+      "new": "    if false {\n        return true;\n    }"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/renew.rs",
+      "why": "busy forces a lookup",
+      "old": "            Answer::Stored | Answer::Rejected | Answer::Older | Answer::Busy",
+      "new": "            Answer::Stored | Answer::Rejected | Answer::Older"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/renew.rs",
+      "why": "declined does not force a lookup",
+      "old": "            Answer::Stored | Answer::Rejected | Answer::Older | Answer::Busy",
+      "new": "            Answer::Stored | Answer::Rejected | Answer::Older | Answer::Busy | Answer::Declined"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/renew.rs",
+      "why": "four further nodes are too many",
+      "old": "    n <= FURTHER_STORES_MAX",
+      "new": "    n < FURTHER_STORES_MAX"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/renew.rs",
+      "why": "the first restore waits ten minutes",
+      "old": "        return 0; // at once",
+      "new": "        return RESTORE_FIRST_WAIT_MS; // at once"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/renew.rs",
+      "why": "the quiet boundary is exclusive",
+      "old": "    if since_last_change_ms >= RESTORE_MAX_WAIT_MS {",
+      "new": "    if since_last_change_ms > RESTORE_MAX_WAIT_MS {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/renew.rs",
+      "why": "the doubling starts one re-store early",
+      "old": "    let shift = (restores - 1).min(8) as u32;",
+      "new": "    let shift = restores.min(8) as u32;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/renew.rs",
+      "why": "a target at exactly the radius rides along",
+      "old": "        .filter(|(_, d)| *d < radius)",
+      "new": "        .filter(|(_, d)| *d <= radius)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/renew.rs",
+      "why": "a target stored exactly two hours ago is skipped",
+      "old": "            Some(at) => now_ms.saturating_sub(at) >= BATCH_SKIP_STORED_WITHIN_MS,",
+      "new": "            Some(at) => now_ms.saturating_sub(at) > BATCH_SKIP_STORED_WITHIN_MS,"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/renew.rs",
+      "why": "a target awaiting its own lookup rides along",
+      "old": "        .filter(|c| !c.awaiting_own_lookup)",
+      "new": "        .filter(|c| true || !c.awaiting_own_lookup)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/renew.rs",
+      "why": "the batch cap is off by one",
+      "old": "        .take(BATCH_ALSO_MAX)",
+      "new": "        .take(BATCH_ALSO_MAX + 1)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/renew.rs",
+      "why": "the batch is sorted furthest first",
+      "old": "    kept.sort_by(|a, b| a.1.cmp(&b.1).then(a.0.cmp(&b.0)));",
+      "new": "    kept.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));"
+    }
+  ]
+}
