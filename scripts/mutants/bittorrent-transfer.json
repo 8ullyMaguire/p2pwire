@@ -1,0 +1,138 @@
+{
+  "crate": "p2pwire-bittorrent",
+  "_note": "transfer.rs: fetch_piece's assembly rules, its one security check, and answer_request's range rule. The module's rules live in an inline #[cfg(test)] module, which these mutants measure for the first time — before this spec, 480 lines of the flagship crate had no mutation gate at all.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-bittorrent/src/transfer.rs",
+      "why": "a zero length piece is an error",
+      "old": "\tif want == 0 {",
+      "new": "\tif want == u32::MAX as usize {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/transfer.rs",
+      "why": "a piece wants one block too many",
+      "old": "\tlet want = piece_len.div_ceil(block);",
+      "new": "\tlet want = piece_len.div_ceil(block) + 1;"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/transfer.rs",
+      "why": "a partial last block is asked for whole",
+      "old": "\t\t\t\t\tlet length = block.min(piece_len - begin);",
+      "new": "\t\t\t\t\tlet length = block;"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/transfer.rs",
+      "why": "the unchoke re-asks for blocks already held",
+      "old": "\t\t\t\tfor (n, _) in got.iter().enumerate().filter(|(_, done)| !**done) {",
+      "new": "\t\t\t\tfor (n, _) in got.iter().enumerate() {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/transfer.rs",
+      "why": "the unchoke asks only for blocks already held",
+      "old": "\t\t\t\tfor (n, _) in got.iter().enumerate().filter(|(_, done)| !**done) {",
+      "new": "\t\t\t\tfor (n, _) in got.iter().enumerate().filter(|(_, done)| **done) {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/transfer.rs",
+      "why": "a piece for another index is accepted",
+      "old": "\t\t\t\tif got_index != index {",
+      "new": "\t\t\t\tif false {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/transfer.rs",
+      "why": "an unaligned block is accepted",
+      "old": "\t\t\t\tif offset % block != 0 || n >= want || data.len() != block.min(piece_len - offset) {",
+      "new": "\t\t\t\tif n >= want || data.len() != block.min(piece_len - offset) {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/transfer.rs",
+      "why": "a short block is accepted",
+      "old": "\t\t\t\tif offset % block != 0 || n >= want || data.len() != block.min(piece_len - offset) {",
+      "new": "\t\t\t\tif offset % block != 0 || n >= want {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/transfer.rs",
+      "why": "a duplicated block is accepted",
+      "old": "\t\t\t\tif got[n] {",
+      "new": "\t\t\t\tif false {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/transfer.rs",
+      "why": "blocks are assembled at the wrong offset",
+      "old": "\t\t\t\tpiece_bytes[offset..offset + data.len()].copy_from_slice(data);",
+      "new": "\t\t\t\tpiece_bytes[0..data.len()].copy_from_slice(data);"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/transfer.rs",
+      "why": "a block is not marked done",
+      "old": "\t\t\t\tgot[n] = true;",
+      "new": "\t\t\t\tgot[n] = false;"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/transfer.rs",
+      "why": "the piece is accepted whatever it hashes to",
+      "old": "\tif root == *expected {",
+      "new": "\tif true {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/transfer.rs",
+      "why": "a mismatched piece is returned as content",
+      "old": "\tif root == *expected {",
+      "new": "\tif root != *expected {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/transfer.rs",
+      "why": "the fetched bytes are not hashed at all",
+      "old": "\tlet root = v2::piece_root(&piece_bytes, piece_length);\n\tif root == *expected {",
+      "new": "\tlet root = *expected;\n\tif root == *expected {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/transfer.rs",
+      "why": "a zero length range is served",
+      "old": "\tif length == 0 || piece_length == 0 {",
+      "new": "\tif piece_length == 0 {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/transfer.rs",
+      "why": "a zero piece length is served",
+      "old": "\tif length == 0 || piece_length == 0 {",
+      "new": "\tif length == 0 {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/transfer.rs",
+      "why": "an index past the content is served",
+      "old": "\tif piece_start >= content_len {",
+      "new": "\tif piece_start > content_len {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/transfer.rs",
+      "why": "a range may run past the last piece",
+      "old": "\tlet piece_end = (piece_start + piece_length).min(content_len);",
+      "new": "\tlet piece_end = piece_start + piece_length;"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/transfer.rs",
+      "why": "a wrapping range is served",
+      "old": "\tlet Some(end) = begin.checked_add(length) else {",
+      "new": "\tlet Some(end) = begin.checked_add(length).or(Some(0usize)) else {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/transfer.rs",
+      "why": "a range may cross the piece boundary",
+      "old": "\tif end > piece_end - piece_start {",
+      "new": "\tif end > piece_end {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/transfer.rs",
+      "why": "a range past the content end is served",
+      "old": "\tpiece_start + begin + length <= content_len",
+      "new": "\tpiece_start + begin + length <= content_len + 1"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/transfer.rs",
+      "why": "a range is served from the wrong offset",
+      "old": "\tSome(piece(index, begin, &content[start..start + length as usize]))",
+      "new": "\tSome(piece(index, begin, &content[0..length as usize]))"
+    }
+  ]
+}

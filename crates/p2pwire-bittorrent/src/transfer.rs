@@ -165,9 +165,6 @@ pub fn fetch_piece<S: Read + Write>(
 	}
 
 	// The only step that makes the bytes trustworthy. Everything above could be a peer's
-	// invention; this is the check that turns it into content.
-	//
-	// The only step that makes the bytes trustworthy. Everything above could be a peer's
 	// invention; this is the check that turns it into content. The rule itself lives in `v2`, so
 	// the verifier and the metainfo builder cannot drift apart: a short final piece is padded to
 	// the full piece width with zero *leaf hashes*, and both compute exactly that.
