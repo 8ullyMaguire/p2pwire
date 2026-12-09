@@ -1,0 +1,83 @@
+{
+  "crate": "p2pwire-ed3k",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed3k/src/kad.rs",
+      "why": "the keyword minimum is three bytes",
+      "old": "pub const KEYWORD_MIN_BYTES: usize = 2;",
+      "new": "pub const KEYWORD_MIN_BYTES: usize = 3;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kad.rs",
+      "why": "an extension may be nine characters",
+      "old": "pub const EXT_MAX_CHARS: usize = 8;",
+      "new": "pub const EXT_MAX_CHARS: usize = 9;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kad.rs",
+      "why": "the keyword cap is thirty-nine",
+      "old": "pub const MAX_KEYWORDS: usize = 40;",
+      "new": "pub const MAX_KEYWORDS: usize = 39;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kad.rs",
+      "why": "NFKC runs only once, before folding",
+      "old": "    let folded: String = name.nfkc().flat_map(|c| c.to_lowercase()).collect();",
+      "new": "    let folded: String = name.chars().flat_map(|c| c.to_lowercase()).collect();"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kad.rs",
+      "why": "a format character is kept",
+      "old": "        .filter(|&c| get_general_category(c) != GeneralCategory::Format)",
+      "new": "        .filter(|&_| true)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kad.rs",
+      "why": "a mark is a separator",
+      "old": "            | GeneralCategory::NonspacingMark",
+      "new": "            | GeneralCategory::OtherPunctuation"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kad.rs",
+      "why": "the han range stops before 9fff",
+      "old": "        | 0x4E00..=0x9FFF",
+      "new": "        | 0x4E00..=0x4EFF"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kad.rs",
+      "why": "a run of one becomes no word",
+      "old": "                if run.len() == 1 {\n                    words.push(run[0].to_string());\n                } else {",
+      "new": "                if run.len() == 1 {\n                } else {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kad.rs",
+      "why": "the pairs do not overlap",
+      "old": "                    for w in run.windows(2) {",
+      "new": "                    for w in run.chunks(2).filter(|c| c.len() == 2) {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kad.rs",
+      "why": "the extension word is not removed",
+      "old": "        if ext_words.contains(&w) {\n            continue;\n        }",
+      "new": "        if false {\n            continue;\n        }"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kad.rs",
+      "why": "ss is not folded",
+      "old": "            'ß' => out.push_str(\"ss\"),",
+      "new": "            'ß' => out.push('ß'),"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kad.rs",
+      "why": "the keyword level is one",
+      "old": "pub fn keyword_targets(name: &str) -> Vec<[u8; 16]> {\n    keyword_targets_at(name, 0)",
+      "new": "pub fn keyword_targets(name: &str) -> Vec<[u8; 16]> {\n    keyword_targets_at(name, 1)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kad.rs",
+      "why": "the source target is the last sixteen",
+      "old": "    out.copy_from_slice(&root[..16]);",
+      "new": "    out.copy_from_slice(&root[16..]);"
+    }
+  ]
+}

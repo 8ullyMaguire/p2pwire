@@ -28,6 +28,7 @@ pub mod frame;
 pub mod hash;
 pub mod messages;
 pub mod identity;
+pub mod kad;
 pub mod obfs;
 pub mod peer;
 pub mod tree;

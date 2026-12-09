@@ -21,6 +21,8 @@ crc32c.workspace = true
 ed25519-dalek = { workspace = true, features = ["hazmat"] }
 hex.workspace = true
 p2pwire-core = { path = "../p2pwire-core", version = "0.1.0" }
+unicode-normalization = "0.1.24"
+unicode-general-category = "1.1.0"
 
 [dev-dependencies]
 serde_json.workspace = true
