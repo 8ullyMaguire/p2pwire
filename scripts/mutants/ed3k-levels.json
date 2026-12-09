@@ -1,0 +1,54 @@
+{
+  "crate": "p2pwire-ed3k",
+  "_note": "§11's keyword-level MEMORY only: the level belongs to a (file, keyword) pair at an index node, a Kad answer never moves it, and moving to another node restarts it at 0. extensions/keyword-load.md is not on disk, so its §2 ranking and the FULL/spill answers' policy are not implemented or claimed; moved_down/followed_spill encode §11's words (down one, spill to the named level), not the extension's arithmetic.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed3k/src/levels.rs",
+      "why": "moving keeps the old levels",
+      "old": "        if self.node != Some(node) {\n            self.at.clear();\n            self.node = Some(node);\n        }",
+      "new": "        if self.node != Some(node) {\n            self.node = Some(node);\n        }"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/levels.rs",
+      "why": "every selection clears the levels",
+      "old": "        if self.node != Some(node) {",
+      "new": "        if true {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/levels.rs",
+      "why": "a level with no node reads as one",
+      "old": "        if self.node.is_none() {\n            return 0;\n        }",
+      "new": "        if self.node.is_none() {\n            return 1;\n        }"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/levels.rs",
+      "why": "an unrecorded pair reads as one",
+      "old": "            None => 0,",
+      "new": "            None => 1,"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/levels.rs",
+      "why": "full moves two levels down",
+      "old": "        let next = self.level(file, keyword) + 1;",
+      "new": "        let next = self.level(file, keyword) + 2;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/levels.rs",
+      "why": "a spill lands one level off",
+      "old": "        self.set_level(file, keyword, level);\n        self.level(file, keyword)",
+      "new": "        self.set_level(file, keyword, level + 1);\n        self.level(file, keyword)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/levels.rs",
+      "why": "a kad answer moves the level",
+      "old": "    pub fn kad_answer(&self, file: &[u8], keyword: &[u8]) -> u32 {\n        self.level(file, keyword)\n    }",
+      "new": "    pub fn kad_answer(&self, file: &[u8], keyword: &[u8]) -> u32 {\n        self.level(file, keyword) + 1\n    }"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/levels.rs",
+      "why": "the pair is stored the wrong way round",
+      "old": "        self.at.insert((file.to_vec(), keyword.to_vec()), level);",
+      "new": "        self.at.insert((keyword.to_vec(), file.to_vec()), level);"
+    }
+  ]
+}

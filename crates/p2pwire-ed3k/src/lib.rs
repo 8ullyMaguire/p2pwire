@@ -38,6 +38,7 @@ pub mod identity;
 pub mod index;
 pub mod kad;
 pub mod kadmsg;
+pub mod levels;
 pub mod lookup;
 pub mod messages;
 pub mod nat;
