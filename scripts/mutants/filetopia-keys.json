@@ -1,0 +1,30 @@
+{
+  "crate": "p2pwire-filetopia",
+  "test": "keys",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-filetopia/src/keys.rs",
+      "why": "the cut keeps seven characters",
+      "old": "        if count == 8 {",
+      "new": "        if count == 7 {"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/keys.rs",
+      "why": "the cut keeps nine characters",
+      "old": "        if count == 8 {",
+      "new": "        if count == 9 {"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/keys.rs",
+      "why": "the two directions are swapped",
+      "old": "    Ok((cut(own)?.to_vec(), cut(peer)?.to_vec()))",
+      "new": "    Ok((cut(peer)?.to_vec(), cut(own)?.to_vec()))"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/keys.rs",
+      "why": "a short address is accepted",
+      "old": "    Err(KeyError::TooShort { len: address.len() })",
+      "new": "    Ok(&address.as_bytes()[..address.len()])"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "crate": "p2pwire-filetopia",
+  "test": "rc4",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-filetopia/src/rc4.rs",
+      "why": "the key schedule does not swap",
+      "old": "            s.swap(i, j as usize);",
+      "new": "            let _ = j;"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/rc4.rs",
+      "why": "the PRGA drops the final add",
+      "old": "                let k = self.s\n                    [(self.s[self.i as usize].wrapping_add(self.s[self.j as usize])) as usize];",
+      "new": "                let k = self.s[self.i as usize];"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/rc4.rs",
+      "why": "the state does not advance i",
+      "old": "                self.i = self.i.wrapping_add(1);",
+      "new": "                self.i = self.i;"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/rc4.rs",
+      "why": "each call restarts the stream",
+      "old": "        data.iter()",
+      "new": "        self.i = 0;\n        self.j = 0;\n        data.iter()"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/rc4.rs",
+      "why": "a four-byte key is accepted",
+      "old": "        if key.len() < 5 {",
+      "new": "        if key.len() < 4 {"
+    }
+  ]
+}

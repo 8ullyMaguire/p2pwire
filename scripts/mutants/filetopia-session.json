@@ -1,0 +1,30 @@
+{
+  "crate": "p2pwire-filetopia",
+  "test": "session",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-filetopia/src/session.rs",
+      "why": "write skips the deflate",
+      "old": "            deflate(plaintext)?",
+      "new": "            plaintext.to_vec()"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/session.rs",
+      "why": "read inflates every type",
+      "old": "        let body = if crate::frame::body_is_compressed(frame.kind) {",
+      "new": "        let body = if true {"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/session.rs",
+      "why": "write uses the receive stream",
+      "old": "        let ciphertext = self.tx.apply(&wire_body);",
+      "new": "        let ciphertext = self.rx.apply(&wire_body);"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/session.rs",
+      "why": "new ignores its key",
+      "old": "        Self::new_with(key, key)",
+      "new": "        Self::new_with(b\"1234567890\", key)"
+    }
+  ]
+}

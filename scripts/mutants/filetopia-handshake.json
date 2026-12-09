@@ -1,0 +1,24 @@
+{
+  "crate": "p2pwire-filetopia",
+  "test": "handshake",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-filetopia/src/handshake.rs",
+      "why": "the receiver does not trim",
+      "old": "    let trimmed = text.trim();",
+      "new": "    let trimmed = text;"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/handshake.rs",
+      "why": "an empty greeting is accepted",
+      "old": "        return Err(HandshakeError::Empty);\n    }\n    Ok(nick.as_bytes().to_vec())",
+      "new": "        let _ = HandshakeError::Empty;\n    }\n    Ok(nick.as_bytes().to_vec())"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/handshake.rs",
+      "why": "a greeting may be invalid UTF-8",
+      "old": "    let text = core::str::from_utf8(data).map_err(|_| HandshakeError::NotUtf8)?;",
+      "new": "    let owned = String::from_utf8_lossy(data).into_owned();\n    let text = owned.as_str();"
+    }
+  ]
+}
