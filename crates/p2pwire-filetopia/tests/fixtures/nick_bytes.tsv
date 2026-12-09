@@ -1,0 +1,7 @@
+# nickname<TAB>(nick + ConnSufix).getBytes(UTF-8) as the client encodes it, from java NickVec
+# (OpenJDK 21). ConnSufix is "", so the greeting is the nickname's UTF-8 bytes.
+ünicode	c3bc6e69636f6465
+日本語	e697a5e69cace8aa9e
+a-nickname-16chr	612d6e69636b6e616d652d3136636872
+# a lone surrogate \uD800 encodes to 3f ('?') in Java; Rust cannot hold one in a &str, so
+# that case has no counterpart here and is recorded rather than tested

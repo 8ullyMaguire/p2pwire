@@ -12,6 +12,7 @@
 pub mod base;
 pub mod fastcrypt;
 pub mod frame;
+pub mod handshake;
 pub mod header;
 pub mod keys;
 pub mod rc4;
