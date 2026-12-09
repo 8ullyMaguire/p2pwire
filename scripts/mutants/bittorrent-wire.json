@@ -1,0 +1,42 @@
+{
+  "crate": "p2pwire-bittorrent",
+  "test": "wire_protocol",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-bittorrent/src/wire.rs",
+      "why": "the protocol string is written one byte late",
+      "old": "        out[1..20].copy_from_slice(PROTOCOL);",
+      "new": "        out[2..21].copy_from_slice(PROTOCOL);"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/wire.rs",
+      "why": "the handshake is sixty-seven bytes",
+      "old": "pub const HANDSHAKE_LEN: usize = 68;",
+      "new": "pub const HANDSHAKE_LEN: usize = 67;"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/wire.rs",
+      "why": "the message length is read little-endian",
+      "old": "    let len = u32::from_be_bytes([buf[0], buf[1], buf[2], buf[3]]) as usize;",
+      "new": "    let len = u32::from_le_bytes([buf[0], buf[1], buf[2], buf[3]]) as usize;"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/wire.rs",
+      "why": "the protocol string is not checked",
+      "old": "        if &buf[1..20] != PROTOCOL {",
+      "new": "        if false {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/wire.rs",
+      "why": "the protocol length byte is not written",
+      "old": "        out[0] = PROTOCOL.len() as u8;",
+      "new": "        out[0] = 0;"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/wire.rs",
+      "why": "the extension reserved bit is on the wrong byte",
+      "old": "    pub const EXTENSION: Reserved = Reserved([0, 0, 0, 0, 0, 0x10, 0, 0]);",
+      "new": "    pub const EXTENSION: Reserved = Reserved([0, 0, 0, 0, 0x10, 0, 0, 0]);"
+    }
+  ]
+}
