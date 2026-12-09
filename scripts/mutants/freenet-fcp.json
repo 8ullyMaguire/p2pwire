@@ -1,35 +1,78 @@
 {
   "crate": "p2pwire-freenet",
+  "_note": "lib.rs: FCP's text framing — the length field the encoder owns (including the dotted form a Get carries), the zero-length payload that is still a data message, the Data section and its terminator, the per-message line-ending rule that forbids a mixture, and the two payload bounds (the 1 MiB cap and the bytes actually present).",
   "mutants": [
     {
       "file": "crates/p2pwire-freenet/src/lib.rs",
-      "why": "a value is split on the last equals",
+      "why": "a dotted length field is written by the caller",
+      "old": "            if k == \"DataLength\" || k.ends_with(\".DataLength\") {",
+      "new": "            if k == \"DataLength\" {"
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "an empty payload with a length field is a bare message",
+      "old": "        if self.payload.is_empty() && self.length_field.is_none() {",
+      "new": "        if self.payload.is_empty() {"
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "the declared length is one too many",
+      "old": "            bytes.extend_from_slice(format!(\"{field}={}\\n\", self.payload.len()).as_bytes());",
+      "new": "            format!(\"{field}={}\\n\", self.payload.len() + 1)"
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "the data section is announced with a CRLF",
+      "old": "            bytes.extend_from_slice(b\"Data\\n\");",
+      "new": "                        bytes.extend_from_slice(b\"Data\\r\\n\");"
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "the terminator is written with a CRLF",
+      "old": "            bytes.extend_from_slice(b\"EndMessage\\n\");",
+      "new": "            bytes.extend_from_slice(b\"EndMessage\\r\\n\");"
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "a blank CRLF line skips one byte",
+      "old": "                start += 2;",
+      "new": "                                start += 1;"
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "a mixture of line endings is accepted",
+      "old": "                Some(prev) if prev != this_crlf => return Err(FcpError::MixedLineEndings),",
+      "new": "                Some(prev) if false && prev != this_crlf => return Err(FcpError::MixedLineEndings),"
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "a payload at the cap is refused",
+      "old": "                if declared > MAX_PAYLOAD {",
+      "new": "                if declared >= MAX_PAYLOAD {"
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "a payload that exactly fits is short",
+      "old": "                if declared > available {",
+      "new": "                if declared >= available {"
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "the message is one byte longer than its payload",
+      "old": "                    pos + declared,",
+      "new": "                                        pos + declared + 1,"
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "the terminator is a different word",
+      "old": "            if line == b\"EndMessage\" {",
+      "new": "            if line == b\"End\" {"
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "a field splits on its last equals sign",
       "old": "    let (k, v) = s.split_once('=')?;",
       "new": "    let (k, v) = s.rsplit_once('=')?;"
-    },
-    {
-      "file": "crates/p2pwire-freenet/src/lib.rs",
-      "why": "mixed line endings are accepted",
-      "old": "                Some(prev) if prev != this_crlf => return Err(FcpError::MixedLineEndings),",
-      "new": "                Some(_) => {}"
-    },
-    {
-      "file": "crates/p2pwire-freenet/src/lib.rs",
-      "why": "the payload cap is two mebibytes",
-      "old": "pub const MAX_PAYLOAD: usize = 1 << 20;",
-      "new": "pub const MAX_PAYLOAD: usize = 2 << 20;"
-    },
-    {
-      "file": "crates/p2pwire-freenet/src/lib.rs",
-      "why": "a declared length one past the cap is accepted",
-      "old": "                if declared > MAX_PAYLOAD {",
-      "new": "                if declared > MAX_PAYLOAD + 1 {"
-    },
-    {
-      "file": "crates/p2pwire-freenet/src/lib.rs",
-      "why": "the protocol version is three",
-      "old": "pub const FCP_VERSION: &str = \"2.0\";",
-      "new": "pub const FCP_VERSION: &str = \"2.1\";"
     }
   ]
 }
