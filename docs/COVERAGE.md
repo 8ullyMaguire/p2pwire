@@ -125,7 +125,6 @@ code and is defended by coincidence. `ed3k` is the reference: 8,269 lines, 486 m
 |---|---|---|---|
 | 391000 | 391 | 0 | `fixtures` |
 | 74 | 1105 | 15 | `soulseek` |
-| 71 | 354 | 5 | `opennap` |
 | 70 | 423 | 6 | `overnet` |
 | 66 | 331 | 5 | `ipv8` |
 | 62 | 931 | 15 | `ed2k` |
@@ -150,6 +149,7 @@ code and is defended by coincidence. `ed3k` is the reference: 8,269 lines, 486 m
 | 25 | 378 | 15 | `nntp` |
 | 23 | 1174 | 51 | `filetopia` |
 | 23 | 477 | 21 | `i2p` |
+| 21 | 354 | 17 | `opennap` |
 | 19 | 558 | 29 | `syncthing` |
 | 17 | 8269 | 486 | `ed3k` |
 | 12 | 362 | 31 | `core` |
