@@ -1,0 +1,59 @@
+{
+  "crate": "p2pwire-ed3k",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed3k/src/identity.rs",
+      "why": "r is the top three bits",
+      "old": "pub fn r_bits(id: &NodeId) -> u8 {\n    id[15] & 0x07",
+      "new": "pub fn r_bits(id: &NodeId) -> u8 {\n    id[15] & 0x38"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/identity.rs",
+      "why": "the ipv4 first byte keeps one bit",
+      "old": "                b[0] & 0x03,",
+      "new": "                b[0] & 0x01,"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/identity.rs",
+      "why": "the ipv4 third byte keeps seven bits",
+      "old": "                b[2] & 0x3f,",
+      "new": "                b[2] & 0x7f,"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/identity.rs",
+      "why": "the ipv6 fifth byte is dropped twice",
+      "old": "                b[4] & 0x1f,",
+      "new": "                b[4] & 0x0f,"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/identity.rs",
+      "why": "r shifts by four",
+      "old": "    masked[0] |= r_bits(id) << 5;",
+      "new": "    masked[0] |= r_bits(id) << 4;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/identity.rs",
+      "why": "the crc is read little-endian",
+      "old": "    let c = crc.to_be_bytes();",
+      "new": "    let c = crc.to_le_bytes();"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/identity.rs",
+      "why": "the third byte takes four crc bits",
+      "old": "    out[2] = (c[2] & 0xf8) | (id[2] & 0x07);",
+      "new": "    out[2] = (c[2] & 0xf0) | (id[2] & 0x0f);"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/identity.rs",
+      "why": "the low part starts at byte two",
+      "old": "    out[3..].copy_from_slice(&id[3..]);",
+      "new": "    out[2..].copy_from_slice(&id[2..]);"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/identity.rs",
+      "why": "a private address is still routed",
+      "old": "    if is_private(addr) {\n        *id\n    } else {\n        routing_id(id, addr)\n    }",
+      "new": "    if false {\n        *id\n    } else {\n        routing_id(id, addr)\n    }"
+    }
+  ]
+}
