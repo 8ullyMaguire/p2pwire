@@ -278,19 +278,23 @@ fn an_endpoint_rejects_a_mapped_v6_and_port_zero() {
     );
     assert_eq!(v4("9.8.7.6").mapped_v4(), Some([9, 8, 7, 6]));
     assert_eq!(v6("2a00:1450::1").mapped_v4(), None);
-    // A /95 would treat byte 11's low bit as free and so swallow ::fe00:… as mapped.
+    // A /95 would free byte 11's low bit and so swallow ::fffe:a.b.c.d as mapped. The
+    // 0xff pairs sit in bytes TEN and ELEVEN, so a fixture that only moves byte 11 still
+    // fails the /96 comparison on byte 10 and cannot tell the two prefixes apart — which is
+    // exactly how the first version of this assertion let the mutant survive.
     assert_eq!(
-        v6("::fe00:1.2.3.4").mapped_v4(),
+        v6("::fffe:1.2.3.4").mapped_v4(),
         None,
         "only ::ffff:0:0/96 is IPv4-mapped"
     );
-    let mut fe = [0u8; 18];
-    fe[10 + 1] = 0xfe; // ::fe00:…
-    fe[12..16].copy_from_slice(&[1, 2, 3, 4]);
-    fe[17] = 1;
+    let mut fffe = [0u8; 18];
+    fffe[10] = 0xff;
+    fffe[11] = 0xfe; // ::fffe:1.2.3.4
+    fffe[12..16].copy_from_slice(&[1, 2, 3, 4]);
+    fffe[17] = 1;
     assert!(
-        Endpoint::parse(&fe).is_ok(),
-        "an 18-byte ::fe00 endpoint is a normal IPv6 endpoint"
+        Endpoint::parse(&fffe).is_ok(),
+        "an 18-byte ::fffe endpoint is a normal IPv6 endpoint"
     );
 }
 
