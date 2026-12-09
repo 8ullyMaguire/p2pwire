@@ -1,0 +1,77 @@
+{
+  "crate": "p2pwire-ed3k",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed3k/src/kadmsg.rs",
+      "why": "the query term cap is sixty-five",
+      "old": "pub const MAX_QUERY_TERMS: usize = 64;",
+      "new": "pub const MAX_QUERY_TERMS: usize = 65;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kadmsg.rs",
+      "why": "the store record cap is 257",
+      "old": "pub const MAX_STORE_RECORDS: usize = 256;",
+      "new": "pub const MAX_STORE_RECORDS: usize = 257;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kadmsg.rs",
+      "why": "the v4 want bit is two",
+      "old": "pub const WANT_V4: u32 = 1 << 0;",
+      "new": "pub const WANT_V4: u32 = 1 << 1;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kadmsg.rs",
+      "why": "search and store may coexist",
+      "old": "        if r.search.is_some() && r.store.is_some() {\n            return Err(HelloError::Malformed);\n        }",
+      "new": "        if false {\n            return Err(HelloError::Malformed);\n        }"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kadmsg.rs",
+      "why": "a target may be any length",
+      "old": "                    if b.len() != NODE_ID_LEN {\n                        return Err(HelloError::BadEndpoint {\n                            len: b.len(),\n                            want: NODE_ID_LEN,\n                        });\n                    }",
+      "new": "                    if false {\n                        return Err(HelloError::BadEndpoint {\n                            len: b.len(),\n                            want: NODE_ID_LEN,\n                        });\n                    }"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kadmsg.rs",
+      "why": "an unknown kind reads as source",
+      "old": "            _ => Kind::None,",
+      "new": "            _ => Kind::Source,"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kadmsg.rs",
+      "why": "an unknown store result reads as full",
+      "old": "            _ => StoreResult::Stored,",
+      "new": "            _ => StoreResult::Full,"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kadmsg.rs",
+      "why": "kind eighteen is proxy",
+      "old": "            18 => Kind::Svc,",
+      "new": "            18 => Kind::Proxy,"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kadmsg.rs",
+      "why": "declined is five",
+      "old": "            6 => StoreResult::Declined,",
+      "new": "            6 => StoreResult::Older,"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kadmsg.rs",
+      "why": "answer keys may be any length",
+      "old": "                            if b.len() != 32 {\n                                return Err(HelloError::BadEndpoint {\n                                    len: b.len(),\n                                    want: 32,\n                                });\n                            }\n                            a.keys.push(b.to_vec());",
+      "new": "                            a.keys.push(b.to_vec());"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kadmsg.rs",
+      "why": "answer nodes6 is checked against twenty-two",
+      "old": "                                COMPACT_NODE_V6",
+      "new": "                                COMPACT_NODE_V4"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kadmsg.rs",
+      "why": "min_bitrate is field nine",
+      "old": "                        9 => q.min_duration = v as u32,\n                        _ => q.min_bitrate = v as u32,",
+      "new": "                        9 => q.min_bitrate = v as u32,\n                        _ => q.min_duration = v as u32,"
+    }
+  ]
+}
