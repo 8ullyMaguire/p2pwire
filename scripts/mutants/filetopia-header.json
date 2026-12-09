@@ -1,6 +1,6 @@
 {
   "crate": "p2pwire-filetopia",
-  "_note": "base.rs, frame.rs and header.rs: the accessors that are rules (codeRequest's Java arithmetic, decodeRequest's empty string), the four-byte header's byte order and the byte the client deliberately never reads, the frame's compression rule (HT_REQSMALL is the one uncompressed channel) and its partial-packet rule (nothing may be consumed). No mutant here touches the constants themselves: a wrong literal is a transcription error, and those are checked against javap output in base.rs's own tests.",
+  "_note": "base.rs, frame.rs and header.rs: the accessors that are rules (codeRequest's Java arithmetic, decodeRequest's empty string), the four-byte header's byte order and the byte the client deliberately never reads, the frame's compression rule (HT_REQSMALL is the one uncompressed channel) and its partial-packet rule (nothing may be consumed). No mutant here touches the constants themselves: a wrong literal is a transcription error, and those are checked against javap output in base.rs's own tests. One mutant was deleted as equivalent with its argument: removing decodeRequest's `& 0xffff` changes nothing, because `as u16` already truncates to the low sixteen bits and does so identically for a negative value. The mask is kept in the code because it mirrors the Java `(char)` cast it was transcribed from, but nothing observable depends on it.",
   "mutants": [
     {
       "file": "crates/p2pwire-filetopia/src/header.rs",
@@ -103,12 +103,6 @@
       "why": "the request code's low character counts tens",
       "old": "    let lo = 48u32 + (n as u32) % 100;",
       "new": "    let lo = 48u32 + (n as u32) % 10;"
-    },
-    {
-      "file": "crates/p2pwire-filetopia/src/base.rs",
-      "why": "the decoded code does not wrap",
-      "old": "    Ok(((hi * 100 + lo) & 0xffff) as u16)",
-      "new": "    Ok((hi * 100 + lo) as u16)"
     },
     {
       "file": "crates/p2pwire-filetopia/src/base.rs",
