@@ -151,3 +151,24 @@ fn the_checksum_is_compared_as_sixteen_bits_not_as_its_low_byte() {
         "a low-byte-only comparison would have returned the impostor"
     );
 }
+
+#[test]
+fn a_zero_prefix_makes_the_decoder_encipher_and_that_is_reproduced_not_repaired() {
+    // Branch A: `stored == 0`, so the artefact assumes the field is already plaintext and
+    // enciphers it, returning the ciphertext as if it were the name. Reproduced deliberately —
+    // a mutation that removes the encipher must fail here.
+    let plain = b"abc".to_vec();
+    let mut field = vec![0u8, 0u8];
+    field.extend_from_slice(&plain);
+    field.push(0); // the field's NUL terminator, which `decode` subtracts
+    let got = p2pwire_winny::filename::decode(&field, true).expect("decodes");
+
+    // It is not the plaintext back.
+    assert_ne!(got, plain, "the zero-prefix branch does not return the plaintext");
+
+    // It is exactly the plaintext enciphered under its own low checksum byte.
+    let mut want = plain.clone();
+    let sum = p2pwire_winny::filename::checksum(&plain);
+    p2pwire_winny::filename::cipher(&mut want, sum as u8);
+    assert_eq!(got, want);
+}
