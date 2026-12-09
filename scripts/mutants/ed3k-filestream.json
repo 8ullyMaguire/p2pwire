@@ -205,6 +205,12 @@
       "why": "a two byte varint boundary moves",
       "old": "    while v >= 0x80 {",
       "new": "    while v > 0x80 {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "a file request always writes its root",
+      "old": "        if !self.root.is_empty() {\n            put_bytes(1, &self.root, &mut out);\n        }\n        if let Some(v) = &self.have {",
+      "new": "        put_bytes(1, &self.root, &mut out);\n        if let Some(v) = &self.have {"
     }
   ]
 }

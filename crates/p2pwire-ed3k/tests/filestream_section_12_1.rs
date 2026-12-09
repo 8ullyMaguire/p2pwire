@@ -294,6 +294,8 @@ fn an_empty_root_writes_nothing_at_all() {
     // proto3 omits an empty `bytes`; a `0a00` would be a different message that a peer would read
     // as a zero-length root rather than no root.
     assert_eq!(FileRequest::default().encode(), Vec::<u8>::new());
+    // And the same for a slot offer: `0a00` would be a present zero-length root.
+    assert_eq!(SlotOffer::default().encode(), Vec::<u8>::new());
     assert_eq!(
         FileRequest {
             want_sources: 4,
