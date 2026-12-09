@@ -1,0 +1,48 @@
+{
+  "crate": "p2pwire-winny",
+  "test": "filename",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-winny/src/filename.rs",
+      "why": "the checksum is a bitwise or, not a sum",
+      "old": "        .fold(0u32, |a, &b| a.wrapping_add(b as u32)) as u16",
+      "new": "        .fold(0u32, |a, &b| a | (b as u32)) as u16"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/filename.rs",
+      "why": "the checksum is written big-endian",
+      "old": "        out.extend_from_slice(&sum.to_le_bytes());",
+      "new": "        out.extend_from_slice(&sum.to_be_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/filename.rs",
+      "why": "the checksum is read big-endian",
+      "old": "    let stored = u16::from_le_bytes([field[0], field[1]]);",
+      "new": "    let stored = u16::from_be_bytes([field[0], field[1]]);"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/filename.rs",
+      "why": "the cipher key is the sum's high byte",
+      "old": "    cipher(&mut body, sum as u8);",
+      "new": "    cipher(&mut body, (sum >> 8) as u8);"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/filename.rs",
+      "why": "a corrupt field returns its body",
+      "old": "        Ok(vec![CORRUPT_MARKER])",
+      "new": "        Ok(body)"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/filename.rs",
+      "why": "the zero-prefix branch does not re-encipher",
+      "old": "        cipher(&mut again, sum as u8);\n        return Ok(again);",
+      "new": "        return Ok(again);"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/filename.rs",
+      "why": "the bare unkeyed form is accepted",
+      "old": "        return Err(WinnyError::UnkeyedField);",
+      "new": "        return Ok(body);"
+    }
+  ]
+}
