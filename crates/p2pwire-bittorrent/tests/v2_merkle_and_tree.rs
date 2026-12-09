@@ -565,3 +565,36 @@ fn the_fixture_bytes_round_trip_through_this_crates_own_bencode() {
          info-hash extraction from the SOURCE bytes equal to hashing a re-encoding"
     );
 }
+
+#[test]
+fn three_roots_are_balanced_with_a_zero_hash_and_not_dropped() {
+    // The reference pads an odd layer with `[0u8; 32]` before folding. With a power-of-two
+    // number of roots that branch never runs, which is why the existing vectors never saw it.
+    use p2pwire_bittorrent::v2::{roots_root, sha256};
+    let a = sha256(b"a");
+    let b = sha256(b"b");
+    let c = sha256(b"c");
+
+    let mut left = Vec::new();
+    left.extend_from_slice(&a);
+    left.extend_from_slice(&b);
+    let p1 = sha256(&left);
+
+    let mut right = Vec::new();
+    right.extend_from_slice(&c);
+    right.extend_from_slice(&[0u8; 32]);
+    let p2 = sha256(&right);
+
+    let mut top = Vec::new();
+    top.extend_from_slice(&p1);
+    top.extend_from_slice(&p2);
+
+    assert_eq!(roots_root(&[a, b, c]), Some(sha256(&top)));
+}
+
+#[test]
+fn an_empty_roots_list_has_no_root() {
+    use p2pwire_bittorrent::v2::roots_root;
+    assert_eq!(roots_root(&[]), None);
+    assert_eq!(roots_root(&[[0u8; 32]]), Some([0u8; 32]), "one root is its own root");
+}
