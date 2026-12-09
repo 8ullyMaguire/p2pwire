@@ -1,0 +1,47 @@
+{
+  "crate": "p2pwire-gnutella",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-gnutella/src/ggep.rs",
+      "why": "a reserved flag bit is accepted",
+      "old": "            if flags & 0x1f != 0 {",
+      "new": "            if flags & 0x0f != 0 {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/ggep.rs",
+      "why": "the id length has its high bit kept",
+      "old": "            let id_len = id_len as usize & 0x7f;",
+      "new": "            let id_len = id_len as usize;"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/ggep.rs",
+      "why": "the last bit is bit seven",
+      "old": "            let last = flags & 0x80 != 0;",
+      "new": "            let last = flags & 0x40 != 0;"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/ggep.rs",
+      "why": "the long-length bit is bit seven",
+      "old": "            let long_len = flags & 0x40 != 0;",
+      "new": "            let long_len = flags & 0x80 != 0;"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/ggep.rs",
+      "why": "the value bit is bit 0x30",
+      "old": "            let has_value = flags & 0x20 != 0;",
+      "new": "            let has_value = flags & 0x30 != 0;"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/ggep.rs",
+      "why": "a long length is read little-endian",
+      "old": "                    Some(u16::from_be_bytes([hilo[0], hilo[1]]) as usize)",
+      "new": "                    Some(u16::from_le_bytes([hilo[0], hilo[1]]) as usize)"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/ggep.rs",
+      "why": "a zero id length is accepted",
+      "old": "            if id_len == 0 || id_len > MAX_ID {",
+      "new": "            if id_len > MAX_ID {"
+    }
+  ]
+}
