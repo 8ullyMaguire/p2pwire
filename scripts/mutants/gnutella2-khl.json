@@ -1,0 +1,42 @@
+{
+  "crate": "p2pwire-gnutella2",
+  "test": "khl",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-gnutella2/src/khl.rs",
+      "why": "our own IP is read one byte late",
+      "old": "                    ip.copy_from_slice(&child.payload[..4]);",
+      "new": "                    ip.copy_from_slice(&child.payload[1..5]);"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/khl.rs",
+      "why": "the timestamp is read little-endian",
+      "old": "                        Some(u32::from_be_bytes(child.payload[..4].try_into().unwrap()));",
+      "new": "                        Some(u32::from_le_bytes(child.payload[..4].try_into().unwrap()));"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/khl.rs",
+      "why": "the vendor cap is five",
+      "old": "pub const VENDOR_MAX: usize = 4;",
+      "new": "pub const VENDOR_MAX: usize = 5;"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/khl.rs",
+      "why": "the neighbour address is read one byte late",
+      "old": "                a.copy_from_slice(&child.payload[..4]);",
+      "new": "                a.copy_from_slice(&child.payload[1..5]);"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/khl.rs",
+      "why": "the leaf count is read little-endian",
+      "old": "                hub.leafs = Some(u16::from_be_bytes(child.payload[..2].try_into().unwrap()));",
+      "new": "                hub.leafs = Some(u16::from_le_bytes(child.payload[..2].try_into().unwrap()));"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/khl.rs",
+      "why": "the query key is read little-endian",
+      "old": "                hub.key = Some(u32::from_be_bytes(child.payload[..4].try_into().unwrap()));",
+      "new": "                hub.key = Some(u32::from_le_bytes(child.payload[..4].try_into().unwrap()));"
+    }
+  ]
+}
