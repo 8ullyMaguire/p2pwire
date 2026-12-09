@@ -288,3 +288,43 @@ fn a_length_past_the_end_is_malformed() {
     assert_eq!(FileRequest::decode(&v), Err(StreamError::Malformed));
     assert_eq!(SlotOffer::decode(&v), Err(StreamError::Malformed));
 }
+
+#[test]
+fn an_empty_root_writes_nothing_at_all() {
+    // proto3 omits an empty `bytes`; a `0a00` would be a different message that a peer would read
+    // as a zero-length root rather than no root.
+    assert_eq!(FileRequest::default().encode(), Vec::<u8>::new());
+    assert_eq!(
+        FileRequest {
+            want_sources: 4,
+            ..Default::default()
+        }
+        .encode(),
+        vec![0x18, 0x04]
+    );
+}
+
+#[test]
+fn a_want_sources_above_u32_max_saturates_instead_of_reading_as_none() {
+    // Field 3, varint 2^32 + 1. Reading it as 0 would turn "wants every source" into "wants none",
+    // which is the opposite instruction.
+    let bytes = [0x18u8, 0x81, 0x80, 0x80, 0x80, 0x10];
+    let d = FileRequest::decode(&bytes).unwrap();
+    assert_eq!(d.want_sources, u32::MAX);
+}
+
+#[test]
+fn a_hundred_and_twenty_eight_byte_field_uses_a_two_byte_length() {
+    // `protoc` for a 128-byte `have`: key 12, length 80 01, then 00..7f — 165 bytes with the root.
+    let have: Vec<u8> = (0..128u8).collect();
+    let m = FileRequest {
+        root: ROOT.to_vec(),
+        have: Some(have.clone()),
+        ..Default::default()
+    };
+    let enc = m.encode();
+    assert_eq!(enc.len(), 34 + 1 + 2 + 128);
+    assert_eq!(&enc[34..37], &[0x12, 0x80, 0x01], "the length is two bytes");
+    assert_eq!(&enc[37..], &have[..]);
+    assert_eq!(FileRequest::decode(&enc).unwrap(), m);
+}
