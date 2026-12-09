@@ -1,0 +1,12 @@
+{
+  "crate": "p2pwire-gnutella2",
+  "test": "discovery",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-gnutella2/src/discovery.rs",
+      "why": "the discovery packet is named for an answer",
+      "old": "        Packet::new(\"DIS\")",
+      "new": "        Packet::new(\"DISCA\")"
+    }
+  ]
+}
