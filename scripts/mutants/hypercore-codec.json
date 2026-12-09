@@ -5,8 +5,8 @@
     {
       "file": "crates/p2pwire-hypercore/src/varint.rs",
       "why": "a byte at the limit takes the wide form",
-      "old": "    if n <= 0xfc {",
-      "new": "    if n < 0xfc {"
+      "old": "    if n <= 0xfc {\n        out.push(n as u8);",
+      "new": "    if n < 0xfc {\n        out.push(n as u8);"
     },
     {
       "file": "crates/p2pwire-hypercore/src/varint.rs",
@@ -94,15 +94,9 @@
     },
     {
       "file": "crates/p2pwire-hypercore/src/lib.rs",
-      "why": "a block request sets the hash flag",
-      "old": "            flags |= flag::BLOCK;",
-      "new": "                        flags |= flag::HASH;"
-    },
-    {
-      "file": "crates/p2pwire-hypercore/src/lib.rs",
-      "why": "a manifest request sets the block flag",
-      "old": "            flags |= flag::MANIFEST;",
-      "new": "                        flags |= flag::BLOCK;"
+      "why": "a manifest request does not announce itself",
+      "old": "        if self.manifest {\n            flags |= flag::MANIFEST;",
+      "new": "        if false {\n            flags |= flag::MANIFEST;"
     },
     {
       "file": "crates/p2pwire-hypercore/src/lib.rs",
