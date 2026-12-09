@@ -197,6 +197,15 @@ fn every_claim_is_evidenced() {
         .with(Evidence::probe("`the_identity_is_whatever_the_peer_claimed` asserts `isIgnored` appears at offset 29 and `putfield peerID` at 47, i.e. the check runs before the name is stored"))
         .with(Evidence::probe("the gate is proved able to fail: injecting a `NIOSocket.write` line into the fixture, and removing the `isIgnored` call, were both caught (2/2) — so the assertions read the artefact and are not tautologies"))
         .with(Evidence::probe("UNVERIFIED: no socket opened, so this is what the code does, not a live session confirming nothing arrives back")),
+        Claim::new(
+            "filetopia.the_string_channel_is_a_three_byte_prefix",
+            "after the greeting a connection carries two kinds of chunk, distinguished by a three-byte prefix rather than a type field: `ConnectionManager.isStringData(byte[])` copies `data[0..3]`, decodes it as UTF-8 and returns whether it equals `STR`. Anything else goes to the framed reader. Two properties follow from the bytecode: `System.arraycopy` with length 3 **throws** for a chunk shorter than three bytes, so short data is an error in the client rather than a `false`; and because the test looks at three bytes on the same stream, a framed packet whose first three bytes were `53 54 52` would be swallowed as a message — Filetopia's own header starts with the revision `04`, so the two do not collide in practice",
+            Tier::Measured,
+        )
+        .with(Evidence::probe("tests/fixtures-cited bytecode: `javap -p -c ConnectionManager.isStringData` shows `iconst_3` / `newarray byte` / `System.arraycopy(...,0,3)` at 0-9, `new String(b, \"UTF-8\")` at 12-22 and `String.equals(\"STR\")` at 26-32"))
+        .with(Evidence::probe("6 tests in tests/strmsg.rs: the tag bytes, an offset-zero-only match (so `TESThello` and `  STRhello` are not messages), the short-chunk error, a round trip including unicode, and a real packet from this crate's own writer that is correctly not a message"))
+        .with(Evidence::probe("4/4 mutants caught through scripts/mutate.py: the tag matched at any offset, a short chunk not being an error, `build` omitting the tag, and `parse` not skipping it"))
+        .with(Evidence::probe("UNVERIFIED: what the listener does with the text — `packetReceived` decodes the whole chunk (tag included) and trims it before handing it on, but the consumer was not read, so the message vocabulary is unknown")),
     ];
     for c in &claims {
         c.validate()
