@@ -184,3 +184,21 @@ fn the_round_trip_holds_and_a_truncated_message_is_refused() {
         Err(p2pwire_winny::WinnyError::WrongTag { want: 4, got: 3 })
     ));
 }
+
+#[test]
+fn the_port_boundary_itself_is_accepted_and_one_past_it_is_not_() {
+    // The guard is `port <= 0 || port > 32767`, so 32767 is the **last** port that travels.
+    // A mutant turning `>` into `>=` still refuses 40000, so only the exact boundary sees it.
+    let last = Referral { port: 32_767, ..sample() };
+    let wire = last.encode().expect("32767 is a port");
+    assert_eq!(&wire[5..9], &32_767u32.to_le_bytes());
+
+    let one_past = Referral { port: 32_768, ..sample() };
+    assert!(one_past.encode().is_err(), "32768 is refused");
+
+    // The BBS port is clamped, not refused, at the same boundary.
+    let bbs_last = Referral { bbs_port: 32_767, ..sample() };
+    assert_eq!(&bbs_last.encode().expect("ok")[9..13], &32_767u32.to_le_bytes());
+    let bbs_past = Referral { bbs_port: 32_768, ..sample() };
+    assert_eq!(&bbs_past.encode().expect("clamped")[9..13], &0u32.to_le_bytes());
+}
