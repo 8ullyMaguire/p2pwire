@@ -1,0 +1,36 @@
+{
+  "crate": "p2pwire-bittorrent",
+  "test": "bencode_rules",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-bittorrent/src/bencode.rs",
+      "why": "a leading zero in a string length is accepted",
+      "old": "        if digits.len() > 1 && digits[0] == b'0' {",
+      "new": "        if false {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/bencode.rs",
+      "why": "the length base is nine",
+      "old": "            len = len\n                .checked_mul(10)",
+      "new": "            len = len\n                .checked_mul(9)"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/bencode.rs",
+      "why": "a string may run one byte past the buffer",
+      "old": "        if end > self.buf.len() {",
+      "new": "        if end > self.buf.len() + 1 {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/bencode.rs",
+      "why": "the sign of a negative integer is dropped",
+      "old": "        acc = acc.checked_neg().ok_or(DecodeError::IntegerOverflow)?;",
+      "new": "        acc = acc;"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/bencode.rs",
+      "why": "the colon after a length is not required",
+      "old": "        if self.peek() != Some(b':') {",
+      "new": "        if false {"
+    }
+  ]
+}
