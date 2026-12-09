@@ -9,12 +9,6 @@
     },
     {
       "file": "crates/p2pwire-syncthing/src/lib.rs",
-      "why": "the fixed-64 wire type is two",
-      "old": "pub const WIRE_FIXED64: u8 = 1;",
-      "new": "pub const WIRE_FIXED64: u8 = 2;"
-    },
-    {
-      "file": "crates/p2pwire-syncthing/src/lib.rs",
       "why": "the varint wire type is one",
       "old": "pub const WIRE_VARINT: u8 = 0;",
       "new": "pub const WIRE_VARINT: u8 = 1;"
