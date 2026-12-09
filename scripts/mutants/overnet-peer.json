@@ -1,0 +1,41 @@
+{
+  "crate": "p2pwire-overnet",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "the envelope magic is 0xE2",
+      "old": "pub const ENVELOPE_MAGIC: u8 = 0xE3;",
+      "new": "pub const ENVELOPE_MAGIC: u8 = 0xE2;"
+    },
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "a peer record is twenty-two bytes",
+      "old": "pub const PEER_LEN: usize = 23;",
+      "new": "pub const PEER_LEN: usize = 22;"
+    },
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "a peer's port is read big-endian",
+      "old": "        let port = u16::from_le_bytes([s[pos + 20], s[pos + 21]]);",
+      "new": "        let port = u16::from_be_bytes([s[pos + 20], s[pos + 21]]);"
+    },
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "a peer's port is read from byte nineteen",
+      "old": "        let port = u16::from_le_bytes([s[pos + 20], s[pos + 21]]);",
+      "new": "        let port = u16::from_le_bytes([s[pos + 19], s[pos + 20]]);"
+    },
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "a peer block needs only sixteen bytes",
+      "old": "        if s.len() < pos + PEER_LEN {\n            return Err(OvernetError::Truncated { need: pos + PEER_LEN, got: s.len() });",
+      "new": "        if s.len() < pos + 16 {\n            return Err(OvernetError::Truncated { need: pos + PEER_LEN, got: s.len() });"
+    },
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "the list8 cap is 256",
+      "old": "pub const MAX_LIST8: usize = 255;",
+      "new": "pub const MAX_LIST8: usize = 256;"
+    }
+  ]
+}
