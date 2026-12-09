@@ -266,7 +266,8 @@ impl FileInfo {
                         5 => f.sources = v as u32,
                         6 => f.duration = v as u32,
                         7 => f.bitrate = v as u32,
-                        _ => f.partial = v as u32,
+                        10 => f.partial = v as u32,
+                        _ => {}
                     }
                 }
                 (1, 2) | (4, 2) => {

@@ -46,8 +46,8 @@
     {
       "file": "crates/p2pwire-ed3k/src/peer.rs",
       "why": "partial is not read at all",
-      "old": "                        _ => f.partial = v as u32,",
-      "new": "                        _ => {}"
+      "old": "                        7 => f.bitrate = v as u32,\n                        _ => f.partial = v as u32,",
+      "new": "                        7 => f.bitrate = v as u32,\n                        _ => {}"
     },
     {
       "file": "crates/p2pwire-ed3k/src/peer.rs",
