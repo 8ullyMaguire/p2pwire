@@ -172,3 +172,48 @@ fn a_field_number_above_the_highest_version_one_defines_is_ignored() {
     let tail = [0xf8, 0xff, 0xff, 0xff, 0x0f, 0x01];
     assert_eq!(decoded(&with_tail(&tail)), decoded(PROTOC));
 }
+
+#[test]
+fn an_unknown_field_inside_the_search_submessage_is_ignored_too() {
+    // The submessage has its OWN decoder (`Query::decode`), so a test that only appends to the
+    // outer message never exercises it. Layout: index 22 is the `22` key, 23 the length `0x14`,
+    // 24..44 the twenty-byte body — insert an unknown field at the body's end and fix the length.
+    assert_eq!(PROTOC.len(), 44);
+    assert_eq!(PROTOC[22], 0x22, "the search field's key");
+    assert_eq!(PROTOC[23], 0x14, "the submessage's length byte");
+    let mut v = Vec::new();
+    v.extend_from_slice(&PROTOC[..23]);
+    v.push(0x14 + 3); // new submessage length
+    v.extend_from_slice(&PROTOC[24..44]);
+    v.extend_from_slice(&[0xc8, 0x06, 0x2a]); // field 99, wire 0
+    let q = decoded(&v);
+    assert_eq!(
+        q.encode(),
+        PROTOC,
+        "the submessage's unknown field is dropped"
+    );
+    assert_eq!(
+        q.search.as_ref().map(|s| s.all.len()),
+        Some(2),
+        "and the known fields still land"
+    );
+}
+
+#[test]
+fn a_fixed64_field_that_runs_past_the_buffer_is_malformed() {
+    // Wire type 1 is eight bytes with no length prefix, so the only guard is a bounds check.
+    let tail = [0xc9, 0x06, 1, 2, 3, 4]; // field 99, wire 1, four bytes only
+    assert_eq!(
+        KadRequest::decode(&with_tail(&tail)),
+        Err(HelloError::Malformed)
+    );
+    // Eight bytes is fine.
+    let ok = [0xc9, 0x06, 1, 2, 3, 4, 5, 6, 7, 8];
+    assert_eq!(decoded(&with_tail(&ok)), decoded(PROTOC));
+    // And a fixed32 needs four.
+    let short = [0xcd, 0x06, 1, 2];
+    assert_eq!(
+        KadRequest::decode(&with_tail(&short)),
+        Err(HelloError::Malformed)
+    );
+}
