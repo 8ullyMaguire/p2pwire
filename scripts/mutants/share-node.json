@@ -1,0 +1,42 @@
+{
+  "crate": "p2pwire-share",
+  "test": "node",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-share/src/node.rs",
+      "why": "the second sum byte repeats the first",
+      "old": "        out.push(digest[1]);",
+      "new": "        out.push(digest[0]);"
+    },
+    {
+      "file": "crates/p2pwire-share/src/node.rs",
+      "why": "the length is summed with the wrong digest byte",
+      "old": "        out.push((enc.len() as u8) ^ digest[0]);",
+      "new": "        out.push((enc.len() as u8) ^ digest[1]);"
+    },
+    {
+      "file": "crates/p2pwire-share/src/node.rs",
+      "why": "the port is written big-endian",
+      "old": "        out.extend_from_slice(&self.port.to_le_bytes());",
+      "new": "        out.extend_from_slice(&self.port.to_be_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-share/src/node.rs",
+      "why": "the prefix is one byte shorter",
+      "old": "pub const PREFIX_LEN: usize = DIGEST_LEN + 2;",
+      "new": "pub const PREFIX_LEN: usize = DIGEST_LEN + 1;"
+    },
+    {
+      "file": "crates/p2pwire-share/src/node.rs",
+      "why": "a corrupted sum is not rejected as a sum",
+      "old": "        if raw[DIGEST_LEN] != (enc.len() as u8) ^ digest[0] || raw[DIGEST_LEN + 1] != digest[1] {",
+      "new": "        if false {"
+    },
+    {
+      "file": "crates/p2pwire-share/src/node.rs",
+      "why": "the node key's second byte is wrong",
+      "old": "    0x9E, 0xED, 0x11, 0x7C,",
+      "new": "    0x9E, 0xEE, 0x11, 0x7C,"
+    }
+  ]
+}
