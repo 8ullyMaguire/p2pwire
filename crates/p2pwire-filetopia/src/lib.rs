@@ -13,6 +13,7 @@ pub mod base;
 pub mod fastcrypt;
 pub mod frame;
 pub mod header;
+pub mod zlib;
 
 pub use base::{code_request, code_request_string, decode_request, ConnectionType, ServerCode, ServerResponse};
 pub use fastcrypt::FastCryptError;

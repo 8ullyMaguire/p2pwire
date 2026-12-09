@@ -96,6 +96,18 @@ fn every_claim_is_evidenced() {
         .with(Evidence::probe("my first version of that assertion compared against `002fcb22be4922ee15be95d6ed8c705d` and failed, because that is the `Encrypt1` **keystream**; `Decrypt1` differs from index 9 on since the two feed back different arrays"))
         .with(Evidence::probe("6 mutants, 6 caught, 0 survived — including the one this whole layout split exists for: making the body loop start at 1, and giving the body the header's passthrough"))
         .with(Evidence::probe("UNVERIFIED: no Filetopia peer was contacted. `Encrypt` is implemented as the byte-slice mirror of `Decrypt` and proved by round trip, not against the client's `ByteBuffer` overload")),
+
+        Claim::new(
+            "filetopia.zlib_is_zlib_but_the_client_compressor_is_lossy",
+            "a body is a **zlib-wrapped** RFC 1950 stream (the client uses no-argument `Deflater`/`Inflater`), and `org.filetopia.core.util.Zlib` is lossy in both directions because it sizes the output buffer from the length handed in: `compress` allocates `new byte[in.length]`, so a stream longer than its plaintext is truncated (even a 64-byte stored block loses its adler trailer and will not inflate), and `decompress` allocates `CalcSize(compressed)`, so a plaintext that expands past it is cut — measured, 1000 'a' compresses to 17 bytes and the client's own decompressor returns **512**. This crate ships a correct codec instead, and proves the direction that matters: the client accepts streams this crate produces",
+            Tier::Measured,
+        )
+        .with(Evidence::probe("`javap -c Zlib.class`: `new Deflater` / `new Inflater` with invokespecial on the no-argument constructors, so the zlib wrapper and not raw deflate; the crate asserts the CMF byte is 0x78"))
+        .with(Evidence::probe("`java ZlibScan` over every input length 0..=2000 printed `first_ok_n=0 fails_total=275 of 2001` and output lengths equal to the input length for n=1..256 — the buffer is the input length"))
+        .with(Evidence::probe("`java ZlibOne` printed `A1000 17 789c4b4c1c05a360140c770000f9d87af8` then `A1000_BACK 512`: the client cannot read back its own 1000-byte payload"))
+        .with(Evidence::probe("`flate2` refuses the client's 64-byte stream with `incomplete deflate stream`, which is the truncation showing up as a format error rather than a short result"))
+        .with(Evidence::probe("the other direction, measured: `examples/print_zlib.rs` emits four streams and `java ZlibCheck` (the client's own `Zlib.decompress`) read ramp64 64/64, ramp256 256/256 and empty 0/0 **in full**, truncating only a1000 to 512 — recorded per row in tests/fixtures/zlib_ours.tsv, whose FULL count tests/zlib.rs asserts"))
+        .with(Evidence::probe("my first version of this test asserted the client's streams inflate cleanly; it failed, and the failure is the finding: every stream that client emits is cut short")),
     ];
     for c in &claims {
         c.validate()
