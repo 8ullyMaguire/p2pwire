@@ -15,6 +15,21 @@ use p2pwire_core::{Claim, Evidence, Tier};
 fn every_claim_of_this_crate_obeys_the_evidence_rule() {
     let claims = [
         Claim::new(
+            "bittorrent.v2.piece_layer_padding",
+            "a short final piece is padded to the full piece width, and the file root is taken \
+             over the padded piece layer balanced with the root of an all-zero piece",
+            Tier::Measured,
+        )
+        .with(Evidence::probe(
+            "BEP 52 reference generator bep_0052_torrent_creator.py: leaves_required is \
+             blocks_per_piece for every piece after the first, and pad_piece_hash is \
+             root_hash([bytes(32)] * blocks_per_piece)",
+        ))
+        .with(Evidence::probe(
+            "tests/v2_reference_padding.rs::the_piece_layer_matches_the_reference_generator \
+             (4 roots quoted from the script's run over the same bytes)",
+        )),
+        Claim::new(
             "bittorrent.peer.session_named_torrent",
             "a peer handshake must name the torrent we asked about, and a v2-only torrent \
              must not be offered to a peer that did not set BEP 52's v2 bit",

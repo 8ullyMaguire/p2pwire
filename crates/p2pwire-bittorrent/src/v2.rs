@@ -29,50 +29,80 @@ pub fn sha256(data: &[u8]) -> [u8; 32] {
 /// `None` rather than a hash of nothing because BEP 52 says a zero-length file's tree entry
 /// carries a `length` and **no** `pieces root`, so there is no root to compute.
 pub fn merkle_root(data: &[u8], piece_length: usize) -> Option<[u8; 32]> {
-    if data.is_empty() {
-        return None;
-    }
-    let blocks: Vec<[u8; 32]> = data.chunks(BLOCK_SIZE).map(sha256).collect();
-    let padded = pad_to_power_of_two(blocks, data.len(), piece_length);
-    Some(root_of(padded))
+	if data.is_empty() {
+		return None;
+	}
+	let blocks_per_piece = (piece_length / BLOCK_SIZE).max(1);
+	let layer = piece_layer(data, piece_length);
+	let mut roots: Vec<[u8; 32]> = layer
+		.chunks_exact(32)
+		.map(|c| {
+			let mut out = [0u8; 32];
+			out.copy_from_slice(c);
+			out
+		})
+		.collect();
+
+	// A file inside one piece: its root *is* the single layer entry.
+	if data.len() <= piece_length {
+		return roots.first().copied();
+	}
+
+	// Otherwise the root is over the piece layer, balanced with the root of an all-zero piece -
+	// not with a zero hash, which is a different value. This is the reference generator's
+	// `pad_piece_hash`, and getting it wrong is invisible on files that fill whole pieces.
+	let pad = root_of(vec![[0u8; 32]; blocks_per_piece]);
+	let target = roots.len().next_power_of_two();
+	roots.resize(target, pad);
+	Some(root_of(roots))
 }
 
 /// The `pieces root` of a file, as the metainfo field wants it.
 pub fn pieces_root(data: &[u8], piece_length: usize) -> Option<[u8; 32]> {
-    merkle_root(data, piece_length)
+	merkle_root(data, piece_length)
 }
 
-/// The piece-layer bytes for a file: the concatenated hashes of the layer whose entries each
-/// cover one piece length, with hashes that cover only padding omitted.
+/// The root of one piece: its blocks, zero-padded with the zero hash to a **full piece**.
 ///
-/// For a 16 KiB piece length this is simply the block hashes; for a larger piece it is the
-/// block hashes folded up `log2(piece_length / BLOCK_SIZE)` levels.
+/// BEP 52 pads a short piece to the piece width, because the piece's node in the file tree sits
+/// at the piece depth and a tree with fewer levels would put it somewhere else. The one
+/// exception is a file smaller than a piece, which pads to the next power of two of its blocks
+/// instead - handled by the caller, because it is the only case where `data.len()` is small.
+/// Public because it is the definition of a piece's identity: a downloader that has the bytes of
+/// a piece and the torrent's `piece length` must be able to compute exactly this, and it must not
+/// be a second copy of the rule. Note what is padded: the *leaf hashes*, with the zero hash —
+/// padding the piece's bytes with zeros and hashing them produces sha256(0 * 16 KiB), which is a
+/// different value and a real mistake to make.
+pub fn piece_root(piece: &[u8], piece_length: usize) -> [u8; 32] {
+	let blocks_per_piece = (piece_length / BLOCK_SIZE).max(1);
+	let mut leaves: Vec<[u8; 32]> = piece.chunks(BLOCK_SIZE).map(sha256).collect();
+	leaves.resize(blocks_per_piece, [0u8; 32]);
+	root_of(leaves)
+}
+
+/// The piece-layer bytes for a file: one root per piece, concatenated.
+///
+/// For a 16 KiB piece length this is the block hashes; for a larger piece it is the block hashes
+/// folded up to one node per piece. A file smaller than one piece has a single root here, which
+/// is also its `pieces root`; the `piece layers` *field* is not written for such a file (BEP 52
+/// omits files not larger than the piece size), but the value is well defined and used above.
 pub fn piece_layer(data: &[u8], piece_length: usize) -> Vec<u8> {
-    if data.is_empty() {
-        return Vec::new();
-    }
-    let leaves: Vec<[u8; 32]> = data.chunks(BLOCK_SIZE).map(sha256).collect();
-    let blocks_per_piece = (piece_length / BLOCK_SIZE).max(1);
+	if data.is_empty() {
+		return Vec::new();
+	}
+	if data.len() <= piece_length {
+		// The reference's first branch: pad the block hashes to the next power of two.
+		let mut leaves: Vec<[u8; 32]> = data.chunks(BLOCK_SIZE).map(sha256).collect();
+		let target = leaves.len().next_power_of_two();
+		leaves.resize(target, [0u8; 32]);
+		return root_of(leaves).to_vec();
+	}
 
-    // Fold up until each node covers one piece.
-    let mut layer = leaves.clone();
-    let mut width = blocks_per_piece;
-    while width > 1 {
-        layer = parent_layer(&layer);
-        width /= 2;
-    }
-
-    // No trimming is needed: `leaves = ceil(len / BLOCK_SIZE)` and folding by
-    // `blocks_per_piece` gives `ceil(leaves / blocks_per_piece)`, which equals
-    // `ceil(len / piece_length)` - the piece count - for every positive input. So the folded
-    // layer is already exactly one entry per piece with no padding entries, and a `truncate`
-    // here would be unreachable code. Mutation testing is what showed that: removing the
-    // truncate changed no behaviour, because the identity above always holds.
-    let mut out = Vec::with_capacity(layer.len() * 32);
-    for h in layer {
-        out.extend_from_slice(&h);
-    }
-    out
+	let mut out = Vec::with_capacity((data.len() / piece_length + 1) * 32);
+	for piece in data.chunks(piece_length) {
+		out.extend_from_slice(&piece_root(piece, piece_length));
+	}
+	out
 }
 
 /// The merkle root over a whole file set, as BEP 52 builds it for the `file tree`'s parent.
@@ -125,27 +155,6 @@ fn root_of(mut layer: Vec<[u8; 32]>) -> [u8; 32] {
         layer = parent_layer(&layer);
     }
     layer[0]
-}
-
-/// Pad the leaf layer to a power of two, choosing the target by the rule BEP 52's reference
-/// uses.
-///
-/// The distinction matters: when the file fits inside the FIRST piece, the target is the next
-/// power of two of the block count; otherwise it is the full piece width. A single-block file
-/// therefore pads to one leaf and its root is that block's hash.
-fn pad_to_power_of_two(mut leaves: Vec<[u8; 32]>, len: usize, piece_length: usize) -> Vec<[u8; 32]> {
-    let blocks_per_piece = (piece_length / BLOCK_SIZE).max(1);
-    let target = if len <= piece_length {
-        // Fits in the first piece: next power of two of the block count.
-        leaves.len().next_power_of_two()
-    } else {
-        // Multiple pieces: the leaf layer is padded to the piece width, then the piece layer
-        // is balanced separately.
-        blocks_per_piece
-    };
-    let target = target.max(leaves.len()).max(1);
-    leaves.resize(target, [0u8; 32]);
-    leaves
 }
 
 /// One file in a torrent's `file tree`.
