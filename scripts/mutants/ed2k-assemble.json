@@ -1,0 +1,17 @@
+{
+  "crate": "p2pwire-ed2k",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed2k/src/hash.rs",
+      "why": "a single part is hashed again instead of returned",
+      "old": "        [one] => FileHash(*one),",
+      "new": "        [one] => {\n            let mut a = [0u8; 16];\n            a.copy_from_slice(&md4(one));\n            FileHash(a)\n        }"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/hash.rs",
+      "why": "the part hashes are joined in reverse",
+      "old": "            for p in rest {\n                h.update(p);\n            }",
+      "new": "            for p in rest.iter().rev() {\n                h.update(p);\n            }"
+    }
+  ]
+}
