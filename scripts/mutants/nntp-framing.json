@@ -1,0 +1,72 @@
+{
+  "crate": "p2pwire-nntp",
+  "_note": "lib.rs: the command line's two bounds (497 octets of arguments, 512 including the CRLF) and the octet class each part must satisfy, the four status ranges where the first digit alone decides, and RFC 3977's dot-stuffing in both directions — per line start, not per dot anywhere.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-nntp/src/lib.rs",
+      "why": "an empty keyword is a command",
+      "old": "    if keyword.is_empty() || !keyword.iter().all(|b| is_arg_octet(*b)) {",
+      "new": "    if !keyword.iter().all(|b| is_arg_octet(*b)) {"
+    },
+    {
+      "file": "crates/p2pwire-nntp/src/lib.rs",
+      "why": "an empty argument is an argument",
+      "old": "        if a.is_empty() || !a.iter().all(|b| is_arg_octet(*b)) {",
+      "new": "        if !a.iter().all(|b| is_arg_octet(*b)) {"
+    },
+    {
+      "file": "crates/p2pwire-nntp/src/lib.rs",
+      "why": "the argument bound is exclusive",
+      "old": "    if total_args > MAX_ARGUMENTS {",
+      "new": "    if total_args >= MAX_ARGUMENTS {"
+    },
+    {
+      "file": "crates/p2pwire-nntp/src/lib.rs",
+      "why": "the command line is terminated with a bare newline",
+      "old": "    line.extend_from_slice(b\"\\r\\n\");",
+      "new": "    line.extend_from_slice(b\"\\n\");"
+    },
+    {
+      "file": "crates/p2pwire-nntp/src/lib.rs",
+      "why": "the command line bound is exclusive",
+      "old": "    if line.len() > MAX_COMMAND_LINE {",
+      "new": "    if line.len() >= MAX_COMMAND_LINE {"
+    },
+    {
+      "file": "crates/p2pwire-nntp/src/lib.rs",
+      "why": "a 200 response is informative",
+      "old": "        (100..200).contains(&self.code)",
+      "new": "        (100..=200).contains(&self.code)"
+    },
+    {
+      "file": "crates/p2pwire-nntp/src/lib.rs",
+      "why": "a 200 response is not ok",
+      "old": "        (200..300).contains(&self.code)",
+      "new": "        (201..300).contains(&self.code)"
+    },
+    {
+      "file": "crates/p2pwire-nntp/src/lib.rs",
+      "why": "a 5xx response is not a failure",
+      "old": "        (400..600).contains(&self.code)",
+      "new": "        (400..500).contains(&self.code)"
+    },
+    {
+      "file": "crates/p2pwire-nntp/src/lib.rs",
+      "why": "stuffing inserts a space rather than a dot",
+      "old": "            out.push(TERMINATION_OCTET);",
+      "new": "            out.push(b' ');"
+    },
+    {
+      "file": "crates/p2pwire-nntp/src/lib.rs",
+      "why": "unstuffing drops every dot",
+      "old": "        if at_line_start && b == TERMINATION_OCTET {\n            // Drop this one octet. If a second termination octet follows, it is content and is\n            // copied on the next iteration.",
+      "new": "        if b == TERMINATION_OCTET {\n            // Drop this one octet. If a second termination octet follows, it is content and is\n            // copied on the next iteration."
+    },
+    {
+      "file": "crates/p2pwire-nntp/src/lib.rs",
+      "why": "a response line of exactly the bound is refused",
+      "old": "    if line_end + 2 > MAX_RESPONSE_LINE {",
+      "new": "    if line_end + 2 >= MAX_RESPONSE_LINE {"
+    }
+  ]
+}
