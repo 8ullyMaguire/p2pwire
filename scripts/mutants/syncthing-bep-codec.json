@@ -1,13 +1,7 @@
 {
   "crate": "p2pwire-syncthing",
-  "_note": "lib.rs: the device ID end to end (base32 with Syncthing's alphabet, luhn32 which is NOT the Luhn algorithm and runs left to right with an alternating factor over 32, the 13-character block check, the seven-character grouping), the pre-auth hello framing including the int16 bound that makes a long hello unreadable rather than merely long, and the canonical-varint rules whose whole point is that two byte strings cannot mean one message.",
+  "_note": "lib.rs: the device ID end to end (base32 with Syncthing's alphabet, luhn32 which is NOT the Luhn algorithm and runs left to right with an alternating factor over 32, the 13-character block check, the seven-character grouping), the pre-auth hello framing including the int16 bound that makes a long hello unreadable rather than merely long, and the canonical-varint rules whose whole point is that two byte strings cannot mean one message. Two mutants were deleted as equivalent, each with its argument: `bits >= 5` -> `bits > 5` in base32_encode changes no output, because deferring the emit of exactly five bits to after the next byte shifts them by eight and emits the same five bits, and the tail is covered by the `bits > 0` pad with a shift of `5 - bits`; `v & 0x7f` -> `v & 0xff` in varint_encode changes no output either, because bit seven of an emitted byte is forced to one by the continuation flag whenever it continues, and `v >>= 7` moves bit seven into the next group either way, so it never reaches the wire as a value bit.",
   "mutants": [
-    {
-      "file": "crates/p2pwire-syncthing/src/lib.rs",
-      "why": "base32 emits five bits too early",
-      "old": "        while bits >= 5 {",
-      "new": "        while bits > 5 {"
-    },
     {
       "file": "crates/p2pwire-syncthing/src/lib.rs",
       "why": "base32 masks six bits instead of five",
@@ -133,12 +127,6 @@
       "why": "a negative hello length is an empty message",
       "old": "    if len < 0 {",
       "new": "    if len < -1 {"
-    },
-    {
-      "file": "crates/p2pwire-syncthing/src/lib.rs",
-      "why": "a varint group is eight bits",
-      "old": "        let byte = (v & 0x7f) as u8;",
-      "new": "        let byte = (v & 0xff) as u8;"
     },
     {
       "file": "crates/p2pwire-syncthing/src/lib.rs",
