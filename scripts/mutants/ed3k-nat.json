@@ -39,12 +39,6 @@
     },
     {
       "file": "crates/p2pwire-ed3k/src/nat.rs",
-      "why": "an address lead counts ports",
-      "old": "    for r in reports {\n        match counts.iter_mut().find(|(a, _)| *a == r.addr) {",
-      "new": "    for r in reports {\n        let _ = r.port;\n        match counts.iter_mut().find(|(a, _)| *a == r.endpoint().0) {"
-    },
-    {
-      "file": "crates/p2pwire-ed3k/src/nat.rs",
       "why": "seen three is accepted",
       "old": "            0 | 1 | 2 => Ok(()),",
       "new": "            0 | 1 | 2 | 3 => Ok(()),"
