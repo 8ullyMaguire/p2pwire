@@ -1,0 +1,59 @@
+{
+  "crate": "p2pwire-ed3k",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed3k/src/peer.rs",
+      "why": "a compact ipv4 node is 21 bytes",
+      "old": "pub const COMPACT_NODE_V4: usize = 22;",
+      "new": "pub const COMPACT_NODE_V4: usize = 21;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/peer.rs",
+      "why": "a compact ipv6 node is 33 bytes",
+      "old": "pub const COMPACT_NODE_V6: usize = 34;",
+      "new": "pub const COMPACT_NODE_V6: usize = 33;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/peer.rs",
+      "why": "the name cap is 256",
+      "old": "pub const MAX_NAME: usize = 255;",
+      "new": "pub const MAX_NAME: usize = 256;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/peer.rs",
+      "why": "the tag cap is 129",
+      "old": "pub const MAX_TAG: usize = 128;",
+      "new": "pub const MAX_TAG: usize = 129;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/peer.rs",
+      "why": "the codec cap is 33",
+      "old": "pub const MAX_CODEC: usize = 32;",
+      "new": "pub const MAX_CODEC: usize = 33;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/peer.rs",
+      "why": "a relay list need not be whole nodes",
+      "old": "                    if b.len() % unit != 0 {",
+      "new": "                    if false {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/peer.rs",
+      "why": "a peer id may be any length",
+      "old": "                    if b.len() != NODE_ID_LEN {",
+      "new": "                    if false {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/peer.rs",
+      "why": "partial is not read at all",
+      "old": "                        _ => f.partial = v as u32,",
+      "new": "                        _ => {}"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/peer.rs",
+      "why": "the ed2k hash is 15 bytes",
+      "old": "                    let want = if field == 1 { 32 } else { 16 };",
+      "new": "                    let want = if field == 1 { 32 } else { 15 };"
+    }
+  ]
+}

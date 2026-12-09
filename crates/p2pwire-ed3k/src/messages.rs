@@ -303,7 +303,7 @@ impl WireError {
 }
 
 /// Read a length-delimited field's payload, returning it and the bytes consumed (varint + body).
-fn take_len(buf: &[u8], at: usize) -> Result<(&[u8], usize), HelloError> {
+pub(crate) fn take_len(buf: &[u8], at: usize) -> Result<(&[u8], usize), HelloError> {
     let (len, n) = read_varint(&buf[at..]).map_err(|_| HelloError::Malformed)?;
     let len = len as usize;
     let start = at + n;
@@ -313,7 +313,7 @@ fn take_len(buf: &[u8], at: usize) -> Result<(&[u8], usize), HelloError> {
 }
 
 /// Skip a field of the given wire type, returning the bytes to advance past (§0's proto3 decoding).
-fn skip(buf: &[u8], at: usize, wire: u64) -> Result<usize, HelloError> {
+pub(crate) fn skip(buf: &[u8], at: usize, wire: u64) -> Result<usize, HelloError> {
     match wire {
         0 => {
             let (_, n) = read_varint(&buf[at..]).map_err(|_| HelloError::Malformed)?;
@@ -349,17 +349,17 @@ fn skip(buf: &[u8], at: usize, wire: u64) -> Result<usize, HelloError> {
 }
 
 fn put_varint(field: u64, value: u64, out: &mut Vec<u8>) {
-    write_varint_raw((field << 3) | 0, out);
-    write_varint_raw(value, out);
+    put_key((field << 3) | 0, out);
+    put_key(value, out);
 }
 
 fn put_bytes(field: u64, value: &[u8], out: &mut Vec<u8>) {
-    write_varint_raw((field << 3) | 2, out);
-    write_varint_raw(value.len() as u64, out);
+    put_key((field << 3) | 2, out);
+    put_key(value.len() as u64, out);
     out.extend_from_slice(value);
 }
 
-fn write_varint_raw(mut v: u64, out: &mut Vec<u8>) {
+pub(crate) fn put_key(mut v: u64, out: &mut Vec<u8>) {
     loop {
         let byte = (v & 0x7f) as u8;
         v >>= 7;
@@ -369,4 +369,9 @@ fn write_varint_raw(mut v: u64, out: &mut Vec<u8>) {
         }
         out.push(byte | 0x80);
     }
+}
+
+/// Write a raw varint. Split out so the §5.4 module shares one encoder.
+pub(crate) fn put_raw(v: u64, out: &mut Vec<u8>) {
+    put_key(v, out);
 }

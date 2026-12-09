@@ -29,6 +29,7 @@ pub mod hash;
 pub mod messages;
 pub mod identity;
 pub mod obfs;
+pub mod peer;
 pub mod tree;
 
 pub use hash::{h, h128, h_xof};
