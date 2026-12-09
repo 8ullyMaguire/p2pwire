@@ -1,6 +1,6 @@
 {
   "crate": "p2pwire-freenet",
-  "_note": "lib.rs: FCP's text framing — the length field the encoder owns (including the dotted form a Get carries), the zero-length payload that is still a data message, the Data section and its terminator, the per-message line-ending rule that forbids a mixture, and the two payload bounds (the 1 MiB cap and the bytes actually present).",
+  "_note": "lib.rs: FCP's text framing — the length field the encoder owns (including the dotted form a Get carries), the zero-length payload that is still a data message, the Data section and its terminator, the per-message line-ending rule that forbids a mixture, and the two payload bounds (the 1 MiB cap and the bytes actually present). One mutant was deleted as equivalent with its argument: `start += 2` -> `start += 1` for a blank CRLF line changes nothing, because after skipping one byte the remainder begins with a lone LF that the next iteration skips, so the two branches compose to the same offset for any run of blank lines.",
   "mutants": [
     {
       "file": "crates/p2pwire-freenet/src/lib.rs",
@@ -31,12 +31,6 @@
       "why": "the terminator is written with a CRLF",
       "old": "            bytes.extend_from_slice(b\"EndMessage\\n\");",
       "new": "            bytes.extend_from_slice(b\"EndMessage\\r\\n\");"
-    },
-    {
-      "file": "crates/p2pwire-freenet/src/lib.rs",
-      "why": "a blank CRLF line skips one byte",
-      "old": "                start += 2;",
-      "new": "                                start += 1;"
     },
     {
       "file": "crates/p2pwire-freenet/src/lib.rs",
