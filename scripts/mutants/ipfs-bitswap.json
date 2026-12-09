@@ -1,0 +1,84 @@
+{
+  "crate": "p2pwire-ipfs",
+  "_note": "lib.rs: multiformats' unsigned varint (the ten-byte limit, the tenth byte's single bit, and the shortest-form rule), the wantlist's full/delta flag that decides whether it replaces a peer's view or adds to it, the field numbers that separate a wantlist from a block, and the three framing bounds on both sides.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ipfs/src/lib.rs",
+      "why": "a varint may run to eleven bytes",
+      "old": "        if i >= 10 {",
+      "new": "        if i > 10 {"
+    },
+    {
+      "file": "crates/p2pwire-ipfs/src/lib.rs",
+      "why": "the tenth varint byte may carry two bits",
+      "old": "        if i == 9 && low > 1 {",
+      "new": "        if i == 9 && low > 2 {"
+    },
+    {
+      "file": "crates/p2pwire-ipfs/src/lib.rs",
+      "why": "a non canonical varint is accepted",
+      "old": "            if i > 0 && low == 0 {",
+      "new": "            if false {"
+    },
+    {
+      "file": "crates/p2pwire-ipfs/src/lib.rs",
+      "why": "the decoder shifts eight bits per group",
+      "old": "        shift += 7;",
+      "new": "        shift += 8;"
+    },
+    {
+      "file": "crates/p2pwire-ipfs/src/lib.rs",
+      "why": "the decoder reports one byte too many",
+      "old": "            return Ok((result, i + 1));",
+      "new": "            return Ok((result, i + 2));"
+    },
+    {
+      "file": "crates/p2pwire-ipfs/src/lib.rs",
+      "why": "the encoder shifts eight bits per group",
+      "old": "        v >>= 7;",
+      "new": "        v >>= 8;"
+    },
+    {
+      "file": "crates/p2pwire-ipfs/src/lib.rs",
+      "why": "a delta wantlist is a full one",
+      "old": "            full: false,",
+      "new": "            full: true,"
+    },
+    {
+      "file": "crates/p2pwire-ipfs/src/lib.rs",
+      "why": "a full wantlist is a delta",
+      "old": "            full: true,",
+      "new": "            full: false,"
+    },
+    {
+      "file": "crates/p2pwire-ipfs/src/lib.rs",
+      "why": "a block at the cap is refused",
+      "old": "        if b.len() > MAX_BLOCK {",
+      "new": "        if b.len() >= MAX_BLOCK {"
+    },
+    {
+      "file": "crates/p2pwire-ipfs/src/lib.rs",
+      "why": "the wantlist is the block field",
+      "old": "        put_bytes_field(&mut out, 1, &encode_wantlist(wl));",
+      "new": "        put_bytes_field(&mut out, 2, &encode_wantlist(wl));"
+    },
+    {
+      "file": "crates/p2pwire-ipfs/src/lib.rs",
+      "why": "a framed body at the cap is refused",
+      "old": "    if body.len() > MAX_MESSAGE {",
+      "new": "    if body.len() >= MAX_MESSAGE {"
+    },
+    {
+      "file": "crates/p2pwire-ipfs/src/lib.rs",
+      "why": "a declared message at the cap is refused",
+      "old": "        if len > MAX_MESSAGE {",
+      "new": "        if len >= MAX_MESSAGE {"
+    },
+    {
+      "file": "crates/p2pwire-ipfs/src/lib.rs",
+      "why": "a message that exactly fits is truncated",
+      "old": "        if buf.len() - hdr < len {",
+      "new": "        if buf.len() - hdr <= len {"
+    }
+  ]
+}
