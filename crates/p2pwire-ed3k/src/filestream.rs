@@ -22,7 +22,9 @@
 //! * `want_sources` = 0 means "none" — and a later `FileRequest` is answered **only** when it is
 //!   above 0, so a `have`-only update gets no reply at all.
 
+use crate::checks::Note;
 use crate::messages::take_len;
+use crate::peer::Peer;
 
 /// `root`'s length: "32 bytes (§0)".
 pub const ROOT_LEN: usize = 32;
@@ -207,6 +209,152 @@ impl FileRequest {
                         .map_err(|_| StreamError::Malformed)?;
                     at += n;
                     m.brief = v != 0;
+                }
+                _ => {
+                    at +=
+                        crate::messages::skip(buf, at, wire).map_err(|_| StreamError::Malformed)?
+                }
+            }
+        }
+        Ok(m)
+    }
+}
+
+/// §12.1's `FileStatus`.
+///
+/// Three fields carry presence and they do it for **different reasons**, which is why all three
+/// are `Option`:
+///
+/// * `have` and `recheck` are `optional`, so absent means "unchanged" — but `recheck = 0` is a
+///   real instruction ("stay connected"), so a present zero must be written as `40 00` and not
+///   omitted like a plain proto3 scalar.
+/// * `rank = 0` is the strongest of these: it means "upload slot granted". A `uint32` that dropped
+///   the zero would silently report nothing at all, so the encoder writes `28 00` and the protoc
+///   vector pins it.
+/// * `note` is a message field: absent is no note, and a **present empty** message (`3a 00`) is a
+///   note with no rating, text or nick. Both are `Option<Note>`.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct FileStatus {
+    /// 1: file size; a claim until a block verifies under it (§12.3).
+    pub size: u64,
+    /// 2: sent once, at most 255 bytes of UTF-8 (§10.7).
+    pub name: String,
+    /// 3: the eD2K part hash (§7.4), 16 bytes; sent once.
+    pub ed2k: Vec<u8>,
+    /// 4: the uploader's piece bitmap — missing bits are 1, so `Some(&[])` is the complete file.
+    pub have: Option<Vec<u8>>,
+    /// 5: queue position; 0 = slot granted. Present 0 must be written.
+    pub rank: Option<u32>,
+    /// 6: source exchange, at most `want_sources` of the request and at most 50.
+    pub sources: Vec<Peer>,
+    /// 7: the uploader's rating of the file.
+    pub note: Option<Note>,
+    /// 8: queued; 0 = stay connected, else ask again after this many seconds (§12.5).
+    pub recheck: Option<u32>,
+    /// 13: answer with a `FileRequest` within 30 s (§12.5).
+    pub ping: bool,
+}
+
+impl FileStatus {
+    /// Encodes as §12.1's message.
+    pub fn encode(&self) -> Vec<u8> {
+        let mut out = Vec::new();
+        if self.size != 0 {
+            put_key(1 << 3, &mut out);
+            put_key(self.size, &mut out);
+        }
+        if !self.name.is_empty() {
+            put_bytes(2, self.name.as_bytes(), &mut out);
+        }
+        if !self.ed2k.is_empty() {
+            put_bytes(3, &self.ed2k, &mut out);
+        }
+        if let Some(v) = &self.have {
+            put_bytes(4, v, &mut out);
+        }
+        if let Some(rank) = self.rank {
+            put_key(5 << 3, &mut out);
+            put_key(u64::from(rank), &mut out);
+        }
+        for p in &self.sources {
+            put_bytes(6, &p.encode(), &mut out);
+        }
+        if let Some(n) = &self.note {
+            put_bytes(7, &n.encode(), &mut out);
+        }
+        if let Some(r) = self.recheck {
+            put_key(8 << 3, &mut out);
+            put_key(u64::from(r), &mut out);
+        }
+        if self.ping {
+            put_key(13 << 3, &mut out);
+            put_key(1, &mut out);
+        }
+        out
+    }
+
+    /// Decodes §12.1's message. Extension fields (9–12, 14) are skipped as unknown fields.
+    pub fn decode(buf: &[u8]) -> Result<FileStatus, StreamError> {
+        let mut m = FileStatus::default();
+        let mut at = 0usize;
+        while at < buf.len() {
+            let (key, n) =
+                crate::frame::read_varint(&buf[at..]).map_err(|_| StreamError::Malformed)?;
+            at += n;
+            let field = key >> 3;
+            let wire = key & 7;
+            match (field, wire) {
+                (1, 0) => {
+                    let (v, n) = crate::frame::read_varint(&buf[at..])
+                        .map_err(|_| StreamError::Malformed)?;
+                    at += n;
+                    m.size = v;
+                }
+                (2, 2) => {
+                    let (b, n) = take_len(buf, at).map_err(|_| StreamError::Malformed)?;
+                    at += n;
+                    m.name = core::str::from_utf8(b)
+                        .map_err(|_| StreamError::Malformed)?
+                        .to_string();
+                }
+                (3, 2) => {
+                    let (b, n) = take_len(buf, at).map_err(|_| StreamError::Malformed)?;
+                    at += n;
+                    m.ed2k = b.to_vec();
+                }
+                (4, 2) => {
+                    let (b, n) = take_len(buf, at).map_err(|_| StreamError::Malformed)?;
+                    at += n;
+                    m.have = Some(b.to_vec());
+                }
+                (5, 0) => {
+                    let (v, n) = crate::frame::read_varint(&buf[at..])
+                        .map_err(|_| StreamError::Malformed)?;
+                    at += n;
+                    m.rank = Some(u32::try_from(v).unwrap_or(u32::MAX));
+                }
+                (6, 2) => {
+                    let (b, n) = take_len(buf, at).map_err(|_| StreamError::Malformed)?;
+                    at += n;
+                    m.sources
+                        .push(Peer::decode(b).map_err(|_| StreamError::Malformed)?);
+                }
+                (7, 2) => {
+                    let (b, n) = take_len(buf, at).map_err(|_| StreamError::Malformed)?;
+                    at += n;
+                    m.note = Some(Note::decode(b).map_err(|_| StreamError::Malformed)?);
+                }
+                (8, 0) => {
+                    let (v, n) = crate::frame::read_varint(&buf[at..])
+                        .map_err(|_| StreamError::Malformed)?;
+                    at += n;
+                    m.recheck = Some(u32::try_from(v).unwrap_or(u32::MAX));
+                }
+                (13, 0) => {
+                    let (v, n) = crate::frame::read_varint(&buf[at..])
+                        .map_err(|_| StreamError::Malformed)?;
+                    at += n;
+                    m.ping = v != 0;
                 }
                 _ => {
                     at +=

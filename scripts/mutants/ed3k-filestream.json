@@ -1,6 +1,6 @@
 {
   "crate": "p2pwire-ed3k",
-  "_note": "§12.1. The rules, plus FileRequest and SlotOffer encoded against protoc vectors (libprotoc 36.1); FileStatus is NOT encoded yet — its 13 fields and the repeated Peer/Note are the next step, and no mutant here claims them. The absent-vs-empty mutants are the point: proto3 `optional bytes` keeps `12 00` apart from nothing, and §12.1 gives those opposite meanings.",
+  "_note": "§12.1. The rules, and all three messages: FileRequest, FileStatus and SlotOffer, each against protoc vectors (libprotoc 36.1). FileStatus's presence rules are the centre — rank 0 (slot granted), recheck 0 (stay connected) and an empty have (complete file) are all PRESENT values that a plain proto3 scalar would omit, and a present-empty note is not the same as no note.",
   "mutants": [
     {
       "file": "crates/p2pwire-ed3k/src/filestream.rs",
@@ -211,6 +211,102 @@
       "why": "a file request always writes its root",
       "old": "        if !self.root.is_empty() {\n            put_bytes(1, &self.root, &mut out);\n        }\n        if let Some(v) = &self.have {",
       "new": "        put_bytes(1, &self.root, &mut out);\n        if let Some(v) = &self.have {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "a granted slot is not written",
+      "old": "        if let Some(rank) = self.rank {",
+      "new": "        if let Some(rank) = self.rank.filter(|r| *r != 0) {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "rank is written as field six",
+      "old": "            put_key(5 << 3, &mut out);",
+      "new": "            put_key(6 << 3, &mut out);"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "a zero recheck is not written",
+      "old": "        if let Some(r) = self.recheck {",
+      "new": "        if let Some(r) = self.recheck.filter(|r| *r != 0) {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "recheck decodes into rank",
+      "old": "                    m.recheck = Some(u32::try_from(v).unwrap_or(u32::MAX));",
+      "new": "                    m.rank = Some(u32::try_from(v).unwrap_or(u32::MAX));"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "ping is written as field twelve",
+      "old": "            put_key(13 << 3, &mut out);",
+      "new": "            put_key(12 << 3, &mut out);"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "ping is read from field twelve",
+      "old": "                (13, 0) => {",
+      "new": "                (12, 0) => {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "a complete have is not written",
+      "old": "        if let Some(v) = &self.have {\n            put_bytes(4, v, &mut out);",
+      "new": "        if let Some(v) = self.have.as_ref().filter(|v| !v.is_empty()) {\n            put_bytes(4, v, &mut out);"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "sources are written as field seven",
+      "old": "            put_bytes(6, &p.encode(), &mut out);",
+      "new": "            put_bytes(7, &p.encode(), &mut out);"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "an empty note is dropped",
+      "old": "        if let Some(n) = &self.note {",
+      "new": "        if let Some(n) = self.note.as_ref().filter(|n| **n != Note::default()) {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "an invalid name is read lossily",
+      "old": "                    m.name = core::str::from_utf8(b)\n                        .map_err(|_| StreamError::Malformed)?\n                        .to_string();",
+      "new": "                    m.name = String::from_utf8_lossy(b).to_string();"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "a bad source is skipped",
+      "old": "                    m.sources\n                        .push(Peer::decode(b).map_err(|_| StreamError::Malformed)?);",
+      "new": "                    if let Ok(p) = Peer::decode(b) {\n                        m.sources.push(p);\n                    }"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "an oversized rank reads as a granted slot",
+      "old": "                    m.rank = Some(u32::try_from(v).unwrap_or(u32::MAX));",
+      "new": "                    m.rank = Some(u32::try_from(v).unwrap_or(0));"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "a zero size is written",
+      "old": "        if self.size != 0 {",
+      "new": "        if true {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "ed2k is written as field two",
+      "old": "            put_bytes(3, &self.ed2k, &mut out);",
+      "new": "            put_bytes(2, &self.ed2k, &mut out);"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "an empty note decodes as no note",
+      "old": "                    m.note = Some(Note::decode(b).map_err(|_| StreamError::Malformed)?);",
+      "new": "                    m.note = if b.is_empty() {\n                        None\n                    } else {\n                        Some(Note::decode(b).map_err(|_| StreamError::Malformed)?)\n                    };"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "a false ping reads as true",
+      "old": "                    m.ping = v != 0;",
+      "new": "                    m.ping = v == 0;"
     }
   ]
 }
