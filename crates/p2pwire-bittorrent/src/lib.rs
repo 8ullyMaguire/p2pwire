@@ -28,6 +28,7 @@
 pub mod bencode;
 pub mod extension;
 pub mod metainfo;
+pub mod session;
 pub mod v2;
 pub mod wire;
 
@@ -36,6 +37,10 @@ pub use metainfo::{sha1, sha256, InfoHashes, MetaError, Span, Torrent};
 pub use extension::{
     assemble_metadata, metadata_pieces, AssembleError, ExtError, ExtensionHandshake,
     MetadataError, MetadataMsg, METADATA_PIECE,
+};
+pub use session::{
+	choke, handshake_hash, have, id, interested, parse_have, parse_piece, parse_request, piece,
+	request, unchoke, Session, SessionError,
 };
 pub use wire::{
     encode_message, parse_message, parse_messages, FrameError, Handshake, HandshakeError, Message,

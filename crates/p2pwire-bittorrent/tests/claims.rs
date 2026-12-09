@@ -15,6 +15,19 @@ use p2pwire_core::{Claim, Evidence, Tier};
 fn every_claim_of_this_crate_obeys_the_evidence_rule() {
     let claims = [
         Claim::new(
+            "bittorrent.peer.session_named_torrent",
+            "a peer handshake must name the torrent we asked about, and a v2-only torrent \
+             must not be offered to a peer that did not set BEP 52's v2 bit",
+            Tier::Derived,
+        )
+        .with(Evidence::probe("BEP 3: the handshake carries a 20-byte info-hash; BEP 52: v2                               torrents set byte 7 bit 0x10"))
+        .with(Evidence::probe(
+            "src/session.rs::tests::connect_refuses_a_handshake_for_another_torrent",
+        ))
+        .with(Evidence::probe(
+            "src/session.rs::tests::connect_refuses_a_v2_only_torrent_on_a_peer_without_the_v2_bit",
+        )),
+        Claim::new(
             "bittorrent.bencode.canonical_integers",
             "an integer has no leading zero and no -0; i03e and i-0e are invalid",
             Tier::Derived,

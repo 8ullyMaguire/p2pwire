@@ -68,6 +68,11 @@ impl Reserved {
     /// BEP 6 fast extension: byte 7, bit 0x04.
     pub const FAST: Reserved = Reserved([0, 0, 0, 0, 0, 0, 0, 0x04]);
 
+    /// BEP 52 v2 torrents: byte 7, bit 0x10. A v2-only torrent may only be served by a
+    /// peer that sets it, because without the bit there is no agreed way to ask for the
+    /// piece hashes at all.
+    pub const V2: Reserved = Reserved([0, 0, 0, 0, 0, 0, 0, 0x10]);
+
     /// Whether a bit is set. `byte` 0..8, `bit` 0..8 counting from the low bit.
     pub fn has(&self, byte: usize, bit: u8) -> bool {
         self.0.get(byte).is_some_and(|b| b & (1 << bit) != 0)
@@ -92,6 +97,10 @@ impl Reserved {
 
     pub fn supports_fast(&self) -> bool {
         self.has(7, 2)
+    }
+
+    pub fn supports_v2(&self) -> bool {
+        self.has(7, 4)
     }
 }
 
