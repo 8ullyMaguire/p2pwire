@@ -39,7 +39,7 @@ layer cannot be used on its own.
 | **Perfect Dark** | alive in Japan | **none** | open — **no artefact found**. Probed 2026-12-08: the only "Perfect Dark" code on GitLab/GitHub is `ryandwyer/perfect-dark` and the GE/PD function explorer, which are decompilations of the **Nintendo 64 game**, not the P2P client — a name collision that looks like a hit and is not |
 | **Winny** | legacy, historically important | **none** | **`p2pwire-winny` — transport shipped**: preamble, RC4, length framing; bodies open. Artefact is `loadletter/Winny-p2p`, a reimplementation |
 | **Share (P2P)** | legacy, Japanese | **none** | **`p2pwire-share` — shipped** (node cipher: RC6-32/20 in CFB-8, and the node-ID form; 15 tests, 300-case sweep against the reference). Transport key schedule still absent — see below |
-| **Filetopia** | thin | **none** | open — closed source, no wire document |
+| **Filetopia** | thin | **`p2pwire-filetopia` — header + cipher shipped** | closed source but **not undocumented**: the client is Java, so `lib/FTCore.jar` in `filetopiaFX.zip` is readable *and executable*. FastCrypt1 and the four-byte header are implemented and conformance-tested against 278 headers from the client itself |
 | **Syncthing BEP** | alive, large | **none for the protocol**; `syncthing 0.6.0` talks to its REST API | **`p2pwire-syncthing` — shipped** (BEP v1 framing, device ID, live oracle) |
 | **Tribler** | alive | **none** | **`p2pwire-ipv8` — shipped** (overlay packets, community prefix, auth headers) |
 | **GNUnet FS** | alive | FFI bindings only (`gnunet`, `gnunet-sys`) | **`p2pwire-gnunet` — shipped** (ECRS CHK tree, key derivation, AEAD) |
