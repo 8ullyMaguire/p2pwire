@@ -1,0 +1,41 @@
+{
+  "crate": "p2pwire-i2p",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-i2p/src/lib.rs",
+      "why": "the standard i2np header is fifteen bytes",
+      "old": "pub const I2NP_HEADER_LEN: usize = 16;",
+      "new": "pub const I2NP_HEADER_LEN: usize = 15;"
+    },
+    {
+      "file": "crates/p2pwire-i2p/src/lib.rs",
+      "why": "the short ssu header is four bytes",
+      "old": "pub const SHORT_SSU_HEADER_LEN: usize = 5;",
+      "new": "pub const SHORT_SSU_HEADER_LEN: usize = 4;"
+    },
+    {
+      "file": "crates/p2pwire-i2p/src/lib.rs",
+      "why": "the short ntcp2 header is eight bytes",
+      "old": "pub const SHORT_NTCP2_HEADER_LEN: usize = 9;",
+      "new": "pub const SHORT_NTCP2_HEADER_LEN: usize = 8;"
+    },
+    {
+      "file": "crates/p2pwire-i2p/src/lib.rs",
+      "why": "the tunnel data is a thousand and twenty-three bytes",
+      "old": "pub const TUNNEL_DATA_LEN: usize = 1024;",
+      "new": "pub const TUNNEL_DATA_LEN: usize = 1023;"
+    },
+    {
+      "file": "crates/p2pwire-i2p/src/lib.rs",
+      "why": "the standard header's message id starts one byte late",
+      "old": "            has_message_id: true,\n            expiration: u64::from_be_bytes([\n                buf[5], buf[6], buf[7], buf[8], buf[9], buf[10], buf[11], buf[12],",
+      "new": "            has_message_id: true,\n            expiration: u64::from_be_bytes([\n                buf[4], buf[5], buf[6], buf[7], buf[8], buf[9], buf[10], buf[11],"
+    },
+    {
+      "file": "crates/p2pwire-i2p/src/lib.rs",
+      "why": "the standard header's checksum is read from byte fourteen",
+      "old": "            checksum: Some(buf[15]),",
+      "new": "            checksum: Some(buf[14]),"
+    }
+  ]
+}
