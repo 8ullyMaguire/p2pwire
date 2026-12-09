@@ -1,0 +1,35 @@
+{
+  "crate": "p2pwire-hypercore",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-hypercore/src/varint.rs",
+      "why": "the two-byte form stops one short",
+      "old": "    } else if n <= 0xffff {",
+      "new": "    } else if n <= 0xfffe {"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/varint.rs",
+      "why": "a sixteen-bit varint is read big-endian",
+      "old": "            let n = u16::from_le_bytes([b[0], b[1]]) as u64;",
+      "new": "            let n = u16::from_be_bytes([b[0], b[1]]) as u64;"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/varint.rs",
+      "why": "a thirty-two-bit varint is read big-endian",
+      "old": "            let n = u32::from_le_bytes([b[0], b[1], b[2], b[3]]) as u64;",
+      "new": "            let n = u32::from_be_bytes([b[0], b[1], b[2], b[3]]) as u64;"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "the priority message type is sixty-four",
+      "old": "    pub const PRIORITY: u64 = 32;",
+      "new": "    pub const PRIORITY: u64 = 64;"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "the manifest type is eight",
+      "old": "    pub const MANIFEST: u64 = 16;",
+      "new": "    pub const MANIFEST: u64 = 8;"
+    }
+  ]
+}
