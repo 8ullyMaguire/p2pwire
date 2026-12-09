@@ -1,0 +1,78 @@
+{
+  "crate": "p2pwire-opennap",
+  "_note": "lib.rs: the four-byte header (little-endian length first, then type), the two bounds (the 8 KiB cap and the bytes actually present, both inclusive), the type table whose unknown values must be refused rather than coerced, and split_fields, which keeps empty fields because a doubled space is a protocol violation a permissive splitter would silently repair. split_fields_n exists because only the packet type says how many fields precede a free-text tail.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-opennap/src/lib.rs",
+      "why": "the length is written big endian",
+      "old": "        out.extend_from_slice(&(self.data.len() as u16).to_le_bytes());",
+      "new": "        out.extend_from_slice(&(self.data.len() as u16).to_be_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-opennap/src/lib.rs",
+      "why": "the type is written big endian",
+      "old": "        out.extend_from_slice(&self.kind.as_u16().to_le_bytes());",
+      "new": "        out.extend_from_slice(&self.kind.as_u16().to_be_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-opennap/src/lib.rs",
+      "why": "the type is written before the length",
+      "old": "        out.extend_from_slice(&(self.data.len() as u16).to_le_bytes());\n        out.extend_from_slice(&self.kind.as_u16().to_le_bytes());",
+      "new": "        out.extend_from_slice(&self.kind.as_u16().to_le_bytes());\n        out.extend_from_slice(&(self.data.len() as u16).to_le_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-opennap/src/lib.rs",
+      "why": "a four byte buffer is a short header",
+      "old": "        if buf.len() < HEADER_LEN {",
+      "new": "        if buf.len() <= HEADER_LEN {"
+    },
+    {
+      "file": "crates/p2pwire-opennap/src/lib.rs",
+      "why": "a payload at the cap is refused",
+      "old": "        if declared > MAX_DATA {",
+      "new": "        if declared >= MAX_DATA {"
+    },
+    {
+      "file": "crates/p2pwire-opennap/src/lib.rs",
+      "why": "a payload that exactly fits is short",
+      "old": "        if declared > available {",
+      "new": "        if declared >= available {"
+    },
+    {
+      "file": "crates/p2pwire-opennap/src/lib.rs",
+      "why": "the payload starts at the buffer's beginning",
+      "old": "        let data = buf[HEADER_LEN..HEADER_LEN + declared].to_vec();",
+      "new": "        let data = buf[0..declared].to_vec();"
+    },
+    {
+      "file": "crates/p2pwire-opennap/src/lib.rs",
+      "why": "the consumed count is the payload alone",
+      "old": "        Ok((Packet { kind, data }, HEADER_LEN + declared))",
+      "new": "        Ok((Packet { kind, data }, declared))"
+    },
+    {
+      "file": "crates/p2pwire-opennap/src/lib.rs",
+      "why": "a disconnect is type 315",
+      "old": "            316 => PacketType::Disconnect,",
+      "new": "            315 => PacketType::Disconnect,"
+    },
+    {
+      "file": "crates/p2pwire-opennap/src/lib.rs",
+      "why": "an unmodelled type is a chat message",
+      "old": "            other => return Err(NapError::UnknownType(other)),",
+      "new": "            _ => PacketType::ChatMessage,"
+    },
+    {
+      "file": "crates/p2pwire-opennap/src/lib.rs",
+      "why": "the splitter repairs a doubled space",
+      "old": "        .split(' ')",
+      "new": "        split_whitespace()"
+    },
+    {
+      "file": "crates/p2pwire-opennap/src/lib.rs",
+      "why": "the splitter yields one field too many",
+      "old": "        .splitn(n, ' ')",
+      "new": "        .splitn(n + 1, ' ')"
+    }
+  ]
+}
