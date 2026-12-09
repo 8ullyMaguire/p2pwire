@@ -1,0 +1,72 @@
+{
+  "crate": "p2pwire-blocks",
+  "_note": "lib.rs, the whole crate: the module doc's table is the specification. eD2K counts `size / 9_728_000 + 1` **always** (an exact multiple gets a real zero-length part that gets hashed; an empty file gets one), BitTorrent counts `div_ceil` with **zero** pieces for an empty file, the tail is empty only for eD2K, and a chunk's range is half-open with the last one short and the empty tail at `(size, 0)` via saturating_sub.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-blocks/src/lib.rs",
+      "why": "ed2k loses its empty tail",
+      "old": "            CountRule::AlwaysPlusOne => self.size / self.chunk_size + 1,",
+      "new": "            CountRule::AlwaysPlusOne => self.size / self.chunk_size,"
+    },
+    {
+      "file": "crates/p2pwire-blocks/src/lib.rs",
+      "why": "an empty torrent has one empty piece",
+      "old": "                if self.size == 0 {",
+      "new": "                if self.size == 1 {"
+    },
+    {
+      "file": "crates/p2pwire-blocks/src/lib.rs",
+      "why": "a short last piece is dropped",
+      "old": "                    self.size.div_ceil(self.chunk_size)",
+      "new": "                    self.size / self.chunk_size"
+    },
+    {
+      "file": "crates/p2pwire-blocks/src/lib.rs",
+      "why": "a bittorrent chunking has an empty tail",
+      "old": "        self.rule == CountRule::AlwaysPlusOne && self.size % self.chunk_size == 0",
+      "new": "        self.rule == CountRule::AlwaysPlusOne || self.size % self.chunk_size == 0"
+    },
+    {
+      "file": "crates/p2pwire-blocks/src/lib.rs",
+      "why": "an inexact ed2k file has an empty tail",
+      "old": "        self.rule == CountRule::AlwaysPlusOne && self.size % self.chunk_size == 0",
+      "new": "        self.size % self.chunk_size != 0"
+    },
+    {
+      "file": "crates/p2pwire-blocks/src/lib.rs",
+      "why": "one chunk past the end is in range",
+      "old": "        if index >= self.count() {",
+      "new": "        if index > self.count() {"
+    },
+    {
+      "file": "crates/p2pwire-blocks/src/lib.rs",
+      "why": "a chunk starts one byte late",
+      "old": "        let start = index * self.chunk_size;",
+      "new": "        let start = index * self.chunk_size + 1;"
+    },
+    {
+      "file": "crates/p2pwire-blocks/src/lib.rs",
+      "why": "a chunk starts one chunk late",
+      "old": "        let start = index * self.chunk_size;",
+      "new": "        let start = (index + 1) * self.chunk_size;"
+    },
+    {
+      "file": "crates/p2pwire-blocks/src/lib.rs",
+      "why": "an interior chunk is as long as the file",
+      "old": "        let len = self.size.saturating_sub(start).min(self.chunk_size);",
+      "new": "        let len = self.size.saturating_sub(start).min(self.size);"
+    },
+    {
+      "file": "crates/p2pwire-blocks/src/lib.rs",
+      "why": "the ed2k part is 9728001 bytes",
+      "old": "            chunk_size: 9_728_000,",
+      "new": "            chunk_size: 9_728_001,"
+    },
+    {
+      "file": "crates/p2pwire-blocks/src/lib.rs",
+      "why": "the expected length is the start",
+      "old": "        self.range(index).map(|(_, len)| len)",
+      "new": "        self.range(index).map(|(start, _)| start)"
+    }
+  ]
+}
