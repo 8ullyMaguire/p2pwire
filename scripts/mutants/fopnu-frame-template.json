@@ -1,0 +1,41 @@
+{
+  "crate": "p2pwire-fopnu",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-fopnu/src/template.rs",
+      "why": "the a5 marker sits at twelve",
+      "old": "        0xa5 | 0xa6 => Some(8),",
+      "new": "        0xa5 | 0xa6 => Some(12),"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/template.rs",
+      "why": "the a3 marker sits at eight",
+      "old": "        0xa3 | 0xa4 => Some(12),",
+      "new": "        0xa3 | 0xa4 => Some(8),"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/template.rs",
+      "why": "an unknown lead byte is placed at zero",
+      "old": "        _ => None,",
+      "new": "        _ => Some(0),"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/template.rs",
+      "why": "the marker tail's last byte is 0x1c",
+      "old": "pub const MARKER_TAIL: [u8; 5] = [0x18, 0x52, 0x8f, 0x85, 0x1b];",
+      "new": "pub const MARKER_TAIL: [u8; 5] = [0x18, 0x52, 0x8f, 0x85, 0x1c];"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/frame.rs",
+      "why": "the datagram body starts at four",
+      "old": "            body: &buf[HEADER_LEN..],",
+      "new": "            body: &buf[NONCE_LEN..],"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/frame.rs",
+      "why": "the opaque byte is the third",
+      "old": "            opaque: buf[NONCE_LEN],",
+      "new": "            opaque: buf[2],"
+    }
+  ]
+}
