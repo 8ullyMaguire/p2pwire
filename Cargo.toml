@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/p2pwire-core",
     "crates/p2pwire-fixtures",
+    "crates/p2pwire-filetopia",
     "crates/p2pwire-fopnu",
     "crates/p2pwire-ed3k",
     "crates/p2pwire-ed2k",
