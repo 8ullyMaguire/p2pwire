@@ -1,0 +1,72 @@
+{
+  "crate": "p2pwire-openft",
+  "_note": "lib.rs: giFT's four-byte header (a big-endian length then a big-endian command word whose top bit is the stream flag), both bounds inclusive, and the mask that keeps `flags` out of the command bits — `ft_packet_serialize` writes `htons(cmd | flags)`, so a streamed packet is the same command with `FT_PACKET_STREAM` set.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-openft/src/lib.rs",
+      "why": "a payload at the cap is refused",
+      "old": "    if payload.len() > FT_PACKET_MAX as usize {",
+      "new": "    if payload.len() >= FT_PACKET_MAX as usize {"
+    },
+    {
+      "file": "crates/p2pwire-openft/src/lib.rs",
+      "why": "the flags land in the command bits",
+      "old": "    let word = (cmd.as_u16() & command::FT_COMMAND_MASK) | (flags & command::FT_FLAGS_MASK);",
+      "new": "    let word = (cmd.as_u16() & command::FT_COMMAND_MASK) | (flags & command::FT_COMMAND_MASK);"
+    },
+    {
+      "file": "crates/p2pwire-openft/src/lib.rs",
+      "why": "the length is written little endian",
+      "old": "    out.extend_from_slice(&(payload.len() as u16).to_be_bytes());",
+      "new": "    out.extend_from_slice(&(payload.len() as u16).to_le_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-openft/src/lib.rs",
+      "why": "the command word is written little endian",
+      "old": "    out.extend_from_slice(&word.to_be_bytes());",
+      "new": "    out.extend_from_slice(&word.to_le_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-openft/src/lib.rs",
+      "why": "a four byte header is truncated",
+      "old": "    if buf.len() < FT_PACKET_HEADER {",
+      "new": "    if buf.len() <= FT_PACKET_HEADER {"
+    },
+    {
+      "file": "crates/p2pwire-openft/src/lib.rs",
+      "why": "the length is read little endian",
+      "old": "    let len = u16::from_be_bytes([buf[0], buf[1]]);",
+      "new": "    let len = u16::from_le_bytes([buf[0], buf[1]]);"
+    },
+    {
+      "file": "crates/p2pwire-openft/src/lib.rs",
+      "why": "the command word is read little endian",
+      "old": "    let word = u16::from_be_bytes([buf[2], buf[3]]);",
+      "new": "    let word = u16::from_le_bytes([buf[2], buf[3]]);"
+    },
+    {
+      "file": "crates/p2pwire-openft/src/lib.rs",
+      "why": "a length at the cap is refused",
+      "old": "    if len > FT_PACKET_MAX {",
+      "new": "    if len >= FT_PACKET_MAX {"
+    },
+    {
+      "file": "crates/p2pwire-openft/src/lib.rs",
+      "why": "the packet is one byte longer than declared",
+      "old": "    let total = FT_PACKET_HEADER + len as usize;",
+      "new": "    let total = FT_PACKET_HEADER + len as usize + 1;"
+    },
+    {
+      "file": "crates/p2pwire-openft/src/lib.rs",
+      "why": "the stream flag is read from the command bits",
+      "old": "        stream: word & command::FT_FLAGS_MASK != 0,",
+      "new": "        stream: word & command::FT_COMMAND_MASK != 0,"
+    },
+    {
+      "file": "crates/p2pwire-openft/src/lib.rs",
+      "why": "the command word precedes the length",
+      "old": "    out.extend_from_slice(&(payload.len() as u16).to_be_bytes());\n    out.extend_from_slice(&word.to_be_bytes());",
+      "new": "    out.extend_from_slice(&word.to_be_bytes());\n    out.extend_from_slice(&(payload.len() as u16).to_be_bytes());"
+    }
+  ]
+}
