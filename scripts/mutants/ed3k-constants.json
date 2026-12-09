@@ -1,0 +1,41 @@
+{
+  "crate": "p2pwire-ed3k",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed3k/src/lib.rs",
+      "why": "the wire version is two",
+      "old": "pub const WIRE_VERSION: u8 = 1;",
+      "new": "pub const WIRE_VERSION: u8 = 2;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/lib.rs",
+      "why": "the alpn is ed3k two",
+      "old": "pub const ALPN: &[u8] = b\"ed3k/1\";",
+      "new": "pub const ALPN: &[u8] = b\"ed3k/2\";"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/lib.rs",
+      "why": "the ed2k role bit is five",
+      "old": "    pub const ED2K: u32 = 1 << 6;",
+      "new": "    pub const ED2K: u32 = 1 << 5;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/lib.rs",
+      "why": "the frame body cap is two mebibytes",
+      "old": "pub const MAX_FRAME_BODY: usize = 1024 * 1024;",
+      "new": "pub const MAX_FRAME_BODY: usize = 2 * 1024 * 1024;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/obfs.rs",
+      "why": "the obfuscation magic's version byte is two",
+      "old": "pub const MAGIC: [u8; 4] = [0x65, 0x33, 0x6b, 0x01];",
+      "new": "pub const MAGIC: [u8; 4] = [0x65, 0x33, 0x6b, 0x02];"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/tree.rs",
+      "why": "a block is one hundred and twenty-eight kibibytes",
+      "old": "pub const BLOCK: usize = 256 * 1024;",
+      "new": "pub const BLOCK: usize = 128 * 1024;"
+    }
+  ]
+}
