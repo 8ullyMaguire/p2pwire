@@ -240,7 +240,7 @@ impl<S: Read + Write> Session<S> {
 	///
 	/// Timeouts are the socket's business: set one on the underlying stream if the caller needs
 	/// a bound. There is no timer in here, because a session with a clock is a scheduler.
-	pub fn next(&mut self) -> Result<Message, SessionError> {
+	pub fn next_message(&mut self) -> Result<Message, SessionError> {
 		loop {
 			if let Some((message, used)) = parse_message(&self.buf)? {
 				self.buf.drain(..used);
@@ -523,7 +523,7 @@ mod tests {
 		let mut session = Session::connect(Duplex::new(inbound, 1), our_handshake(&info), &info)
 			.expect("handshake");
 
-		assert_eq!(session.next().expect("a message"), have(7));
+		assert_eq!(session.next_message().expect("a message"), have(7));
 	}
 
 	#[test]
@@ -536,8 +536,8 @@ mod tests {
 		let mut session = Session::connect(Duplex::new(inbound, 4096), our_handshake(&info), &info)
 			.expect("handshake");
 
-		assert_eq!(session.next().expect("first"), unchoke());
-		assert_eq!(session.next().expect("second"), have(3));
+		assert_eq!(session.next_message().expect("first"), unchoke());
+		assert_eq!(session.next_message().expect("second"), have(3));
 	}
 
 	#[test]
@@ -549,7 +549,7 @@ mod tests {
 		let mut session = Session::connect(Duplex::new(inbound, 4096), our_handshake(&info), &info)
 			.expect("handshake");
 
-		assert_eq!(session.next().expect("a keepalive"), Message::KeepAlive);
+		assert_eq!(session.next_message().expect("a keepalive"), Message::KeepAlive);
 	}
 
 	#[test]
@@ -561,7 +561,7 @@ mod tests {
 		let mut session = Session::connect(Duplex::new(inbound, 4096), our_handshake(&info), &info)
 			.expect("handshake");
 
-		match session.next() {
+		match session.next_message() {
 			Err(SessionError::Frame(FrameError::LengthTooLarge(n))) => {
 				assert_eq!(n, MAX_MESSAGE + 1)
 			}
@@ -579,7 +579,7 @@ mod tests {
 		)
 		.expect("handshake");
 
-		match session.next() {
+		match session.next_message() {
 			Err(SessionError::Closed) => {}
 			other => panic!("expected Closed, got {other:?}"),
 		}
@@ -594,7 +594,7 @@ mod tests {
 		let mut session = Session::connect(Duplex::new(inbound, 4096), our_handshake(&info), &info)
 			.expect("handshake");
 
-		match session.next() {
+		match session.next_message() {
 			Err(SessionError::Truncated { buffered }) => assert_eq!(buffered, 5),
 			other => panic!("expected Truncated, got {other:?}"),
 		}
