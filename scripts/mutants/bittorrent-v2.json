@@ -1,0 +1,24 @@
+{
+  "crate": "p2pwire-bittorrent",
+  "test": "v2_merkle_and_tree",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-bittorrent/src/v2.rs",
+      "why": "an odd layer is not balanced with the zero hash",
+      "old": "        if layer.len() % 2 == 1 {",
+      "new": "        if false {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/v2.rs",
+      "why": "an empty file still has a merkle root",
+      "old": "    if data.is_empty() {\n        return None;\n    }\n    let blocks: Vec<[u8; 32]> = data.chunks(BLOCK_SIZE).map(sha256).collect();",
+      "new": "    if data.is_empty() {\n        return Some([0u8; 32]);\n    }\n    let blocks: Vec<[u8; 32]> = data.chunks(BLOCK_SIZE).map(sha256).collect();"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/v2.rs",
+      "why": "an empty roots list still has a root",
+      "old": "    if roots.is_empty() {\n        return None;\n    }\n    let mut layer = roots.to_vec();",
+      "new": "    if roots.is_empty() {\n        return Some([0u8; 32]);\n    }\n    let mut layer = roots.to_vec();"
+    }
+  ]
+}
