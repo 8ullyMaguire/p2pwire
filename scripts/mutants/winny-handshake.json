@@ -1,0 +1,36 @@
+{
+  "crate": "p2pwire-winny",
+  "test": "handshake",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-winny/src/handshake.rs",
+      "why": "the version is written big-endian",
+      "old": "        body[..4].copy_from_slice(&self.version.to_le_bytes());",
+      "new": "        body[..4].copy_from_slice(&self.version.to_be_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/handshake.rs",
+      "why": "the handshake key is one byte short",
+      "old": "pub const HANDSHAKE_KEY: &[u8] = b\"98789asj\";",
+      "new": "pub const HANDSHAKE_KEY: &[u8] = b\"98789as\";"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/handshake.rs",
+      "why": "the banner is compared whole",
+      "old": "pub const BANNER_COMPARED: usize = 12;",
+      "new": "pub const BANNER_COMPARED: usize = 16;"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/handshake.rs",
+      "why": "the alternative range starts at 20 100",
+      "old": "pub const VERSION_MIN_ALT: i32 = 20_000;",
+      "new": "pub const VERSION_MIN_ALT: i32 = 20_100;"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/handshake.rs",
+      "why": "the own version falls outside its own range",
+      "old": "pub const VERSION: i32 = 12710;",
+      "new": "pub const VERSION: i32 = 12_901;"
+    }
+  ]
+}

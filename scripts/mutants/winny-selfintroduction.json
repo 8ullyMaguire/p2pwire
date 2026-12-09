@@ -1,0 +1,24 @@
+{
+  "crate": "p2pwire-winny",
+  "test": "selfintroduction",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-winny/src/selfintroduction.rs",
+      "why": "the cluster word is not capped",
+      "old": "        let cap = |w: &Vec<u8>| -> Vec<u8> { w[..w.len().min(MAX_CLUSTER)].to_vec() };",
+      "new": "        let cap = |w: &Vec<u8>| -> Vec<u8> { w.clone() };"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/selfintroduction.rs",
+      "why": "the name may be 256 bytes",
+      "old": "        if self.ddns.len() > MAX_NAME {",
+      "new": "        if self.ddns.len() >= MAX_NAME {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/selfintroduction.rs",
+      "why": "the guard forgets its tag",
+      "old": "        if bytes.len() < BODY_FIXED + 1 {",
+      "new": "        if bytes.len() < BODY_FIXED {"
+    }
+  ]
+}
