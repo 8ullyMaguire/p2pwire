@@ -1,0 +1,24 @@
+{
+  "crate": "p2pwire-winny",
+  "test": "referral",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-winny/src/referral.rs",
+      "why": "port 32 768 is accepted",
+      "old": "        if self.port == 0 || self.port > MAX_PORT {",
+      "new": "        if self.port == 0 || self.port >= MAX_PORT {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/referral.rs",
+      "why": "thirty-one nodes per message",
+      "old": "pub const MAX_PER_MESSAGE: usize = 30;",
+      "new": "pub const MAX_PER_MESSAGE: usize = 31;"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/referral.rs",
+      "why": "the cluster cap is 99",
+      "old": "pub const MAX_CLUSTER: usize = 100;",
+      "new": "pub const MAX_CLUSTER: usize = 99;"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "crate": "p2pwire-winny",
+  "test": "rendezvous",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-winny/src/rendezvous.rs",
+      "why": "tag 23 is refused",
+      "old": "        if bytes[0] != TAG_GRANT && bytes[0] != TAG_REQUEST {",
+      "new": "        if bytes[0] != TAG_GRANT {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/rendezvous.rs",
+      "why": "the port is read big-endian",
+      "old": "            port: u32::from_le_bytes(bytes[5..9].try_into().unwrap()),",
+      "new": "            port: u32::from_be_bytes(bytes[5..9].try_into().unwrap()),"
+    }
+  ]
+}

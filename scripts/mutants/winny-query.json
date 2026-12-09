@@ -1,0 +1,30 @@
+{
+  "crate": "p2pwire-winny",
+  "test": "query",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-winny/src/query.rs",
+      "why": "the address mask is 95",
+      "old": "pub const ADDRESS_MASK: u8 = 94;",
+      "new": "pub const ADDRESS_MASK: u8 = 95;"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/query.rs",
+      "why": "the flag cap is five",
+      "old": "pub const KEEP_MAX_FLAG12: u8 = 4;",
+      "new": "pub const KEEP_MAX_FLAG12: u8 = 5;"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/query.rs",
+      "why": "a word is read big-endian",
+      "old": "        Ok(u16::from_le_bytes(self.take(2)?.try_into().unwrap()))",
+      "new": "        Ok(u16::from_be_bytes(self.take(2)?.try_into().unwrap()))"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/query.rs",
+      "why": "a boolean byte is true when zero",
+      "old": "        let unk02 = c.u8()? != 0;",
+      "new": "        let unk02 = c.u8()? == 0;"
+    }
+  ]
+}
