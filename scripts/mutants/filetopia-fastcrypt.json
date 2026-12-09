@@ -1,0 +1,78 @@
+{
+  "crate": "p2pwire-filetopia",
+  "_note": "fastcrypt.rs: FastCrypt1, byte at a time with ciphertext feedback — the (k[0] - keylen) seed, the (1 + k*13) step, the fold that makes the pad depend on the ciphertext, the two layouts (a header copies byte zero through, a body transforms every byte) and the four entry points. The oracle is the shipping client executing: tests/fastcrypt.rs runs the client's own Ks class.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-filetopia/src/fastcrypt.rs",
+      "why": "an empty password is a key of length zero",
+      "old": "    if keylen == 0 {\n        return Err(FastCryptError::EmptyPassword);\n    }",
+      "new": "    if false {"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/fastcrypt.rs",
+      "why": "the first feedback byte adds the key length",
+      "old": "    let mut prev = k[0].wrapping_sub(keylen as u8);",
+      "new": "    let mut prev = k[0].wrapping_add(keylen as u8);"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/fastcrypt.rs",
+      "why": "the key byte steps by fourteen",
+      "old": "        k[j] = k[j].wrapping_mul(13).wrapping_add(1);",
+      "new": "        k[j] = k[j].wrapping_mul(14).wrapping_add(1);"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/fastcrypt.rs",
+      "why": "the key byte steps by thirteen alone",
+      "old": "        k[j] = k[j].wrapping_mul(13).wrapping_add(1);",
+      "new": "        k[j] = k[j].wrapping_mul(13);"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/fastcrypt.rs",
+      "why": "the plaintext is masked with the previous feedback byte",
+      "old": "        out[i] = data[i] ^ k[j];",
+      "new": "        out[i] = data[i] ^ prev;"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/fastcrypt.rs",
+      "why": "the key byte is replaced rather than folded",
+      "old": "        k[j] ^= prev;",
+      "new": "        k[j] = prev;"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/fastcrypt.rs",
+      "why": "decryption feeds back its output",
+      "old": "    crypt1(data, password, Feedback::Input, Layout::Header)",
+      "new": "    crypt1(data, password, Feedback::Output, Layout::Header)"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/fastcrypt.rs",
+      "why": "encryption feeds back its input",
+      "old": "    crypt1(data, password, Feedback::Output, Layout::Header)",
+      "new": "    crypt1(data, password, Feedback::Input, Layout::Header)"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/fastcrypt.rs",
+      "why": "a body skips its first byte",
+      "old": "        Layout::Body => 0,",
+      "new": "        Layout::Body => 1,"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/fastcrypt.rs",
+      "why": "a header transforms its first byte",
+      "old": "        Layout::Header => 1,",
+      "new": "        Layout::Header => 0,"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/fastcrypt.rs",
+      "why": "the header's first byte is transformed with the rest",
+      "old": "        out[0] = data[0];",
+      "new": "        out[0] = 0;"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/fastcrypt.rs",
+      "why": "the keystream is taken over ones rather than zeros",
+      "old": "    encrypt1(&vec![0u8; n], password)",
+      "new": "    encrypt1(&vec![1u8; n], password)"
+    }
+  ]
+}
