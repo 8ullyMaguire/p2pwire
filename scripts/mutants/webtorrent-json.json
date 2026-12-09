@@ -1,0 +1,72 @@
+{
+  "crate": "p2pwire-webtorrent",
+  "_note": "lib.rs: chars_to_id, where the reference's length check runs on a JavaScript string and therefore counts UTF-16 code units, so a byte of 0xAA is one character and a Rust byte count would refuse a legal id; and the request map's rules — which action strings exist, that info_hash may be a string or an array of strings, and that an absent field is not a null one. WebRTC offers are carried opaquely, as the client's own JSON.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "a byte above 0x7f is refused",
+      "old": "        if cp > 0xFF || n == ID_LEN {",
+      "new": "        if cp > 0x7F || n == ID_LEN {"
+    },
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "a character wider than a byte is a truncated byte",
+      "old": "        if cp > 0xFF || n == ID_LEN {",
+      "new": "        if cp > 0xFFFF || n == ID_LEN {"
+    },
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "the check stops before the last byte",
+      "old": "        if cp > 0xFF || n == ID_LEN {",
+      "new": "        if cp > 0xFF || n == ID_LEN + 1 {"
+    },
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "a short id is accepted",
+      "old": "    if n != ID_LEN {",
+      "new": "    if n > ID_LEN {"
+    },
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "announce and scrape are swapped",
+      "old": "        Some(\"announce\") => Action::Announce,",
+      "new": "        Some(\"announce\") => Action::Scrape,"
+    },
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "an unknown action is an announce",
+      "old": "        _ => return Err(WebtorrentError::UnknownAction),",
+      "new": "        _ => Action::Announce,"
+    },
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "a single info hash is dropped",
+      "old": "        Some(Value::String(s)) => vec![InfoHash::from_json_str(s)?],",
+      "new": "        Some(Value::String(_s)) => Vec::new(),"
+    },
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "an offer without an id is an offer with an empty id",
+      "old": "                    .ok_or(WebtorrentError::BadFieldType)?;",
+      "new": "                                        .unwrap_or(\"\");"
+    },
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "a missing offer becomes an empty string",
+      "old": "                        .unwrap_or_else(|| \"null\".to_string()),",
+      "new": "                                                .unwrap_or_default(),"
+    },
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "a negative numwant becomes a huge one",
+      "old": "        numwant: obj.get(\"numwant\").and_then(Value::as_u64),",
+      "new": "        numwant: obj.get(\"numwant\").and_then(Value::as_i64).map(|v| v as u64),"
+    },
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "the answer loses its JSON quoting",
+      "old": "        answer: obj.get(\"answer\").map(|v| v.to_string()),",
+      "new": "        answer: obj.get(\"answer\").and_then(Value::as_str).map(ToOwned::to_owned),"
+    }
+  ]
+}
