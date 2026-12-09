@@ -1,6 +1,6 @@
 {
   "crate": "p2pwire-winny",
-  "test": "query",
+  "test": "query_body",
   "mutants": [
     {
       "file": "crates/p2pwire-winny/src/query.rs",

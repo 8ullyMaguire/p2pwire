@@ -259,3 +259,26 @@ fn a_child_whose_length_exceeds_the_parent_body_is_refused() {
         Err(e) => println!("refused with {e:?}"),
     }
 }
+
+#[test]
+fn a_fifteen_byte_guid_child_is_a_body_too_short_not_a_panic() {
+    // `if c.payload.len() < 16` is what stands between a short `GU` child and
+    // `copy_from_slice(&c.payload[..16])`, which panics. No existing fixture sends one.
+    let gu = p2pwire_gnutella2::Packet {
+        name: b"GU".to_vec(),
+        children: vec![],
+        payload: vec![7u8; 15],
+        big_endian: false,
+    };
+    let packet = p2pwire_gnutella2::Packet {
+        name: b"LNI".to_vec(),
+        children: vec![gu],
+        payload: vec![],
+        big_endian: false,
+    };
+    let e = p2pwire_gnutella2::bodies::Lni::parse(&packet).expect_err("fifteen bytes is short of sixteen");
+    assert!(
+        matches!(e, p2pwire_gnutella2::G2Error::BodyTooShort { want: 16, got: 15, .. }),
+        "{e:?}"
+    );
+}

@@ -124,6 +124,16 @@ def main() -> int:
                 "refusing to run on a dirty tree; commit or stash first:\n  " + "\n  ".join(dirty)
             )
 
+        # A red baseline makes every mutant "caught" for the wrong reason: the test binary
+        # fails to compile or fails on the unmutated code, and the runner cannot tell that
+        # from a real kill. Refuse to report numbers measured against a broken tree.
+        base_failed, base_out = run_test(crate, spec.get("test"))
+        if base_failed:
+            raise SystemExit(
+                f"baseline is red for {p.stem} — fix it before mutating:\n"
+                + "\n".join(base_out.strip().splitlines()[-6:])
+            )
+
         print(f"== {p.stem} ({crate}), {len(spec['mutants'])} mutants")
         for m in spec["mutants"]:
             total += 1
