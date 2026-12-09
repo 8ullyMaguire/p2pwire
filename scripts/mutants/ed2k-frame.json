@@ -1,0 +1,29 @@
+{
+  "crate": "p2pwire-ed2k",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed2k/src/frame.rs",
+      "why": "the payload length is read big-endian",
+      "old": "    let len = u32::from_le_bytes([buf[1], buf[2], buf[3], buf[4]]) as usize;",
+      "new": "    let len = u32::from_be_bytes([buf[1], buf[2], buf[3], buf[4]]) as usize;"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/frame.rs",
+      "why": "the header is four bytes",
+      "old": "pub const HEADER_LEN: usize = 5;",
+      "new": "pub const HEADER_LEN: usize = 4;"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/frame.rs",
+      "why": "the payload cap is sixty-four megabytes",
+      "old": "pub const MAX_PAYLOAD: usize = 32 * 1024 * 1024;",
+      "new": "pub const MAX_PAYLOAD: usize = 64 * 1024 * 1024;"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/frame.rs",
+      "why": "a get-sources request is a search request",
+      "old": "    pub const OP_GETSOURCES: u8 = 0x19;",
+      "new": "    pub const OP_GETSOURCES: u8 = 0x16;"
+    }
+  ]
+}
