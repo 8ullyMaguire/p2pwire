@@ -25,6 +25,7 @@
 //! and routing (§10), NAT traversal (§9), and the transfer state machine (§12).
 
 pub mod checks;
+pub mod frag;
 pub mod frame;
 pub mod hash;
 pub mod messages;

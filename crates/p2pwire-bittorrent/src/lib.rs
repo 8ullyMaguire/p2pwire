@@ -29,6 +29,7 @@ pub mod bencode;
 pub mod extension;
 pub mod metainfo;
 pub mod session;
+pub mod transfer;
 pub mod v2;
 pub mod wire;
 
@@ -38,6 +39,7 @@ pub use extension::{
     assemble_metadata, metadata_pieces, AssembleError, ExtError, ExtensionHandshake,
     MetadataError, MetadataMsg, METADATA_PIECE,
 };
+pub use transfer::{answer_request, fetch_piece, layer_roots, PieceError};
 pub use session::{
 	choke, handshake_hash, have, id, interested, parse_have, parse_piece, parse_request, piece,
 	request, unchoke, Session, SessionError,

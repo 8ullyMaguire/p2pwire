@@ -1,0 +1,137 @@
+{
+  "crate": "p2pwire-ed3k",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed3k/src/frag.rs",
+      "why": "the layer overhead is three",
+      "old": "pub const LAYER_OVERHEAD: usize = 13;",
+      "new": "pub const LAYER_OVERHEAD: usize = 3;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/frag.rs",
+      "why": "the path payload is 1231",
+      "old": "pub const IPV6_MIN_UDP_PAYLOAD: usize = 1232;",
+      "new": "pub const IPV6_MIN_UDP_PAYLOAD: usize = 1231;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/frag.rs",
+      "why": "the initial is 1219",
+      "old": "pub const QUIC_INITIAL: usize = 1200;",
+      "new": "pub const QUIC_INITIAL: usize = 1219;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/frag.rs",
+      "why": "four incomplete messages per endpoint becomes five",
+      "old": "pub const MAX_INCOMPLETE_PER_ENDPOINT: usize = 4;",
+      "new": "pub const MAX_INCOMPLETE_PER_ENDPOINT: usize = 5;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/frag.rs",
+      "why": "the timeout is four seconds",
+      "old": "pub const INCOMPLETE_TIMEOUT_SECS: u64 = 3;",
+      "new": "pub const INCOMPLETE_TIMEOUT_SECS: u64 = 4;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/frag.rs",
+      "why": "a message may total 1501 bytes",
+      "old": "pub const MAX_MESSAGE_BYTES: usize = 1500;",
+      "new": "pub const MAX_MESSAGE_BYTES: usize = 1501;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/frag.rs",
+      "why": "data padding starts above 255 bytes",
+      "old": "pub const DATA_PAD_THRESHOLD: usize = 256;",
+      "new": "pub const DATA_PAD_THRESHOLD: usize = 255;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/frag.rs",
+      "why": "amplification allows four times",
+      "old": "pub const AMPLIFICATION_LIMIT: u64 = 3;",
+      "new": "pub const AMPLIFICATION_LIMIT: u64 = 4;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/frag.rs",
+      "why": "the second flight already goes unsplit",
+      "old": "pub const UNSPLIT_FROM_FLIGHT: u8 = 3;",
+      "new": "pub const UNSPLIT_FROM_FLIGHT: u8 = 2;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/frag.rs",
+      "why": "a total of one is accepted",
+      "old": "        if total < 2 {",
+      "new": "        if total < 1 {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/frag.rs",
+      "why": "an index equal to the total is accepted",
+      "old": "        if idx >= total {",
+      "new": "        if idx > total {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/frag.rs",
+      "why": "a changed total is accepted",
+      "old": "            if p.total != total {",
+      "new": "            if false {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/frag.rs",
+      "why": "a duplicate index overwrites",
+      "old": "            if p.pieces[idx].is_some() {",
+      "new": "            if false {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/frag.rs",
+      "why": "the message byte cap is not applied to later pieces",
+      "old": "            if p.bytes > MAX_MESSAGE_BYTES {",
+      "new": "            if false {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/frag.rs",
+      "why": "the message byte cap is not applied to the first piece",
+      "old": "        if payload.len() > MAX_MESSAGE_BYTES {",
+      "new": "        if false {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/frag.rs",
+      "why": "the endpoint cap is not enforced",
+      "old": "        while self.held_for(endpoint) >= MAX_INCOMPLETE_PER_ENDPOINT {",
+      "new": "        while false {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/frag.rs",
+      "why": "the endpoint evicts the newest rather than the oldest",
+      "old": "                .filter(|(_, p)| p.endpoint == endpoint)\n                .min_by_key(|(id, _)| *id)",
+      "new": "                .filter(|(_, p)| p.endpoint == endpoint)\n                .max_by_key(|(id, _)| *id)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/frag.rs",
+      "why": "the timeout uses greater-than",
+      "old": "            .filter(|(_, p)| now.saturating_sub(p.started) >= INCOMPLETE_TIMEOUT_SECS)",
+      "new": "            .filter(|(_, p)| now.saturating_sub(p.started) > INCOMPLETE_TIMEOUT_SECS)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/frag.rs",
+      "why": "pieces are joined in reverse",
+      "old": "        for p in &self.pieces {\n            if let Some(b) = p {\n                out.extend_from_slice(b);\n            }\n        }",
+      "new": "        for p in self.pieces.iter().rev() {\n            if let Some(b) = p {\n                out.extend_from_slice(b);\n            }\n        }"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/frag.rs",
+      "why": "a max-size data datagram may pad",
+      "old": "    if at_max_size || quic_datagram > DATA_PAD_THRESHOLD {",
+      "new": "    if quic_datagram > DATA_PAD_THRESHOLD {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/frag.rs",
+      "why": "the byte budget is not enforced",
+      "old": "        while self.total_bytes + payload.len() > MAX_INCOMPLETE_BYTES\n            || self.partial.len() >= MAX_INCOMPLETE_MESSAGES",
+      "new": "        while false"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/frag.rs",
+      "why": "sending is unbounded",
+      "old": "    sent.saturating_add(wanted) <= received.saturating_mul(AMPLIFICATION_LIMIT)",
+      "new": "    true"
+    }
+  ]
+}
