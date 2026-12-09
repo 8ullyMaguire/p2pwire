@@ -1,0 +1,29 @@
+{
+  "crate": "p2pwire-soulseek",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-soulseek/src/lib.rs",
+      "why": "the length prefix is big-endian",
+      "old": "    let len = u32::from_le_bytes([buf[0], buf[1], buf[2], buf[3]]) as usize;",
+      "new": "    let len = u32::from_be_bytes([buf[0], buf[1], buf[2], buf[3]]) as usize;"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/lib.rs",
+      "why": "a peer-init code is four bytes",
+      "old": "        Framing::PeerInit => body[0] as u32,",
+      "new": "        Framing::PeerInit => u32::from_le_bytes([body[0], body[1], body[2], body[3]]),"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/lib.rs",
+      "why": "a body shorter than the code is not an error",
+      "old": "        return Err(SlskError::FrameTooShort);",
+      "new": "        return Ok(None);"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/lib.rs",
+      "why": "the frame total excludes the length prefix",
+      "old": "    let total = 4 + len;",
+      "new": "    let total = len;"
+    }
+  ]
+}
