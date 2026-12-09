@@ -1,0 +1,41 @@
+{
+  "crate": "p2pwire-ipfs",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ipfs/src/lib.rs",
+      "why": "a non-canonical trailing zero group is accepted",
+      "old": "            if i > 0 && low == 0 {",
+      "new": "            if false {"
+    },
+    {
+      "file": "crates/p2pwire-ipfs/src/lib.rs",
+      "why": "a tenth byte of two is accepted",
+      "old": "        if i == 9 && low > 1 {",
+      "new": "        if i == 9 && low > 2 {"
+    },
+    {
+      "file": "crates/p2pwire-ipfs/src/lib.rs",
+      "why": "an eleventh byte is accepted",
+      "old": "        if i >= 10 {",
+      "new": "        if i >= 11 {"
+    },
+    {
+      "file": "crates/p2pwire-ipfs/src/lib.rs",
+      "why": "the block cap is one mebibyte",
+      "old": "        if b.len() > MAX_BLOCK {",
+      "new": "        if b.len() > MAX_BLOCK / 2 {"
+    },
+    {
+      "file": "crates/p2pwire-ipfs/src/lib.rs",
+      "why": "the message cap is eight mebibytes",
+      "old": "    if body.len() > MAX_MESSAGE {",
+      "new": "    if body.len() > MAX_MESSAGE * 2 {"
+    },
+    {
+      "file": "crates/p2pwire-ipfs/src/lib.rs",
+      "why": "the 1.0.0 protocol string is 1.0.1",
+      "old": "pub const PROTOCOL_V1_0_0: &str = \"/ipfs/bitswap/1.0.0\";",
+      "new": "pub const PROTOCOL_V1_0_0: &str = \"/ipfs/bitswap/1.0.1\";"
+    }
+  ]
+}
