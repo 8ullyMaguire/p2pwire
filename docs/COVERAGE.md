@@ -118,61 +118,38 @@ section listed here is only *located*.
 
 ## Crate-level gate coverage
 
-Lines of source per mutant, measured over the workspace. A count, not a verdict — it is here
-because it found the worst case in one command: `p2pwire-bittorrent` at 187 source lines per
-mutant, with `transfer.rs` and `session.rs` (1,171 lines together, 37% of the crate) having no
-mutant spec at all. Both are gated now (21 and 20 mutants), and writing their tests found two
-doc-versus-code defects in `session.rs` and a redundant-check defect in `transfer.rs`.
+Source lines per mutant, worst first. A crate at 40 or more has one mutant per two hundred
+lines and is defended by a coincidence. `ed3k` is the reference: 8,269 lines, 486 mutants.
 
-| crate | src lines | mutants | src/mutant |
+| lines/mutant | src lines | mutants | crate |
 |---|---|---|---|
-| p2pwire-syncthing | 558 | 3 | 186.0 |
-| p2pwire-hypercore | 843 | 5 | 168.6 |
-| p2pwire-webtorrent | 496 | 4 | 124.0 |
-| p2pwire-tox | 736 | 6 | 122.7 |
-| p2pwire-nntp | 378 | 4 | 94.5 |
-| p2pwire-freenet | 447 | 5 | 89.4 |
-| p2pwire-ipfs | 518 | 6 | 86.3 |
-| p2pwire-i2p | 477 | 6 | 79.5 |
-| p2pwire-dc | 710 | 9 | 78.9 |
-| p2pwire-gnunet | 392 | 5 | 78.4 |
-| p2pwire-soulseek | 1105 | 15 | 73.7 |
-| p2pwire-opennap | 354 | 5 | 70.8 |
-| p2pwire-overnet | 423 | 6 | 70.5 |
-| p2pwire-ipv8 | 331 | 5 | 66.2 |
-| p2pwire-ed2k | 931 | 15 | 62.1 |
-| p2pwire-filetopia | 1174 | 20 | 58.7 |
-| p2pwire-blocks | 117 | 2 | 58.5 |
-| p2pwire-bittorrent | 3383 | 58 | 58.3 |
-| p2pwire-gnutella2 | 2478 | 43 | 57.6 |
-| p2pwire-fopnu | 1605 | 28 | 57.3 |
-| p2pwire-fasttrack | 331 | 6 | 55.2 |
-| p2pwire-gnutella | 1235 | 24 | 51.5 |
-| p2pwire-ares | 232 | 5 | 46.4 |
-| p2pwire-openft | 275 | 6 | 45.8 |
-| p2pwire-retroshare | 269 | 6 | 44.8 |
-| p2pwire-share | 486 | 13 | 37.4 |
-| p2pwire-winny | 2743 | 80 | 34.3 |
-| p2pwire-ed3k | 8269 | 486 | 17.0 |
-| p2pwire-core | 362 | 0 | — |
-| p2pwire-fixtures | 391 | 0 | — |
-## Modules with no mutant spec
-
-Generated: every `src` file of 80 lines or more that no mutant spec names. This list has done its
-job: it found `p2pwire-bittorrent`'s two largest modules (1,171 lines) with no gate at all, the
-whole `gnutella2` codec and `winny` framing cipher each carried in one ungated `lib.rs`, the
-`filetopia` header and FastCrypt1, `fopnu`'s key derivation — the most heavily argued measurement
-in the workspace, backed only by private captures — and `core`'s fixture-safety predicate. All of
-them are gated now.
-
-| lines | file |
-|---|---|
-| 322 | `crates/p2pwire-fixtures/src/lib.rs` |
-| 111 | `crates/p2pwire-fopnu/src/bin/synth_search.rs` |
-| 107 | `crates/p2pwire-ed3k/src/hash.rs` |
-
-What remains is not a gap: `p2pwire-fixtures` is test support with no protocol rules, and
-`ed3k/hash.rs` is gated through the `ed3k` module set it belongs to.
-
-**The remaining measurement gap is crate-level, not module-level**: fifteen crates are still
-defended by a single five-mutant spec each, and the `docs/ROADMAP.md` rows name them.
+| 391000 | 391 | 0 | `fixtures` |
+| 169 | 843 | 5 | `hypercore` |
+| 124 | 496 | 4 | `webtorrent` |
+| 123 | 736 | 6 | `tox` |
+| 94 | 378 | 4 | `nntp` |
+| 89 | 447 | 5 | `freenet` |
+| 86 | 518 | 6 | `ipfs` |
+| 80 | 477 | 6 | `i2p` |
+| 79 | 710 | 9 | `dc` |
+| 78 | 392 | 5 | `gnunet` |
+| 74 | 1105 | 15 | `soulseek` |
+| 71 | 354 | 5 | `opennap` |
+| 70 | 423 | 6 | `overnet` |
+| 66 | 331 | 5 | `ipv8` |
+| 62 | 931 | 15 | `ed2k` |
+| 58 | 117 | 2 | `blocks` |
+| 58 | 3383 | 58 | `bittorrent` |
+| 55 | 331 | 6 | `fasttrack` |
+| 51 | 1235 | 24 | `gnutella` |
+| 46 | 232 | 5 | `ares` |
+| 46 | 1605 | 35 | `fopnu` |
+| 46 | 275 | 6 | `openft` |
+| 45 | 269 | 6 | `retroshare` |
+| 39 | 2501 | 64 | `gnutella2` |
+| 37 | 486 | 13 | `share` |
+| 28 | 2743 | 99 | `winny` |
+| 23 | 1174 | 51 | `filetopia` |
+| 19 | 558 | 29 | `syncthing` |
+| 17 | 8269 | 486 | `ed3k` |
+| 12 | 362 | 31 | `core` |
