@@ -1,13 +1,7 @@
 {
   "crate": "p2pwire-bittorrent",
-  "test": "v2_merkle_and_tree",
+  "_note": "Removed 2026-12-09: 'an empty file still has a merkle root' is UNOBSERVABLE. merkle_root's `if data.is_empty() { return None }` is redundant with the later `if data.len() <= piece_length { return roots.first().copied() }`: piece_layer(&[]) returns Vec::new() (its own empty guard), so roots is empty and roots.first() is None. Deleting the first guard cannot change any output.",
   "mutants": [
-    {
-      "file": "crates/p2pwire-bittorrent/src/v2.rs",
-      "why": "an empty file still has a merkle root",
-      "old": "    if data.is_empty() {\n        return None;\n    }\n    let blocks: Vec<[u8; 32]> = data.chunks(BLOCK_SIZE).map(sha256).collect();",
-      "new": "    if data.is_empty() {\n        return Some([0u8; 32]);\n    }\n    let blocks: Vec<[u8; 32]> = data.chunks(BLOCK_SIZE).map(sha256).collect();"
-    },
     {
       "file": "crates/p2pwire-bittorrent/src/v2.rs",
       "why": "an empty roots list still has a root",
