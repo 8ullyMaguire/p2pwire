@@ -212,6 +212,11 @@ fn bytes_that_arrived_with_the_handshake_are_not_dropped() {
     let mut inbound = handshake(Reserved::NONE, V1);
     inbound.extend_from_slice(&[0, 0, 0, 1, 5]);
     let mut session = connect(Duplex::with(inbound), &v1_only()).expect("a matching peer");
+    assert_eq!(
+        session.read_bytes(),
+        68 + 5,
+        "the segment was read whole, so the counter says so"
+    );
     let message = session.next_message().expect("the bitfield, still there");
     assert_eq!(message, Message::new(5, vec![]));
 }
