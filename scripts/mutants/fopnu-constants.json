@@ -1,0 +1,41 @@
+{
+  "crate": "p2pwire-fopnu",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-fopnu/src/classify.rs",
+      "why": "the connection head's second byte is 0x2c",
+      "old": "pub const CONN_HEAD: [u8; 2] = [0xc5, 0x2d];",
+      "new": "pub const CONN_HEAD: [u8; 2] = [0xc5, 0x2c];"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/classify.rs",
+      "why": "the classifier's search head is 0x6f",
+      "old": "pub const SEARCH_HEAD: [u8; 2] = [0x6d, 0x6e];",
+      "new": "pub const SEARCH_HEAD: [u8; 2] = [0x6d, 0x6f];"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/response.rs",
+      "why": "the longest string allowed is 121",
+      "old": "pub const MAX_STRING: usize = 120;",
+      "new": "pub const MAX_STRING: usize = 121;"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/response.rs",
+      "why": "the shortest string allowed is two",
+      "old": "pub const MIN_STRING: usize = 3;",
+      "new": "pub const MIN_STRING: usize = 2;"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/search.rs",
+      "why": "the search marker's last byte is 0x1b",
+      "old": "pub const SEARCH_MARKER: [u8; 7] = [0x16, 0x34, 0x16, 0xca, 0x2a, 0x6a, 0x1a];",
+      "new": "pub const SEARCH_MARKER: [u8; 7] = [0x16, 0x34, 0x16, 0xca, 0x2a, 0x6a, 0x1b];"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/lib.rs",
+      "why": "the nonce is five bytes",
+      "old": "pub const NONCE_LEN: usize = 4;",
+      "new": "pub const NONCE_LEN: usize = 5;"
+    }
+  ]
+}
