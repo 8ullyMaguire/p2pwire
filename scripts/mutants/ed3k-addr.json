@@ -1,0 +1,161 @@
+{
+  "crate": "p2pwire-ed3k",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed3k/src/addr.rs",
+      "why": "the 10/8 exclusion is a slash 7",
+      "old": "([10, 0, 0, 0], 8),      // private",
+      "new": "([10, 0, 0, 0], 7),      // private"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/addr.rs",
+      "why": "the CGNAT exclusion is a slash 9",
+      "old": "([100, 64, 0, 0], 10),   // CGNAT",
+      "new": "([100, 64, 0, 0], 9),   // CGNAT"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/addr.rs",
+      "why": "the 172.16 exclusion is a slash 11",
+      "old": "([172, 16, 0, 0], 12),   // private",
+      "new": "([172, 16, 0, 0], 11),   // private"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/addr.rs",
+      "why": "the benchmarking range is a slash 14",
+      "old": "([198, 18, 0, 0], 15),   // benchmarking",
+      "new": "([198, 18, 0, 0], 14),   // benchmarking"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/addr.rs",
+      "why": "multicast is a slash 3",
+      "old": "([224, 0, 0, 0], 4),     // multicast",
+      "new": "([224, 0, 0, 0], 3),     // multicast"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/addr.rs",
+      "why": "the reserved range starts at 241",
+      "old": "([240, 0, 0, 0], 4),     // reserved",
+      "new": "([241, 0, 0, 0], 4),     // reserved"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/addr.rs",
+      "why": "the documentation range is a slash 33",
+      "old": "        [0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n        32,",
+      "new": "        [0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n        33,"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/addr.rs",
+      "why": "orchid is matched as a slash 32 word",
+      "old": "        [0x20, 0x01, 0x00, 0x10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n        28,",
+      "new": "        [0x20, 0x01, 0x00, 0x10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n        32,"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/addr.rs",
+      "why": "6to4 is a slash 17",
+      "old": "([0x20, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 16), // 2002::/16 6to4",
+      "new": "([0x20, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 17), // 2002::/16 6to4"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/addr.rs",
+      "why": "teredo is a slash 33",
+      "old": "([0x20, 0x01, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 32), // 2001::/32 Teredo",
+      "new": "([0x20, 0x01, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 33), // 2001::/32 Teredo"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/addr.rs",
+      "why": "the global gate is a slash 2",
+      "old": "pub const V6_GLOBAL: ([u8; 16], u8) = ([0x20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 3);",
+      "new": "pub const V6_GLOBAL: ([u8; 16], u8) = ([0x20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 2);"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/addr.rs",
+      "why": "3fff is a slash 21",
+      "old": "([0x3f, 0xff, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 20), // 3fff::/20",
+      "new": "([0x3f, 0xff, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 21), // 3fff::/20"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/addr.rs",
+      "why": "the partial byte mask shifts by one less",
+      "old": "    let mask = (0xffu8 << (8 - rem)) & 0xff;",
+      "new": "    let mask = (0xffu8 << (7 - rem)) & 0xff;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/addr.rs",
+      "why": "the ipv4-mapped prefix is a slash 95",
+      "old": "pub const V4_MAPPED: ([u8; 16], u8) = ([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 0, 0, 0, 0], 96);",
+      "new": "pub const V4_MAPPED: ([u8; 16], u8) = ([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 0, 0, 0, 0], 95);"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/addr.rs",
+      "why": "port zero is port one",
+      "old": "        if port == 0 {\n            return Err(EndpointError::PortZero);",
+      "new": "        if port == 1 {\n            return Err(EndpointError::PortZero);"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/addr.rs",
+      "why": "fe80 is a slash 12",
+      "old": "([0xfe, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 10),",
+      "new": "([0xfe, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 12),"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/addr.rs",
+      "why": "unique local is a slash 8",
+      "old": "([0xfc, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 7),",
+      "new": "([0xfc, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 8),"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/addr.rs",
+      "why": "a private address needs a named network, not just the lan",
+      "old": "            return named_network || lan_found;",
+      "new": "            return named_network;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/addr.rs",
+      "why": "the v6 count key is a slash 56",
+      "old": "            Addr::V6(a) => a[..(V6_COUNT_PREFIX as usize) / 8].to_vec(),",
+      "new": "            Addr::V6(a) => a[..(V6_COUNT_PREFIX as usize) / 8 - 1].to_vec(),"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/addr.rs",
+      "why": "the trust check looks at the wrong family",
+      "old": "    if advertised.addr.family() != conn_family {",
+      "new": "    if advertised.addr.family() == conn_family {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/addr.rs",
+      "why": "the port is observed whatever the address",
+      "old": "    let port = if advertised.port == conn_port && advertised.addr == *conn_addr {",
+      "new": "    let port = if advertised.port == conn_port {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/addr.rs",
+      "why": "a dual stack node inserts nothing",
+      "old": "        None => true,",
+      "new": "        None => false,"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/addr.rs",
+      "why": "ipv4 is want bit two",
+      "old": "pub const WANT_V4: u32 = 1 << 0;",
+      "new": "pub const WANT_V4: u32 = 1 << 2;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/addr.rs",
+      "why": "dialling tries ipv4 first",
+      "old": "    match (v4, v6) {\n        (true, true) => Some(DialPlan {\n            first: Family::V6,",
+      "new": "    match (v4, v6) {\n        (true, true) => Some(DialPlan {\n            first: Family::V4,"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/addr.rs",
+      "why": "the v4 dial waits two hundred milliseconds",
+      "old": "pub const V4_DIAL_DELAY_MS: u64 = 250;",
+      "new": "pub const V4_DIAL_DELAY_MS: u64 = 200;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/addr.rs",
+      "why": "our own family is ignored when dialling",
+      "old": "    let v4 = peer_has4 && own_has4;",
+      "new": "    let v4 = peer_has4;"
+    }
+  ]
+}
