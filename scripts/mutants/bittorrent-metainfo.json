@@ -1,0 +1,24 @@
+{
+  "crate": "p2pwire-bittorrent",
+  "test": "metainfo_and_hashes",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "the word schedule rotates by two",
+      "old": "rotate_left(1)",
+      "new": "rotate_left(2)"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "the round rotate is four",
+      "old": ".rotate_left(5)",
+      "new": ".rotate_left(4)"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "the closing rotate is twenty-nine",
+      "old": "c = b.rotate_left(30);",
+      "new": "c = b.rotate_left(29);"
+    }
+  ]
+}
