@@ -10,6 +10,7 @@
 //! entire address.
 
 use p2pwire_filetopia::keys::{stream_keys, KeyError};
+use p2pwire_filetopia::session::Session;
 
 #[test]
 fn each_direction_is_the_first_eight_characters_of_an_address() {
@@ -65,4 +66,40 @@ fn a_session_built_from_two_addresses_round_trips_and_the_keys_are_those_of_the_
     let w2 = a.write(HeaderType::ReqSmall, b"and back").expect("write");
     let (msg2, _) = b.read(&w2).expect("read").expect("complete");
     assert_eq!(msg2.body, b"and back");
+}
+
+#[test]
+fn the_crate_reads_what_the_real_writer_wrote() {
+    // The other direction of interop: `java WriteForCrate` wrote two packets from the client's own
+    // `P2PPacketWriter` with an RC4 stream keyed on 10.0.0.9. Reading them needs the peer's key to
+    // be that address — which is exactly `for_peer("10.0.0.5", "10.0.0.9")`.
+    let fixture = include_str!("fixtures/client_written.tsv");
+    let mut s = Session::for_peer("10.0.0.5", "10.0.0.9").expect("session");
+    let mut got = Vec::new();
+    for line in fixture.lines() {
+        if line.starts_with('#') {
+            continue;
+        }
+        let f: Vec<&str> = line.split('\t').collect();
+        let bytes: Vec<u8> = (0..f[1].len() / 2)
+            .map(|i| u8::from_str_radix(&f[1][i * 2..i * 2 + 2], 16).expect("hex"))
+            .collect();
+        let (msg, used) = s.read(&bytes).expect("read").expect("complete");
+        assert_eq!(used, bytes.len());
+        got.push(String::from_utf8(msg.body).expect("utf8"));
+    }
+    assert_eq!(got, ["written by the client", "and a second packet"]);
+}
+
+#[test]
+fn the_two_ends_agree_because_each_writes_with_its_own_address() {
+    // The listener (`P2PListener$Peer.<init>`) and the connector (`P2PConnection.setDefaultCiphers`)
+    // derive the same way: encrypt with own, decrypt with the peer. So a session's send stream is
+    // the peer's receive stream in both directions, without either end negotiating anything.
+    let a = Session::for_peer("10.0.0.5", "10.0.0.9").expect("a");
+    let b = Session::for_peer("10.0.0.9", "10.0.0.5").expect("b");
+    let (a_tx, b_rx) = (a.tx_key(), b.rx_key());
+    assert_eq!(a_tx, b"10.0.0.5");
+    assert_eq!(b_rx, b"10.0.0.5");
+    assert_eq!(a.rx_key(), b.tx_key());
 }

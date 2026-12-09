@@ -1,0 +1,6 @@
+# Two packets written by the real org.filetopia.core.network.P2PPacketWriter
+# (java WriteForCrate, OpenJDK 21): this end 10.0.0.9, peer 10.0.0.5, so the writer's
+# RC4 stream is keyed 10.0.0.9 — the address of the end that wrote them.
+# body length<TAB>hex
+21	0495de22b39e2e6cf71574e0f480fefae79b7d85917056afd5
+19	0495d822e84e2f10c8a5fa5077feeb98d64596364c3bf1

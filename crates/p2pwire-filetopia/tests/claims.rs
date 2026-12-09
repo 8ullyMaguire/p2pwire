@@ -148,8 +148,17 @@ fn every_claim_is_evidenced() {
         .with(Evidence::probe("`javap -p -c 'P2PListener$Peer.class'`: `ldc #30 // String ..ft..` twice, `bipush 8` then `String.substring:(II)`, then two `SecretKeySpec` constructions with `ldc #42 // String RC4` and two `Cipher.getInstance(\"RC4\")`/`Cipher.init` pairs at offsets 279-306"))
         .with(Evidence::probe("`java ReadDerived` cut the same strings itself — `own=10.0.0.9 send=10.0.0.9 recv=10.0.0.5` — and its `P2PPacketReader` returned `R derived got=keyed by the addresses` for a packet `Session::for_peer(\"10.0.0.5\", \"10.0.0.9\")` wrote, so the derivation is confirmed by the client accepting a frame keyed from it"))
         .with(Evidence::probe("6 tests over the derivation including the degenerate 192.168. case and the short-address refusal; 4/4 mutants caught — seven characters, nine characters, swapped directions, and accepting a short address"))
-        .with(Evidence::probe("UNVERIFIED: this is the **listener's** derivation. `P2PConnection` carries its own `setCiphers`/`setDefaultCiphers` and was not read here, so the connecting side may key differently — the two agree on the wire only if both reach the same eight bytes"))
+        .with(Evidence::probe("the **connecting** side derives it the same way: `P2PConnection.setDefaultCiphers` logs OwnIP = %s then Destination host = %s while reading `aload_2` first, builds arg2 + ..ft.. into the key handed to `Cipher.init(ENCRYPT_MODE)` at offset 130 and arg1 + ..ft.. into the one for `DECRYPT_MODE` at 144, so both ends encrypt with their own address and decrypt with the peer address, agreeing without negotiating anything"))
         .with(Evidence::probe("UNVERIFIED: what `Status.FOwnIP` holds for a host behind NAT, and whether a multi-byte hostname (which `cut` counts in chars) can occur — neither was observed")),
+        Claim::new(
+            "filetopia.interop_is_both_ways",
+            "the crate reads the client's own writer output as well as the client reading the crate's: two consecutive packets from the real `P2PPacketWriter`, its RC4 stream keyed on the writing end's address, decode to their plaintexts through `Session::for_peer` on the other side — the reverse of `filetopia.the_clients_own_reader_reads_frames_this_crate_writes`",
+            Tier::Measured,
+        )
+        .with(Evidence::probe("`java WriteForCrate` printed `enc=10.0.0.9 dec=10.0.0.5` and wrote two `ReqSmall` packets, committed verbatim in tests/fixtures/client_written.tsv"))
+        .with(Evidence::probe("`the_crate_reads_what_the_real_writer_wrote` decodes them to `written by the client` and `and a second packet` through `Session::for_peer` on 10.0.0.5, one session, in order — so the stream carries across the client's packets exactly as this crate assumes"))
+        .with(Evidence::probe("`the_two_ends_agree_because_each_writes_with_its_own_address` asserts a session's send key equals its peer's receive key in both directions, which is what makes the derivation work without any exchange"))
+        .with(Evidence::probe("UNVERIFIED: still `ReqSmall`, so the client's lossy `Zlib` is out of the path; and no live socket was opened — two implementations agree on bytes, no peer accepted a connection")),
     ];
     for c in &claims {
         c.validate()

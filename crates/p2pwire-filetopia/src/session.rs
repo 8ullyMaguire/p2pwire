@@ -72,6 +72,8 @@ impl From<ZlibError> for SessionError {
 pub struct Session {
     tx: Rc4,
     rx: Rc4,
+    tx_key: Vec<u8>,
+    rx_key: Vec<u8>,
 }
 
 impl Session {
@@ -85,6 +87,8 @@ impl Session {
         Ok(Session {
             tx: Rc4::new(send_key)?,
             rx: Rc4::new(recv_key)?,
+            tx_key: send_key.to_vec(),
+            rx_key: recv_key.to_vec(),
         })
     }
 
@@ -92,6 +96,16 @@ impl Session {
     pub fn for_peer(own_ip: &str, peer_ip: &str) -> Result<Self, SessionError> {
         let (send, recv) = stream_keys(own_ip, peer_ip)?;
         Self::new_with(&send, &recv)
+    }
+
+    /// The key this session enciphers with.
+    pub fn tx_key(&self) -> &[u8] {
+        &self.tx_key
+    }
+
+    /// The key this session deciphers with.
+    pub fn rx_key(&self) -> &[u8] {
+        &self.rx_key
     }
 
     /// Build the wire form of one packet: header, then the body deflated when the type says
