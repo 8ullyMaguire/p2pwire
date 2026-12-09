@@ -1,0 +1,174 @@
+{
+  "crate": "p2pwire-syncthing",
+  "_note": "lib.rs: the device ID end to end (base32 with Syncthing's alphabet, luhn32 which is NOT the Luhn algorithm and runs left to right with an alternating factor over 32, the 13-character block check, the seven-character grouping), the pre-auth hello framing including the int16 bound that makes a long hello unreadable rather than merely long, and the canonical-varint rules whose whole point is that two byte strings cannot mean one message.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "base32 emits five bits too early",
+      "old": "        while bits >= 5 {",
+      "new": "        while bits > 5 {"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "base32 masks six bits instead of five",
+      "old": "            out.push(BASE32[((acc >> bits) & 0x1f) as usize] as char);",
+      "new": "            out.push(BASE32[((acc >> bits) & 0x3f) as usize] as char);"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "base32 pads from the wrong side",
+      "old": "        out.push(BASE32[((acc << (5 - bits)) & 0x1f) as usize] as char);",
+      "new": "        out.push(BASE32[((acc << bits) & 0x1f) as usize] as char);"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "base32 stops reading after the first byte group",
+      "old": "        if bits >= 8 {",
+      "new": "        if bits > 8 {"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "the check character starts with the doubling factor",
+      "old": "    let mut factor = 1u32;",
+      "new": "    let mut factor = 2u32;"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "the factor never alternates",
+      "old": "        factor = if factor == 2 { 1 } else { 2 };",
+      "new": "        factor = if factor == 2 { 2 } else { 2 };"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "the addend is not folded into one digit",
+      "old": "        addend = (addend / N) + (addend % N);",
+      "new": "        addend = addend % N;"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "the check character is the remainder",
+      "old": "    let check = (N - remainder) % N;",
+      "new": "    let check = remainder;"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "a check character is taken from a fourteen character block",
+      "old": "        let block = &s[i * 13..(i + 1) * 13];",
+      "new": "        let block = &s[i * 14..(i + 1) * 14];"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "a check character reads the following block",
+      "old": "        let start = i * 14;",
+      "new": "        let start = i * 13;"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "the check character is compared against its left neighbour",
+      "old": "        let check = s.as_bytes()[start + 13] as char;",
+      "new": "        let check = s.as_bytes()[start + 12] as char;"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "a wrong check character is accepted",
+      "old": "        if luhn32(block.as_bytes()) != check {",
+      "new": "        if luhn32(block.as_bytes()) == check {"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "the undashed form is nine groups",
+      "old": "    let chunks = s.len() / 7;",
+      "new": "    let chunks = s.len() / 8;"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "a typed zero is not corrected",
+      "old": "            '0' => 'O',",
+      "new": "            '0' => '0',"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "a typed one is not corrected",
+      "old": "            '1' => 'I',",
+      "new": "            '1' => '1',"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "a typed eight is not corrected",
+      "old": "            '8' => 'B',",
+      "new": "            '8' => '8',"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "a hello may be as long as u16 allows",
+      "old": "    if len > i16::MAX as u16 {",
+      "new": "    if len >= i16::MAX as u16 {"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "the magic is written big endian",
+      "old": "    out.extend_from_slice(&MAGIC.to_le_bytes());",
+      "new": "    out.extend_from_slice(&MAGIC.to_be_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "the hello length is written big endian",
+      "old": "    out.extend_from_slice(&len.to_le_bytes());",
+      "new": "    out.extend_from_slice(&len.to_be_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "a five byte header is read",
+      "old": "    if buf.len() < 6 {\n        return Err(BepError::Truncated {\n            want: 6,\n            got: buf.len(),",
+      "new": "    if buf.len() <= 6 {"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "any magic but the right one is accepted",
+      "old": "    if magic != MAGIC {",
+      "new": "    if magic == MAGIC {"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "a negative hello length is an empty message",
+      "old": "    if len < 0 {",
+      "new": "    if len < -1 {"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "a varint group is eight bits",
+      "old": "        let byte = (v & 0x7f) as u8;",
+      "new": "        let byte = (v & 0xff) as u8;"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "a varint group shifts by eight",
+      "old": "        v >>= 7;",
+      "new": "        v >>= 8;"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "a varint may run to eleven bytes",
+      "old": "        if i >= 10 {",
+      "new": "        if i > 10 {"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "the tenth varint byte may carry two bits",
+      "old": "        if i == 9 && low > 1 {",
+      "new": "        if i == 9 && low > 2 {"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "the canonicality rule skips the first group",
+      "old": "            if i > 0 && low == 0 && (result >> (shift + 7)) == 0 && shift > 0 {",
+      "new": "            if i > 1 && low == 0 && (result >> (shift + 7)) == 0 && shift > 0 {"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "the decoder's shift counts eight bits per group",
+      "old": "        shift += 7;",
+      "new": "        shift += 8;"
+    }
+  ]
+}
