@@ -1,0 +1,35 @@
+{
+  "crate": "p2pwire-freenet",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "a value is split on the last equals",
+      "old": "    let (k, v) = s.split_once('=')?;",
+      "new": "    let (k, v) = s.rsplit_once('=')?;"
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "mixed line endings are accepted",
+      "old": "                Some(prev) if prev != this_crlf => return Err(FcpError::MixedLineEndings),",
+      "new": "                Some(_) => {}"
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "the payload cap is two mebibytes",
+      "old": "pub const MAX_PAYLOAD: usize = 1 << 20;",
+      "new": "pub const MAX_PAYLOAD: usize = 2 << 20;"
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "a declared length one past the cap is accepted",
+      "old": "                if declared > MAX_PAYLOAD {",
+      "new": "                if declared > MAX_PAYLOAD + 1 {"
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "the protocol version is three",
+      "old": "pub const FCP_VERSION: &str = \"2.0\";",
+      "new": "pub const FCP_VERSION: &str = \"2.1\";"
+    }
+  ]
+}
