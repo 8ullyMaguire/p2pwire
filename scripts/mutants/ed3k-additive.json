@@ -1,0 +1,55 @@
+{
+  "crate": "p2pwire-ed3k",
+  "test": "additive_section_16",
+  "_note": "§16's first clause only: unknown fields MUST be ignored. The mutants target messages.rs::skip (shared by every decoder) plus Query::decode's unknown-field arm. The other two clauses (new message types -> UNSUPPORTED, new capability bits) are gated by ed3k-caps. Messages.rs is touched by another session; the harness refuses per spec if it is dirty.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed3k/src/messages.rs",
+      "why": "a skipped varint advances one byte too far",
+      "old": "            let (_, n) = read_varint(&buf[at..]).map_err(|_| HelloError::Malformed)?;\n            Ok(n)",
+      "new": "            let (_, n) = read_varint(&buf[at..]).map_err(|_| HelloError::Malformed)?;\n            Ok(n + 1)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/messages.rs",
+      "why": "a fixed64 field is skipped as four bytes",
+      "old": "            let end = at.checked_add(8).ok_or(HelloError::Malformed)?;\n            if buf.len() < end {\n                return Err(HelloError::Malformed);\n            }\n            Ok(8)",
+      "new": "            let end = at.checked_add(4).ok_or(HelloError::Malformed)?;\n            if buf.len() < end {\n                return Err(HelloError::Malformed);\n            }\n            Ok(4)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/messages.rs",
+      "why": "a length delimited field is skipped without its length",
+      "old": "            Ok(n + len as usize)",
+      "new": "            Ok(n)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/messages.rs",
+      "why": "a length past the buffer is skipped anyway",
+      "old": "                .ok_or(HelloError::Malformed)?;\n            if buf.len() < end {\n                return Err(HelloError::Malformed);\n            }\n            Ok(n + len as usize)",
+      "new": "                .ok_or(HelloError::Malformed)?;\n            if false {\n                return Err(HelloError::Malformed);\n            }\n            Ok(n + len as usize)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/messages.rs",
+      "why": "a fixed32 field is skipped as eight bytes",
+      "old": "            let end = at.checked_add(4).ok_or(HelloError::Malformed)?;\n            if buf.len() < end {\n                return Err(HelloError::Malformed);\n            }\n            Ok(4)",
+      "new": "            let end = at.checked_add(8).ok_or(HelloError::Malformed)?;\n            if buf.len() < end {\n                return Err(HelloError::Malformed);\n            }\n            Ok(8)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/messages.rs",
+      "why": "a group is skipped as one byte",
+      "old": "        _ => Err(HelloError::Malformed),",
+      "new": "        _ => Ok(1),"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/messages.rs",
+      "why": "a fixed64 field may run past the buffer",
+      "old": "            let end = at.checked_add(8).ok_or(HelloError::Malformed)?;\n            if buf.len() < end {\n                return Err(HelloError::Malformed);\n            }\n            Ok(8)",
+      "new": "            let end = at.checked_add(8).ok_or(HelloError::Malformed)?;\n            if false {\n                return Err(HelloError::Malformed);\n            }\n            Ok(8)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kadmsg.rs",
+      "why": "a query rejects an unknown field instead of skipping it",
+      "old": "                        _ => q.codec = s,\n                    }\n                }\n                _ => at += skip(buf, at, wire)?,",
+      "new": "                        _ => q.codec = s,\n                    }\n                }\n                _ => return Err(HelloError::Malformed),"
+    }
+  ]
+}
