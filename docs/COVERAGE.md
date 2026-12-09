@@ -127,7 +127,6 @@ code and is defended by coincidence. `ed3k` is the reference: 8,269 lines, 486 m
 | 74 | 1105 | 15 | `soulseek` |
 | 62 | 931 | 15 | `ed2k` |
 | 58 | 3383 | 58 | `bittorrent` |
-| 55 | 331 | 6 | `fasttrack` |
 | 51 | 1235 | 24 | `gnutella` |
 | 46 | 232 | 5 | `ares` |
 | 46 | 1605 | 35 | `fopnu` |
@@ -149,6 +148,7 @@ code and is defended by coincidence. `ed3k` is the reference: 8,269 lines, 486 m
 | 22 | 423 | 19 | `overnet` |
 | 22 | 331 | 15 | `ipv8` |
 | 21 | 354 | 17 | `opennap` |
+| 21 | 331 | 16 | `fasttrack` |
 | 19 | 558 | 29 | `syncthing` |
 | 17 | 8269 | 486 | `ed3k` |
 | 12 | 362 | 31 | `core` |
