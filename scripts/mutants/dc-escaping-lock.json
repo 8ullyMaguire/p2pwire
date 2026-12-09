@@ -1,0 +1,96 @@
+{
+  "crate": "p2pwire-dc",
+  "_note": "adc.rs and nmdc.rs: the ADC escape table in both directions, where an unknown escape must be refused rather than passed through (a pass-through silently corrupts a field), and NMDC's lock2key — the ^5 constant, the chaining to the previous lock byte, the rotate-by-four, and the three-byte minimum. lock2key takes and returns bytes because most of a real key is above 0x80 and a String would double-encode it.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "an escaped space becomes an underscore",
+      "old": "                b's' => out.push(b' '),",
+      "new": "                b's' => out.push(b'_'),"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "an escaped newline becomes a carriage return",
+      "old": "                b'n' => out.push(EOL),",
+      "new": "                b'n' => out.push(b'\\r'),"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "an unknown escape is passed through",
+      "old": "                other => return Err(AdcError::UnknownEscape(other)),",
+      "new": "                _ => out.push(other),"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "an escape consumes one byte",
+      "old": "            i += 2;",
+      "new": "            i += 1;"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "an escaped space is sent as an underscore",
+      "old": "            ' ' => out.push_str(\"\\\\s\"),",
+      "new": "            ' ' => out.push_str(\"\\\\_\"),"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "an escaped newline is sent as a carriage return",
+      "old": "            '\\n' => out.push_str(\"\\\\n\"),",
+      "new": "            '\\n' => out.push_str(\"\\\\r\"),"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/nmdc.rs",
+      "why": "a dollar sign in an argument is accepted",
+      "old": "                    COMMAND_END | COMMAND_START | '\\n' | '\\r' => return None,",
+      "new": "                    COMMAND_END | '\\n' | '\\r' => return None,"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/nmdc.rs",
+      "why": "a space in an argument is not escaped",
+      "old": "                    ' ' => out.push(SPACE_ESCAPE),",
+      "new": "                    ' ' => out.push(' '),"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/nmdc.rs",
+      "why": "a command name may contain a dollar sign",
+      "old": "            || self.name.contains([' ', COMMAND_END, COMMAND_START, '\\n', '\\r'])",
+      "new": "            || self.name.contains([' ', COMMAND_END, '\\n', '\\r'])"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/nmdc.rs",
+      "why": "a command ends at a semicolon",
+      "old": "        let Some(end) = buf.iter().position(|b| *b == b'|') else {",
+      "new": "        let Some(end) = buf.iter().position(|b| *b == b';') else {"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/nmdc.rs",
+      "why": "the command consumes its terminator twice",
+      "old": "        Ok(Some((Command { name, args }, end + 1)))",
+      "new": "        Ok(Some((Command { name, args }, end + 2)))"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/nmdc.rs",
+      "why": "the key constant is four",
+      "old": "    key[0] = lock[0] ^ lock[len - 1] ^ lock[len - 2] ^ 5;",
+      "new": "    key[0] = lock[0] ^ lock[len - 1] ^ lock[len - 2] ^ 4;"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/nmdc.rs",
+      "why": "the key is not chained to its predecessor",
+      "old": "        key[n] = lock[n] ^ lock[n - 1];",
+      "new": "        key[n] = lock[n];"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/nmdc.rs",
+      "why": "the key byte is rotated by two",
+      "old": "        let swapped = b.rotate_left(4);",
+      "new": "        let swapped = b.rotate_left(2);"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/nmdc.rs",
+      "why": "a two byte lock has a key",
+      "old": "    if len < 3 {",
+      "new": "    if len < 2 {"
+    }
+  ]
+}
