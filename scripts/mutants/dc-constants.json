@@ -1,0 +1,41 @@
+{
+  "crate": "p2pwire-dc",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-dc/src/nmdc.rs",
+      "why": "the command terminator is a newline",
+      "old": "pub const COMMAND_END: char = '|';",
+      "new": "pub const COMMAND_END: char = '\\n';"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/nmdc.rs",
+      "why": "a command need not start with a dollar",
+      "old": "        if buf[0] != b'$' {",
+      "new": "        if false {"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/nmdc.rs",
+      "why": "the space escape is a caret",
+      "old": "pub const SPACE_ESCAPE: char = '$';",
+      "new": "pub const SPACE_ESCAPE: char = '^';"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "adc's line ends at carriage return",
+      "old": "pub const EOL: u8 = 0x0a;",
+      "new": "pub const EOL: u8 = 0x0d;"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "adc's escape byte is a caret",
+      "old": "pub const ESCAPE: u8 = b'\\\\';",
+      "new": "pub const ESCAPE: u8 = b'^';"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "adc separates parameters with commas",
+      "old": "pub const SEP: u8 = b' ';",
+      "new": "pub const SEP: u8 = b',';"
+    }
+  ]
+}
