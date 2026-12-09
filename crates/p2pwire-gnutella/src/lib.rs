@@ -203,6 +203,9 @@ impl Message {
         let ttl = buf[17];
         let hops = buf[18];
         let len = u32::from_le_bytes([buf[19], buf[20], buf[21], buf[22]]) as usize;
+        if len > MAX_PAYLOAD {
+            return Err(GnuError::PayloadTooLarge(len));
+        }
         let total = HEADER_LEN + len;
         if buf.len() < total {
             return Ok(None);
