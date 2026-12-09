@@ -6,11 +6,13 @@
 //! an oracle. That is a stronger position than Winny's, which is derived from a
 //! reimplementation.
 //!
-//! Covered so far: the [`fastcrypt`] stream cipher and the four-byte [`header`] that opens
-//! every packet.
+//! Covered so far: the [`base`] constant table and request-code encoding, the [`fastcrypt`]
+//! stream cipher, and the four-byte [`header`] that opens every packet.
 
+pub mod base;
 pub mod fastcrypt;
 pub mod header;
 
+pub use base::{code_request, code_request_string, decode_request, ConnectionType, ServerCode, ServerResponse};
 pub use fastcrypt::FastCryptError;
 pub use header::{Header, HeaderError, HeaderType};

@@ -44,6 +44,35 @@ fn every_claim_is_evidenced() {
         .with(Evidence::probe("`tests/header.rs::the_first_byte_is_the_plaintext_revision_and_is_never_checked` mutates byte 0 to 99 and decodes successfully; `Header::checks_revision()` returns false so a caller cannot assume otherwise"))
         .with(Evidence::probe("the `Header` field `protocol` exists and `decodeHeader` never assigns it — asserted by `java HdrVec` printing `protocol=0` after decoding all seven vectors"))
         .with(Evidence::probe("UNVERIFIED: that the live service accepts a packet with a revision other than 4 — no Filetopia server was contacted; this is a property of the client's decoder only")),
+
+        Claim::new(
+            "filetopia.base_table",
+            "`Base` declares the whole protocol vocabulary as `public static final` integers: connection types 1,2,3,4,5,6,8,9,10,11,12,14,15,16 (no 7, no 13), server responses 100-109, 111, 150, 155, 159, 160, 168 and 569, failure codes 400/403/404/500, CoreVersion 0.7, BC_MAXREQSIZE 65536, BC_MAXBUFSIZE 131072, MAXQUEUEBLOCK 4096. The gaps are the client's, and are modelled as absent rather than filled",
+            Tier::Measured,
+        )
+        .with(Evidence::probe("`javap -p -constants org/filetopia/core/network/Base.class` against `lib/FTCore.jar` — the values above are printed literally, including CoreVersion as the two-character-token string FX 0.7"))
+        .with(Evidence::probe("tests/base.rs asserts every declared constant round-trips through its own discriminator (`as_u16` then `from_u16`), which is how two drifted values that a one-directional test would have missed were caught — SC_AUTH_FAILED and MAXQUEUEBLOCK"))
+        .with(Evidence::probe("the gaps are asserted as gaps: `ConnectionType::from_u16(7)`, `(13)` and `ServerResponse::from_u16(110)` are `None`, so a later crate cannot silently adopt an invented number")),
+
+        Claim::new(
+            "filetopia.request_code_is_not_decimal",
+            "`Base.codeRequest(n)` is not a name table — it is a divmod-100 two-character encoding of `48 + n/100` and `48 + n%100`. Because `n % 100` is never reduced to a digit, the second character spans 48..=147: colon, semicolon, letters, brace, and then the C1 control block 0x7f..=0x93. Only 100 of the 10000 values below 10000 encode as two digits, so the code is not ASCII for the other 9900",
+            Tier::Measured,
+        )
+        .with(Evidence::probe("`javap -c`: `codeRequest` is `iconst_2 / newarray char`, then `bipush 48`, `iload_0`, `bipush 100`, `idiv`, `iadd` for slot 0 and the same with `irem` for slot 1 — no digit reduction anywhere; `decodeRequest` mirrors it with `charAt(0) - 48` times 100 plus `charAt(1) - 48`"))
+        .with(Evidence::probe("the client executed: `java BaseVec` printed 27 vectors including codeRequest(99) as the two characters 0 and U+0093, and codeRequest(569) as 5u; the crate reproduces all 27 in tests/base.rs against fixture tests/fixtures/base_codes.tsv"))
+        .with(Evidence::probe("all 10000 encodings are covered by one FNV-1a digest: `java BaseVec` printed `D 95690 d9a40ac7629dacdb` and tests/base.rs recomputes d9a40ac7629dacdb from the crate"))
+        .with(Evidence::probe("the counts are asserted, not eyeballed: exactly 100 of 0..=9999 are two ASCII digits, and exactly 21 of 0..=99 land in 0x7f..=0x93"))
+        .with(Evidence::probe("my first test failed twice here: it decoded the escaped fixture string (giving Ok(65525) for 99) and claimed 1000 two-digit values instead of 100")),
+
+        Claim::new(
+            "filetopia.request_code_decode",
+            "`decodeRequest(s)` returns 0 for the empty string and throws StringIndexOutOfBoundsException for a one-character string. It round-trips with `codeRequest` for every `u16`",
+            Tier::Measured,
+        )
+        .with(Evidence::probe("`javap -c` `decodeRequest`: `isEmpty` returns `iconst_0`; then `charAt(0)`, `bipush 48`, `isub`, `bipush 100`, `imul`, `charAt(1)`, `bipush 48`, `isub`, `iadd`"))
+        .with(Evidence::probe("`java BaseVec` printed `EMPTY 0` and `SHORT java.lang.StringIndexOutOfBoundsException`"))
+        .with(Evidence::probe("tests/base.rs: `decode_request` of the empty string is `Ok(0)`, of a one-character string is `Err(ShortCode { len: 1 })`, and the round trip is asserted over all 65536 values")),
     ];
     for c in &claims {
         c.validate()
