@@ -1,0 +1,66 @@
+{
+  "crate": "p2pwire-fasttrack",
+  "_note": "lib.rs: the three header permutations in both directions (the same four bytes are read as type/type/length/length, type/length/type/length and type/length/length/type depending on `xtype % 3`), and the `Xinu` counter whose update is `^= !(type + size)` — the complement matters, and the selector is the *counter*, not the message type.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-fasttrack/src/lib.rs",
+      "why": "permutation zero reads the type big endian",
+      "old": "            ((b[1] as u16) << 8) | b[0] as u16,",
+      "new": "            ((b[0] as u16) << 8) | b[1] as u16"
+    },
+    {
+      "file": "crates/p2pwire-fasttrack/src/lib.rs",
+      "why": "permutation one reads the length from the type's byte",
+      "old": "            ((b[1] as u16) << 8) | b[3] as u16,",
+      "new": "            ((b[1] as u16) << 8) | b[2] as u16,"
+    },
+    {
+      "file": "crates/p2pwire-fasttrack/src/lib.rs",
+      "why": "permutation two reads its type from the length byte",
+      "old": "            ((b[0] as u16) << 8) | b[3] as u16,",
+      "new": "            ((b[0] as u16) << 8) | b[2] as u16,"
+    },
+    {
+      "file": "crates/p2pwire-fasttrack/src/lib.rs",
+      "why": "permutation two reads its length big endian",
+      "old": "            ((b[2] as u16) << 8) | b[1] as u16,",
+      "new": "            ((b[1] as u16) << 8) | b[2] as u16,"
+    },
+    {
+      "file": "crates/p2pwire-fasttrack/src/lib.rs",
+      "why": "permutation zero writes the type big endian",
+      "old": "        0 => [msg_lo, msg_hi, len_hi, len_lo],",
+      "new": "        0 => [msg_hi, msg_lo, len_hi, len_lo],"
+    },
+    {
+      "file": "crates/p2pwire-fasttrack/src/lib.rs",
+      "why": "permutation one writes the length little endian",
+      "old": "        1 => [msg_hi, len_hi, msg_lo, len_lo],",
+      "new": "        1 => [msg_hi, len_lo, msg_lo, len_hi],"
+    },
+    {
+      "file": "crates/p2pwire-fasttrack/src/lib.rs",
+      "why": "permutation two writes the length big endian",
+      "old": "        _ => [msg_hi, len_lo, len_hi, msg_lo],",
+      "new": "        _ => [msg_hi, len_hi, len_lo, msg_lo],"
+    },
+    {
+      "file": "crates/p2pwire-fasttrack/src/lib.rs",
+      "why": "the high type byte is the low nibble",
+      "old": "    let msg_hi = (msg_type >> 8) as u8;",
+      "new": "    let msg_hi = (msg_type >> 4) as u8;"
+    },
+    {
+      "file": "crates/p2pwire-fasttrack/src/lib.rs",
+      "why": "the counter is not complemented",
+      "old": "        self.0 ^= !(msg_type as u32).wrapping_add(size as u32);",
+      "new": "        self.0 ^= (msg_type as u32).wrapping_add(size as u32);"
+    },
+    {
+      "file": "crates/p2pwire-fasttrack/src/lib.rs",
+      "why": "the counter subtracts the size",
+      "old": "        self.0 ^= !(msg_type as u32).wrapping_add(size as u32);",
+      "new": "        .wrapping_sub(size as u32)"
+    }
+  ]
+}
