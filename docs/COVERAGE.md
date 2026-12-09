@@ -118,13 +118,12 @@ section listed here is only *located*.
 
 ## Crate-level gate coverage
 
-Source lines per mutant, worst first. A crate at 40 or more has one mutant per two hundred
-lines and is defended by a coincidence. `ed3k` is the reference: 8,269 lines, 486 mutants.
+Source lines per mutant, worst first. A crate at 40 or more has one mutant per forty lines of
+code and is defended by coincidence. `ed3k` is the reference: 8,269 lines, 486 mutants.
 
 | lines/mutant | src lines | mutants | crate |
 |---|---|---|---|
 | 391000 | 391 | 0 | `fixtures` |
-| 169 | 843 | 5 | `hypercore` |
 | 124 | 496 | 4 | `webtorrent` |
 | 123 | 736 | 6 | `tox` |
 | 94 | 378 | 4 | `nntp` |
@@ -148,6 +147,7 @@ lines and is defended by a coincidence. `ed3k` is the reference: 8,269 lines, 48
 | 45 | 269 | 6 | `retroshare` |
 | 39 | 2501 | 64 | `gnutella2` |
 | 37 | 486 | 13 | `share` |
+| 32 | 843 | 26 | `hypercore` |
 | 28 | 2743 | 99 | `winny` |
 | 23 | 1174 | 51 | `filetopia` |
 | 19 | 558 | 29 | `syncthing` |
