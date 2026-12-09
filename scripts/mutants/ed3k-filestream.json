@@ -1,0 +1,126 @@
+{
+  "crate": "p2pwire-ed3k",
+  "_note": "§12.1's rules only. The three messages' protobuf encoding is NOT written; transfer.rs owns §12.2's blocks and no codec exists for FileRequest/FileStatus/SlotOffer. These mutants cover the root rule, the opposite bitmap defaults, the relay cap, the source caps and the two windows.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "the root is sixteen bytes",
+      "old": "pub const ROOT_LEN: usize = 32;",
+      "new": "pub const ROOT_LEN: usize = 16;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "three relays are used",
+      "old": "pub const RELAYS_USED: usize = 2;",
+      "new": "pub const RELAYS_USED: usize = 3;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "sixty sources are allowed",
+      "old": "pub const SOURCES_MAX: usize = 50;",
+      "new": "pub const SOURCES_MAX: usize = 60;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "sources may repeat every five minutes",
+      "old": "pub const SOURCES_REPEAT_MS: u64 = 10 * 60 * 1000;",
+      "new": "pub const SOURCES_REPEAT_MS: u64 = 5 * 60 * 1000;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "a source is good for two hours",
+      "old": "pub const SOURCE_VERIFIED_MS: u64 = 60 * 60 * 1000;",
+      "new": "pub const SOURCE_VERIFIED_MS: u64 = 2 * 60 * 60 * 1000;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "a later root is checked too",
+      "old": "    if !is_first {\n        return Ok(());\n    }",
+      "new": "    let _ = is_first;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "a first root is not required",
+      "old": "        Some(r) if r.len() == ROOT_LEN => Ok(()),",
+      "new": "        Some(_) => Ok(()),"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "a first root of any length passes",
+      "old": "        Some(r) if r.len() == ROOT_LEN => Ok(()),",
+      "new": "        Some(_r) => Ok(()),"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "the request bitmap defaults to one",
+      "old": "    piece_bit(bitmap, piece, false)",
+      "new": "    piece_bit(bitmap, piece, true)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "the status bitmap defaults to zero",
+      "old": "    piece_bit(bitmap, piece, true)",
+      "new": "    piece_bit(bitmap, piece, false)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "the bits are msb first",
+      "old": "        Some(byte) => byte & (1 << (piece % 8)) != 0,",
+      "new": "        Some(byte) => byte & (0x80 >> (piece % 8)) != 0,"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "the piece past the end is always zero",
+      "old": "        None => missing,",
+      "new": "        None => false,"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "a piece past the last is in the file",
+      "old": "    piece < file_pieces",
+      "new": "    piece <= file_pieces"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "the relay count is not divided",
+      "old": "    RELAYS_USED.min(compact_len / per_node)",
+      "new": "    RELAYS_USED.min(compact_len)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "the request ceiling is ignored",
+      "old": "    (want_sources as usize).min(SOURCES_MAX).min(available)",
+      "new": "    (want_sources as usize).min(available)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "the available count is ignored",
+      "old": "    (want_sources as usize).min(SOURCES_MAX).min(available)",
+      "new": "    (want_sources as usize).min(SOURCES_MAX)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "a later request with no sources is answered anyway",
+      "old": "    want_sources > 0",
+      "new": "    want_sources >= 0"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "the sources repeat boundary is exclusive",
+      "old": "        Some(last) => now_ms.saturating_sub(last) >= SOURCES_REPEAT_MS,",
+      "new": "        Some(last) => now_ms.saturating_sub(last) > SOURCES_REPEAT_MS,"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "the verified window is exclusive",
+      "old": "    now_ms.saturating_sub(verified_ms) <= SOURCE_VERIFIED_MS",
+      "new": "    now_ms.saturating_sub(verified_ms) < SOURCE_VERIFIED_MS,"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/filestream.rs",
+      "why": "a backwards clock grants a repeat",
+      "old": "        Some(last) => now_ms.saturating_sub(last) >= SOURCES_REPEAT_MS,",
+      "new": "        Some(last) => now_ms.wrapping_sub(last) >= SOURCES_REPEAT_MS,"
+    }
+  ]
+}
