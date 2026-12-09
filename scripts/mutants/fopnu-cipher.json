@@ -1,0 +1,48 @@
+{
+  "crate": "p2pwire-fopnu",
+  "_note": "cipher.rs: the per-datagram key derivation (SHA3-256(nonce || secret) folded 0:16 ^ 16:32 — the order is the measured one, and the module's own doc records why the other order belongs to the 16-byte-secret call), the variable-length primitive the binary really calls, and AES-128-CTR with a zero IV. The module documents that an earlier gate reimplemented the fold inside the test and three mutations survived as a result; these mutants all go through the public functions.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-fopnu/src/cipher.rs",
+      "why": "the derivation hashes the secret before the nonce",
+      "old": "    m.extend_from_slice(nonce);\n    m.extend_from_slice(secret);",
+      "new": "    m.extend_from_slice(secret);\n    m.extend_from_slice(nonce);"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/cipher.rs",
+      "why": "the fold is not folded",
+      "old": "        key[i] = d[i] ^ d[i + 16];",
+      "new": "        key[i] = d[i];"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/cipher.rs",
+      "why": "the fold overlaps by fifteen",
+      "old": "        key[i] = d[i] ^ d[i + 16];",
+      "new": "        key[i] = d[i] ^ d[i + 15];"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/cipher.rs",
+      "why": "the counter starts at one",
+      "old": "            inner: Aes128Ctr::new(&key.into(), &[0u8; 16].into()),",
+      "new": "            Aes128Ctr::new(&key.into(), &[1u8; 16].into())"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/cipher.rs",
+      "why": "opening a datagram does not decrypt it",
+      "old": "        self.seal(ciphertext)",
+      "new": "                ciphertext.to_vec()"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/cipher.rs",
+      "why": "sealing a datagram does not encrypt it",
+      "old": "        self.inner.apply_keystream(&mut out);",
+      "new": "                let _ = &self.inner;"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/cipher.rs",
+      "why": "a datagram is sealed under a zero key",
+      "old": "        Self::new(derive_key(nonce, secret))",
+      "new": "        Self::new([0u8; 16])"
+    }
+  ]
+}
