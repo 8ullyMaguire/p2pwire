@@ -1,0 +1,155 @@
+{
+  "crate": "p2pwire-ed3k",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed3k/src/table.rs",
+      "why": "ten buckets of eleven",
+      "old": "pub const K: usize = 10;",
+      "new": "pub const K: usize = 11;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/table.rs",
+      "why": "half a bucket is four",
+      "old": "pub const DIALED_IN_MAX: usize = K / 2;",
+      "new": "pub const DIALED_IN_MAX: usize = K / 2 - 1;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/table.rs",
+      "why": "half a bucket is six",
+      "old": "pub const DIALED_IN_MAX: usize = K / 2;",
+      "new": "pub const DIALED_IN_MAX: usize = K / 2 + 1;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/table.rs",
+      "why": "a contact drops after three failures",
+      "old": "pub const DROP_AFTER: u32 = 2;",
+      "new": "pub const DROP_AFTER: u32 = 3;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/table.rs",
+      "why": "the retry waits four minutes",
+      "old": "pub const RETRY_AFTER_SECS: u64 = 5 * 60;",
+      "new": "pub const RETRY_AFTER_SECS: u64 = 4 * 60;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/table.rs",
+      "why": "a contact is reconnected after thirty minutes",
+      "old": "pub const UNVERIFIED_RECONNECT_SECS: u64 = 60 * 60;",
+      "new": "pub const UNVERIFIED_RECONNECT_SECS: u64 = 30 * 60;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/table.rs",
+      "why": "a bucket is touched after thirty minutes",
+      "old": "pub const BUCKET_TOUCH_SECS: u64 = 60 * 60;",
+      "new": "pub const BUCKET_TOUCH_SECS: u64 = 30 * 60;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/table.rs",
+      "why": "offline needs ninety seconds of silence",
+      "old": "pub const OFFLINE_SILENCE_SECS: u64 = 2 * 60;",
+      "new": "pub const OFFLINE_SILENCE_SECS: u64 = 90;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/table.rs",
+      "why": "offline needs three sites",
+      "old": "pub const OFFLINE_FAILED_SITES: usize = 4;",
+      "new": "pub const OFFLINE_FAILED_SITES: usize = 3;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/table.rs",
+      "why": "the own id lands in bucket 127",
+      "old": "    if shared >= BUCKETS {",
+      "new": "    if shared > BUCKETS {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/table.rs",
+      "why": "the shared count is one short",
+      "old": "    let shared = (a ^ b).leading_zeros() as usize;",
+      "new": "    let shared = (a ^ b).leading_zeros() as usize + 1;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/table.rs",
+      "why": "entry does not need a router flag",
+      "old": "    is_router && nat == 1",
+      "new": "    nat == 1"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/table.rs",
+      "why": "entry accepts any nat class",
+      "old": "    is_router && nat == 1",
+      "new": "    is_router"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/table.rs",
+      "why": "a full bucket accepts a replacement",
+      "old": "        if self.buckets[bucket].len() >= K {\n            return Err(Refused::BucketFull);",
+      "new": "        if self.buckets[bucket].len() > K {\n            return Err(Refused::BucketFull);"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/table.rs",
+      "why": "the dialled-in quota is not checked on insert",
+      "old": "        if entry.dialed_in && self.dialed_in(bucket) >= DIALED_IN_MAX {",
+      "new": "        if false {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/table.rs",
+      "why": "the first failure does not count",
+      "old": "                self.count = 1;",
+      "new": "                self.count = 0;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/table.rs",
+      "why": "the retry window slides with every failure",
+      "old": "            Some(first) if now.saturating_sub(first) < RETRY_AFTER_SECS => {",
+      "new": "            Some(_) if true => {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/table.rs",
+      "why": "a clean answer keeps the first failure",
+      "old": "        self.count = 0;\n        self.first_at = None;\n    }",
+      "new": "        self.count = 0;\n    }"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/table.rs",
+      "why": "an error resets the count",
+      "old": "    pub fn neither(&mut self) -> Verdict {\n        Verdict::Keep",
+      "new": "    pub fn neither(&mut self) -> Verdict {\n        self.count = 0;\n        Verdict::Keep"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/table.rs",
+      "why": "a completed connection ends offline without applying the held drop",
+      "old": "        self.offline = false;\n        self.failed_sites.clear();\n        self.held_drop.take()",
+      "new": "        self.offline = false;\n        self.failed_sites.clear();\n        None"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/table.rs",
+      "why": "going offline keeps the held drop",
+      "old": "        if self.offline {\n            // \"void if the node goes offline first\": a held drop never lands.\n            self.held_drop = None;\n        }",
+      "new": "        if self.offline {\n        }"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/table.rs",
+      "why": "a second attempt drops even with no success since the first",
+      "old": "            if no_success_since {",
+      "new": "            if false {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/table.rs",
+      "why": "a family that never succeeded can go offline",
+      "old": "                (None, _) => true,",
+      "new": "                (None, _) => false,"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/table.rs",
+      "why": "rebucketing ignores the dialled-in quota",
+      "old": "            if e.dialed_in && self.dialed_in(bucket) >= DIALED_IN_MAX {\n                dropped.push(e);",
+      "new": "            if false {\n                dropped.push(e);"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/table.rs",
+      "why": "rebucketing ignores a full bucket",
+      "old": "            if self.buckets[bucket].len() >= K {\n                dropped.push(e);",
+      "new": "            if false {\n                dropped.push(e);"
+    }
+  ]
+}

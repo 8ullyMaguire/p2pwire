@@ -13,10 +13,10 @@
 //! (§10.7), which is why the error type names the failing rule rather than a status.
 
 use crate::frame::read_varint;
-use crate::kad::{keyword_targets_at, KEYWORD_MIN_BYTES};
+use crate::kad::keyword_targets_at;
+use crate::kadmsg::Kind;
 use crate::messages::{skip, take_len, HelloError};
 use crate::peer::FileInfo;
-use crate::kadmsg::Kind;
 use crate::record::Record;
 
 /// §10.7's per-field caps. The reference table (line "Source record and `FileRequest`: …")
@@ -105,7 +105,11 @@ impl Note {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CheckError {
     /// Content: the kind's field is missing, or another of `Record` fields 2–3 is present.
-    Content { kind: Kind, has_file: bool, has_note: bool },
+    Content {
+        kind: Kind,
+        has_file: bool,
+        has_note: bool,
+    },
     /// `file.name` is empty or over 255 bytes (§10.7, §5.4).
     NameLen(usize),
     /// `file.root` is not 32 bytes (§7: a root is 32 bytes).
@@ -113,7 +117,11 @@ pub enum CheckError {
     /// `file.ed2k` is neither empty nor 16 bytes (§10.7, §7.4).
     Ed2kLen(usize),
     /// A media tag is over its cap.
-    TagLen { field: &'static str, len: usize, max: usize },
+    TagLen {
+        field: &'static str,
+        len: usize,
+        max: usize,
+    },
     /// `note.rating` is above 5.
     Rating(u32),
     /// `file` or `note` is not well-formed protobuf.
@@ -189,7 +197,10 @@ pub fn check_record(
     // request's target.
     if kind == Kind::Keyword {
         if let Some(f) = &file {
-            if !keyword_targets_at(&f.name, level).iter().any(|t| t == request_target) {
+            if !keyword_targets_at(&f.name, level)
+                .iter()
+                .any(|t| t == request_target)
+            {
                 return Err(CheckError::NotAKeywordOf);
             }
         }
@@ -228,7 +239,7 @@ pub fn check_file_sizes(f: &FileInfo) -> Result<(), CheckError> {
 }
 
 /// The smallest name §10.7 and §10.1 allow: one code point, which is at least
-/// [`KEYWORD_MIN_BYTES`] bytes for the script it is written in.
+/// [`crate::kad::KEYWORD_MIN_BYTES`] bytes for the script it is written in.
 pub const MIN_NAME_BYTES: usize = 1;
 
 fn put_varint(field: u64, value: u64, out: &mut Vec<u8>) {

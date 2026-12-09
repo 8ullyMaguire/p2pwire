@@ -39,6 +39,7 @@ pub mod obfs;
 pub mod peer;
 pub mod record;
 pub mod store;
+pub mod table;
 pub mod transfer;
 pub mod tree;
 
