@@ -35,6 +35,7 @@ pub mod hash;
 pub mod identity;
 pub mod kad;
 pub mod kadmsg;
+pub mod lookup;
 pub mod messages;
 pub mod nat;
 pub mod obfs;

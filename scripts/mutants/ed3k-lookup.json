@@ -1,0 +1,174 @@
+{
+  "crate": "p2pwire-ed3k",
+  "_note": "§10.4 is split: this spec gates the WALK (candidates, alpha, the two-part stop, M, timeouts). The batch/deadline/re-store scheduler in the same section is not implemented yet and is not claimed.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed3k/src/lookup.rs",
+      "why": "alpha is two",
+      "old": "pub const ALPHA: usize = 3;",
+      "new": "pub const ALPHA: usize = 2;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/lookup.rs",
+      "why": "r for a search is three",
+      "old": "pub const R_SEARCH: usize = 4;",
+      "new": "pub const R_SEARCH: usize = 3;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/lookup.rs",
+      "why": "r for a store is four",
+      "old": "pub const R_STORE: usize = 8;",
+      "new": "pub const R_STORE: usize = 4;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/lookup.rs",
+      "why": "m for a search is four",
+      "old": "pub const M_SEARCH: usize = 5;",
+      "new": "pub const M_SEARCH: usize = 4;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/lookup.rs",
+      "why": "m for a store is five",
+      "old": "pub const M_STORE: usize = 9;",
+      "new": "pub const M_STORE: usize = 5;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/lookup.rs",
+      "why": "the query timeout is three seconds",
+      "old": "pub const QUERY_TIMEOUT_MS: u64 = 5_000;",
+      "new": "pub const QUERY_TIMEOUT_MS: u64 = 3_000;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/lookup.rs",
+      "why": "the ceiling is thirty seconds",
+      "old": "pub const LOOKUP_MAX_MS: u64 = 60_000;",
+      "new": "pub const LOOKUP_MAX_MS: u64 = 30_000;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/lookup.rs",
+      "why": "a search uses the store's r",
+      "old": "            Op::Search => R_SEARCH,",
+      "new": "            Op::Search => R_STORE,"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/lookup.rs",
+      "why": "the set is one too large",
+      "old": "            if out.len() == self.op.r() {",
+      "new": "            if out.len() == self.op.r() + 1 {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/lookup.rs",
+      "why": "a dual stack node takes two places",
+      "old": "            if out.iter().any(|o| o.node_id == c.node_id) {",
+      "new": "            if false {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/lookup.rs",
+      "why": "fewer than r is enough",
+      "old": "        if set.len() < self.op.r() {",
+      "new": "        if set.len() <= self.op.r() {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/lookup.rs",
+      "why": "the set need not have answered",
+      "old": "        if !set.iter().all(|c| c.state == State::Answered) {",
+      "new": "        if false && !set.iter().all(|c| c.state == State::Answered) {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/lookup.rs",
+      "why": "equal distance blocks the stop",
+      "old": "            .any(|c| distance(&c.node_id, &self.target) < furthest)",
+      "new": "            .any(|c| distance(&c.node_id, &self.target) <= furthest)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/lookup.rs",
+      "why": "answers are counted per entry",
+      "old": "            if !ids.contains(&c.node_id) {\n                ids.push(c.node_id);\n            }",
+      "new": "            ids.push(c.node_id);"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/lookup.rs",
+      "why": "errors count towards m",
+      "old": "        for c in self.cands.iter().filter(|c| c.state == State::Answered) {",
+      "new": "        for c in self.cands.iter().filter(|c| c.state != State::Failed) {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/lookup.rs",
+      "why": "an error charges a failed attempt",
+      "old": "            .filter(|c| c.state == State::Failed)\n            .count()",
+      "new": "            .filter(|c| c.state != State::Answered)\n            .count()"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/lookup.rs",
+      "why": "either half ends the walk",
+      "old": "        self.closest_complete() && self.answered_enough()",
+      "new": "        self.closest_complete() || self.answered_enough()"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/lookup.rs",
+      "why": "the ceiling is exclusive",
+      "old": "        self.now_ms >= LOOKUP_MAX_MS",
+      "new": "        self.now_ms > LOOKUP_MAX_MS"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/lookup.rs",
+      "why": "the minimum walk asks alpha",
+      "old": "        let want = if self.closest_complete() && !self.answered_enough() {\n            1\n        } else {\n            ALPHA\n        };",
+      "new": "        let want = if self.closest_complete() && !self.answered_enough() {\n            ALPHA\n        } else {\n            ALPHA\n        };"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/lookup.rs",
+      "why": "the walk stops when done, not when over",
+      "old": "        if self.over() {\n            return Vec::new();\n        }",
+      "new": "        if self.done() {\n            return Vec::new();\n        }"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/lookup.rs",
+      "why": "an answered node is asked again",
+      "old": "            .filter(|&i| self.cands[i].state == State::Unqueried)",
+      "new": "            .filter(|&i| self.cands[i].state != State::Answered)"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/lookup.rs",
+      "why": "the timeout is exclusive",
+      "old": "                    if now_ms.saturating_sub(sent) >= QUERY_TIMEOUT_MS {",
+      "new": "                    if now_ms.saturating_sub(sent) > QUERY_TIMEOUT_MS {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/lookup.rs",
+      "why": "an answered node stays unverified",
+      "old": "                c.verified = true;",
+      "new": "                c.verified = c.verified;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/lookup.rs",
+      "why": "an answer adds a node already held",
+      "old": "            if self.cands.iter().any(|c| c.node_id == k.node_id) {\n                continue;\n            }",
+      "new": "            if false {\n                continue;\n            }"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/lookup.rs",
+      "why": "a late error un-answers a node",
+      "old": "            if c.node_id == node_id && c.state != State::Answered {\n                c.state = State::Errored;",
+      "new": "            if c.node_id == node_id {\n                c.state = State::Errored;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/lookup.rs",
+      "why": "an unreachable node stays verified",
+      "old": "                c.state = State::Failed;\n                c.verified = false;",
+      "new": "                c.state = State::Failed;"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/lookup.rs",
+      "why": "distance is a union",
+      "old": "        d[i] = a[i] ^ b[i];",
+      "new": "        d[i] = a[i] | b[i];"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/lookup.rs",
+      "why": "every endpoint candidate is verified",
+      "old": "        verified,\n        state: State::Unqueried,",
+      "new": "        verified: true,\n        state: State::Unqueried,"
+    }
+  ]
+}
