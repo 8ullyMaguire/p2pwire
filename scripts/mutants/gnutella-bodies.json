@@ -1,0 +1,47 @@
+{
+  "crate": "p2pwire-gnutella",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "the pong's index is read big-endian",
+      "old": "        let index = u32::from_le_bytes([buf[0], buf[1], buf[2], buf[3]]);",
+      "new": "        let index = u32::from_be_bytes([buf[0], buf[1], buf[2], buf[3]]);"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "the pong's size is read from byte five",
+      "old": "        let size = u32::from_le_bytes([buf[4], buf[5], buf[6], buf[7]]);",
+      "new": "        let size = u32::from_le_bytes([buf[5], buf[6], buf[7], buf[8]]);"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "the push's port is read from byte zero",
+      "old": "        let port = u16::from_le_bytes([payload[1], payload[2]]);",
+      "new": "        let port = u16::from_le_bytes([payload[0], payload[1]]);"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "the push's speed is read little-endian",
+      "old": "        let speed = u32::from_le_bytes([payload[7], payload[8], payload[9], payload[10]]);",
+      "new": "        let speed = u32::from_be_bytes([payload[7], payload[8], payload[9], payload[10]]);"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "the hit's fixed part is twenty-five bytes",
+      "old": "    pub const FIXED: usize = 26;",
+      "new": "    pub const FIXED: usize = 25;"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "the hit's file index is read from byte fifteen",
+      "old": "        let file_index = u32::from_le_bytes([payload[16], payload[17], payload[18], payload[19]]);",
+      "new": "        let file_index = u32::from_le_bytes([payload[15], payload[16], payload[17], payload[18]]);"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "the hit's port is read from byte twenty-three",
+      "old": "        let port = u16::from_le_bytes([payload[24], payload[25]]);",
+      "new": "        let port = u16::from_le_bytes([payload[23], payload[24]]);"
+    }
+  ]
+}
