@@ -1,0 +1,120 @@
+{
+  "crate": "p2pwire-winny",
+  "_note": "lib.rs: RC4 exactly as mf_CHost_0060/0070 implement it (the strlen key length, the KSA, the PRGA), the six plaintext preamble bytes a direction sends once, and the frame whose four-byte length prefix counts the payload only and is itself encrypted. The module already documents one equivalent mutant in Rc4::new (the keylen==0 arm chooses the same key byte), which is not in this spec.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-winny/src/lib.rs",
+      "why": "the key is not mixed into the schedule",
+      "old": "                .wrapping_add(key_byte(i))",
+      "new": "                                .wrapping_add(0)"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/lib.rs",
+      "why": "the schedule starts from a table of zeroes",
+      "old": "            *slot = i as u8;",
+      "new": "                        *slot = 0;"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/lib.rs",
+      "why": "a key with no terminator has no length",
+      "old": "        let keylen = seed.iter().position(|&b| b == 0).unwrap_or(seed.len());",
+      "new": "                let keylen = seed.iter().position(|&b| b == 0).unwrap_or(0);"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/lib.rs",
+      "why": "the schedule repeats only the first key byte",
+      "old": "                seed[i % keylen]",
+      "new": "                                seed[0]"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/lib.rs",
+      "why": "the shuffle index is replaced rather than advanced",
+      "old": "        self.j = self.j.wrapping_add(self.s[self.i as usize]);",
+      "new": "                self.j = self.s[self.i as usize];"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/lib.rs",
+      "why": "the keystream byte is a difference rather than a sum",
+      "old": "        let k = self.s[self.i as usize].wrapping_add(self.s[self.j as usize]);",
+      "new": "                let k = self.s[self.i as usize].wrapping_sub(self.s[self.j as usize]);"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/lib.rs",
+      "why": "the plaintext is replaced by the keystream",
+      "old": "            *b ^= self.next_byte();",
+      "new": "                        *b = self.next_byte();"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/lib.rs",
+      "why": "the preamble is written before every frame",
+      "old": "        if self.began {\n            return Vec::new();\n        }\n        self.began = true;",
+      "new": "                if false {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/lib.rs",
+      "why": "the preamble puts the seed before the filler",
+      "old": "        out.extend_from_slice(&self.filler);\n        out.extend_from_slice(&self.seed);",
+      "new": "                out.extend_from_slice(&self.seed);"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/lib.rs",
+      "why": "the length prefix is big endian",
+      "old": "        frame.extend_from_slice(&(len as u32).to_le_bytes());",
+      "new": "                frame.extend_from_slice(&(len as u32).to_be_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/lib.rs",
+      "why": "the length prefix is left in plaintext",
+      "old": "        self.rc4.apply(&mut frame);",
+      "new": "                self.rc4.apply(&mut frame[LENGTH_PREFIX..]);"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/lib.rs",
+      "why": "a frame is pushed before the preamble",
+      "old": "        if !self.began {\n            self.begin();\n        }",
+      "new": "                if false {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/lib.rs",
+      "why": "the seed is read from the filler bytes",
+      "old": "            seed.copy_from_slice(&self.preamble[2..6]);",
+      "new": "                        seed.copy_from_slice(&self.preamble[0..4]);"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/lib.rs",
+      "why": "a split preamble is decrypted as if whole",
+      "old": "            if self.preamble.len() < PREAMBLE_LEN {",
+      "new": "                        if self.preamble.len() <= PREAMBLE_LEN {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/lib.rs",
+      "why": "a length prefix shorter than four bytes is read",
+      "old": "        if self.pending.len() < LENGTH_PREFIX {",
+      "new": "                if self.pending.len() <= LENGTH_PREFIX {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/lib.rs",
+      "why": "a buffer at the limit is refused",
+      "old": "        if len > MAX_BUFFER {",
+      "new": "                if len >= MAX_BUFFER {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/lib.rs",
+      "why": "a message may run past the buffer",
+      "old": "        if self.pending.len() < LENGTH_PREFIX + len {",
+      "new": "                if self.pending.len() <= LENGTH_PREFIX + len {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/lib.rs",
+      "why": "only the length prefix is consumed",
+      "old": "        self.pending.drain(..LENGTH_PREFIX + len);",
+      "new": "                self.pending.drain(..LENGTH_PREFIX);"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/lib.rs",
+      "why": "the length prefix is read big endian",
+      "old": "            self.pending[0],\n            self.pending[1],\n            self.pending[2],\n            self.pending[3],",
+      "new": "            self.pending[3],\n            self.pending[2],\n            self.pending[1],\n            self.pending[0],"
+    }
+  ]
+}
