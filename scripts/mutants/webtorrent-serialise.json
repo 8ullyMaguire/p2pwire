@@ -1,0 +1,66 @@
+{
+  "crate": "p2pwire-webtorrent",
+  "_note": "the three serialisers and the relay, which the existing twenty-seven mutants reach only through parse_message and the response builder: the announce's action, info_hash and numwant, the left and event key names, the offers gate, the offer id, the relay's offer key, and the answer's target and key.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "an announce announces a scrape",
+      "old": "    obj.insert(\"action\".into(), json!(Action::Announce.as_str()));\n    obj.insert(\"info_hash\".into(), json!(info_hash.to_json_string()));\n    obj.insert(\"peer_id\".into(), json!(peer_id.to_json_string()));\n    if let Some(n) = numwant {",
+      "new": "    obj.insert(\"action\".into(), json!(Action::Scrape.as_str()));\n    obj.insert(\"info_hash\".into(), json!(info_hash.to_json_string()));\n    obj.insert(\"peer_id\".into(), json!(peer_id.to_json_string()));\n    if let Some(n) = numwant {"
+    },
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "the announce writes the peer id as the info hash",
+      "old": "    obj.insert(\"action\".into(), json!(Action::Announce.as_str()));\n    obj.insert(\"info_hash\".into(), json!(info_hash.to_json_string()));\n    obj.insert(\"peer_id\".into(), json!(peer_id.to_json_string()));\n    if let Some(n) = numwant {",
+      "new": "    obj.insert(\"action\".into(), json!(Action::Announce.as_str()));\n    obj.insert(\"info_hash\".into(), json!(peer_id.to_json_string()));\n    obj.insert(\"peer_id\".into(), json!(peer_id.to_json_string()));\n    if let Some(n) = numwant {"
+    },
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "the wanted peer count is always zero",
+      "old": "obj.insert(\"numwant\".into(), json!(n));",
+      "new": "obj.insert(\"numwant\".into(), json!(0));"
+    },
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "the remaining count is named remain",
+      "old": "obj.insert(\"left\".into(), json!(l));",
+      "new": "obj.insert(\"remain\".into(), json!(l));"
+    },
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "the event is named events",
+      "old": "obj.insert(\"event\".into(), json!(e));",
+      "new": "obj.insert(\"events\".into(), json!(e));"
+    },
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "offers are sent only when there are none",
+      "old": "if !offers.is_empty() {",
+      "new": "if offers.is_empty() {"
+    },
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "the offer id is written empty",
+      "old": "\"offer_id\": o.offer_id.to_json_string(),",
+      "new": "\"offer_id\": \"\","
+    },
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "the relayed offer is named answer",
+      "old": "        \"offer\": serde_json::from_str::<Value>(offer).unwrap_or(Value::Null),\n        \"offer_id\": offer_id.to_json_string(),\n        \"peer_id\": PeerId::from_bytes(peer_id).to_json_string(),",
+      "new": "        \"answer\": serde_json::from_str::<Value>(offer).unwrap_or(Value::Null),\n        \"offer_id\": offer_id.to_json_string(),\n        \"peer_id\": PeerId::from_bytes(peer_id).to_json_string(),"
+    },
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "an answer is addressed to itself",
+      "old": "obj.insert(\"to_peer_id\".into(), json!(to_peer_id.to_json_string()));",
+      "new": "obj.insert(\"to_peer_id\".into(), json!(peer_id.to_json_string()));"
+    },
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "an answer is written as an offer",
+      "old": "        \"answer\".into(),\n        serde_json::from_str::<Value>(answer).unwrap_or(Value::Null),",
+      "new": "        \"offer\".into(),\n        serde_json::from_str::<Value>(answer).unwrap_or(Value::Null),"
+    }
+  ]
+}
