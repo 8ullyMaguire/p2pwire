@@ -1,6 +1,6 @@
 {
   "crate": "p2pwire-gnunet",
-  "_note": "the gnunet tree arithmetic, transcribed from fs_tree.c: compute_depth's starting depth, its first level's size and its strict comparison; tree_compute_tree_size's level count; calculate_block_size's offset bound, its inode level, its last-block truncation in both directions, its subtree level, its overflow guard, and div_ceil against truncating division.",
+  "_note": "the gnunet tree arithmetic, transcribed from fs_tree.c: compute_depth's starting depth, its first level's size and its strict comparison; tree_compute_tree_size's level count; calculate_block_size's offset bound, its inode level, its last-block truncation in both directions, its subtree level, its overflow guard, and div_ceil against truncating division. Two mutants were deleted as equivalent. `offset + ret > fsize` against `>=` cannot differ: when the comparison flips the branch, `fsize - offset` equals `ret` exactly, because the flip happens at `offset + ret == fsize`. And `epos < offset` is dead: `epos` is built with `saturating_add` on top of `offset`, so it can never be below it. The third candidate was kept and caught — `offset >= fsize` against `>`, where an offset past the end underflows `fsize - offset`.",
   "mutants": [
     {
       "file": "crates/p2pwire-gnunet/src/lib.rs",
@@ -46,21 +46,9 @@
     },
     {
       "file": "crates/p2pwire-gnunet/src/lib.rs",
-      "why": "the last full block is truncated",
-      "old": "if offset + ret > fsize {",
-      "new": "if offset + ret >= fsize {"
-    },
-    {
-      "file": "crates/p2pwire-gnunet/src/lib.rs",
       "why": "the subtree size is taken one level too high",
       "old": "let rsize = tree_compute_tree_size(depth - 1);",
       "new": "let rsize = tree_compute_tree_size(depth);"
-    },
-    {
-      "file": "crates/p2pwire-gnunet/src/lib.rs",
-      "why": "the overflow guard on the end is dropped",
-      "old": "if epos < offset || epos > fsize {",
-      "new": "if epos > fsize {"
     },
     {
       "file": "crates/p2pwire-gnunet/src/lib.rs",
