@@ -1,0 +1,78 @@
+{
+  "crate": "p2pwire-bittorrent",
+  "_note": "bencode.rs's decoder beyond the canonical-form mutants: the character classes in both scanners, the colon and closing-byte lookaheads, a string that ends exactly at the buffer end, the zero-length spelling, the two dictionary ordering rules, a non-string key, the digit run's rewind, the unknown-byte arm, and the negative-zero test.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-bittorrent/src/bencode.rs",
+      "why": "a minus sign may appear in a length",
+      "old": "if !b.is_ascii_digit() {",
+      "new": "if !(b.is_ascii_digit() || b == b'-') {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/bencode.rs",
+      "why": "the colon is looked for as a semicolon",
+      "old": "if self.peek() != Some(b':') {",
+      "new": "if self.peek() != Some(b';') {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/bencode.rs",
+      "why": "a string that ends exactly at the end is truncated",
+      "old": "if end > self.buf.len() {",
+      "new": "if end >= self.buf.len() {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/bencode.rs",
+      "why": "a zero length string is not canonical",
+      "old": "if digits.len() > 1 && digits[0] == b'0' {\n            return Err(DecodeError::NonCanonicalLength);",
+      "new": "if digits[0] == b'0' {\n            return Err(DecodeError::NonCanonicalLength);"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/bencode.rs",
+      "why": "a minus sign ends an integer digit run",
+      "old": "if !(b.is_ascii_digit() || b == b'-') {",
+      "new": "if !b.is_ascii_digit() {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/bencode.rs",
+      "why": "an integer is closed by a capital E",
+      "old": "if self.peek() != Some(b'e') {",
+      "new": "if self.peek() != Some(b'E') {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/bencode.rs",
+      "why": "an unsorted key is accepted",
+      "old": "std::cmp::Ordering::Greater => {\n                                        return Err(DecodeError::UnsortedKeys)\n                                    }",
+      "new": "std::cmp::Ordering::Greater => {}"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/bencode.rs",
+      "why": "a duplicate key is accepted",
+      "old": "std::cmp::Ordering::Equal => {\n                                        return Err(DecodeError::DuplicateKey(key))\n                                    }",
+      "new": "std::cmp::Ordering::Equal => {}"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/bencode.rs",
+      "why": "a non-string key is skipped",
+      "old": "Value::Bytes(k) => k,\n                                _ => return Err(DecodeError::MalformedLength),",
+      "new": "Value::Bytes(k) => k,\n                                _ => continue,"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/bencode.rs",
+      "why": "a string value loses its first digit",
+      "old": "self.at -= 1;\n                self.string(start)",
+      "new": "self.string(start)"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/bencode.rs",
+      "why": "an unknown byte is a zero integer",
+      "old": "other => Err(DecodeError::UnexpectedByte(other)),",
+      "new": "_ => Ok(Value::Int(0)),"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/bencode.rs",
+      "why": "every negative integer is negative zero",
+      "old": "if neg && digits == b\"0\" {",
+      "new": "if neg {"
+    }
+  ]
+}
