@@ -1,0 +1,78 @@
+{
+  "crate": "p2pwire-tox",
+  "_note": "the packed node format beyond the existing thirty-one: both family numbers, the packed length, the transport bit's shift, the public key on the wire, the transport bit and the family mask on the way back (only the low seven bits are family, so an unmasked byte refuses every TCP node), both address widths, the port and key offsets, and parse_all's advance.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "ipv4 is family three",
+      "old": "HostAddress::V4(_) => 2,",
+      "new": "HostAddress::V4(_) => 3,"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "ipv6 is family eleven",
+      "old": "HostAddress::V6(_) => 10,",
+      "new": "HostAddress::V6(_) => 11,"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "the port is four bytes in the packed length",
+      "old": "1 + self.address.bytes().len() + 2 + 32",
+      "new": "1 + self.address.bytes().len() + 4 + 32"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "the transport bit is bit six",
+      "old": "out.push((self.transport.bit() << 7) | (self.address.family() & 0x7f));",
+      "new": "out.push((self.transport.bit() << 6) | (self.address.family() & 0x7f));"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "the public key is not written",
+      "old": "out.extend_from_slice(&self.port.to_be_bytes());\n        out.extend_from_slice(&self.public_key);",
+      "new": "out.extend_from_slice(&self.port.to_be_bytes());\n        let _ = &self.public_key;"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "the transport bit is read as bit six",
+      "old": "if ip_type & 0x80 != 0 {",
+      "new": "if ip_type & 0x40 != 0 {"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "the family is the whole byte",
+      "old": "let family = ip_type & 0x7f;",
+      "new": "let family = ip_type;"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "an ipv4 address is four bytes",
+      "old": "let Some(b) = buf.get(1..5) else {",
+      "new": "let Some(b) = buf.get(1..4) else {"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "an ipv6 address is fifteen bytes",
+      "old": "let Some(b) = buf.get(1..17) else {",
+      "new": "let Some(b) = buf.get(1..16) else {"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "the port starts one byte after the address",
+      "old": "let port_at = 1 + addr_len;",
+      "new": "let port_at = 2 + addr_len;"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "the key starts one byte early",
+      "old": "let key_at = port_at + 2;",
+      "new": "let key_at = port_at + 1;"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "parse_all advances one byte per node",
+      "old": "at += used;",
+      "new": "at += 1;"
+    }
+  ]
+}
