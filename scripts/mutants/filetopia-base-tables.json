@@ -1,0 +1,78 @@
+{
+  "crate": "p2pwire-filetopia",
+  "_note": "base.rs, the decl tables and the request-code arithmetic. The tables are not contiguous — there is no connection type 7 or 13, no server answer 110 — so the mutants fill each documented gap and move each odd value (569 quit, 168 guarded, 155 error); the discriminants are mutated too, because as_u16 is a cast and a table that disagrees with its own cast round-trips wrongly. The code arithmetic mutants invert the two oddities the module documents: that the low term is 48 + n % 100 (so the second character runs past the digits) and that decode multiplies by 100.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-filetopia/src/base.rs",
+      "why": "the connection type eight is chat",
+      "old": "            8 => Chat,",
+      "new": "            7 => Chat,"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/base.rs",
+      "why": "the one instance type is thirteen",
+      "old": "            14 => OneInstance,",
+      "new": "            13 => OneInstance,"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/base.rs",
+      "why": "chat is numbered seven",
+      "old": "    Chat = 8,",
+      "new": "    Chat = 7,"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/base.rs",
+      "why": "the buffer answer is one hundred and ten",
+      "old": "            111 => Buffer,",
+      "new": "            110 => Buffer,"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/base.rs",
+      "why": "quit is five hundred and seventy",
+      "old": "            569 => Quit,",
+      "new": "            570 => Quit,"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/base.rs",
+      "why": "guarded is one hundred and sixty nine",
+      "old": "            168 => Guarded,",
+      "new": "            169 => Guarded,"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/base.rs",
+      "why": "an error is one hundred and fifty four",
+      "old": "            155 => Error,",
+      "new": "            154 => Error,"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/base.rs",
+      "why": "auth failed and abort are exchanged",
+      "old": "            403 => AuthFailed,\n            404 => Abort,",
+      "new": "            403 => Abort,\n            404 => AuthFailed,"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/base.rs",
+      "why": "the low character is a single digit",
+      "old": "    let lo = 48u32 + (n as u32) % 100;",
+      "new": "    let lo = 48u32 + (n as u32) % 10;"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/base.rs",
+      "why": "the code is base ten",
+      "old": "    Ok(((hi * 100 + lo) & 0xffff) as u16)",
+      "new": "    Ok(((hi * 10 + lo) & 0xffff) as u16)"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/base.rs",
+      "why": "the empty code is an error",
+      "old": "    if chars.is_empty() {\n        return Ok(0);",
+      "new": "    if chars.is_empty() {\n        return Err(RequestCodeError::ShortCode { len: 0 });\n    }"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/base.rs",
+      "why": "a two character code is too short",
+      "old": "    if chars.len() < 2 {",
+      "new": "    if chars.len() < 3 {"
+    }
+  ]
+}
