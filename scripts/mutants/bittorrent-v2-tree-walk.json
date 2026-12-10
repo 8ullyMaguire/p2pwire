@@ -1,6 +1,6 @@
 {
   "crate": "p2pwire-bittorrent",
-  "_note": "the BEP 52 file tree walk, which had no mutants: the four path-element refusals (empty, dot, dotdot, slash, nul), the file-with-siblings rule, the root-is-a-file test, a zero-length file being legal, the 32-byte root, and the path assembly.",
+  "_note": "the BEP 52 file tree walk, which had no mutants: the four path-element refusals (empty, dot, dotdot, slash, nul), the file-with-siblings rule, the root-is-a-file test, a zero-length file being legal, the 32-byte root, and the path assembly. One designed mutant is deleted as provably equivalent: in walk_node's directory loop the `if name.is_empty() { continue; }` arm cannot be reached, because the `pairs.iter().find(|(k, _)| k.is_empty())` branch above takes every empty key and either records a file or returns an error first, so `continue` and `break` agree on every input.",
   "mutants": [
     {
       "file": "crates/p2pwire-bittorrent/src/v2.rs",
@@ -55,12 +55,6 @@
       "why": "a malformed root is ignored",
       "old": "Some(_) => return Err(TreeError::BadRoot(path.join(\"/\"))),",
       "new": "Some(_) => None,"
-    },
-    {
-      "file": "crates/p2pwire-bittorrent/src/v2.rs",
-      "why": "the properties dict ends the directory walk",
-      "old": "if name.is_empty() {\n            continue;\n        }",
-      "new": "if name.is_empty() {\n            break;\n        }"
     },
     {
       "file": "crates/p2pwire-bittorrent/src/v2.rs",
