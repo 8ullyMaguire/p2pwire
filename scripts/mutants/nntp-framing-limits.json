@@ -1,0 +1,102 @@
+{
+  "crate": "p2pwire-nntp",
+  "_note": "RFC 3977 framing on the crate that had 15 mutants for 366 lines: both length limits inclusive, the CRLF, the argument separator, the octet class, empty keyword and argument, the response line limit's CRLF, a two-digit code, the argument split set, the terminator line, the terminator's three octets, the CR/LF pairing rule in both directions, a bare LF, and the dot-stuffing line-start test in both directions.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-nntp/src/lib.rs",
+      "why": "a command line of exactly 512 is refused",
+      "old": "if line.len() > MAX_COMMAND_LINE {",
+      "new": "if line.len() >= MAX_COMMAND_LINE {"
+    },
+    {
+      "file": "crates/p2pwire-nntp/src/lib.rs",
+      "why": "arguments of exactly 497 are refused",
+      "old": "if total_args > MAX_ARGUMENTS {",
+      "new": "if total_args >= MAX_ARGUMENTS {"
+    },
+    {
+      "file": "crates/p2pwire-nntp/src/lib.rs",
+      "why": "a command ends with a bare LF",
+      "old": "line.extend_from_slice(b\"\\r\\n\");",
+      "new": "line.extend_from_slice(b\"\\n\");"
+    },
+    {
+      "file": "crates/p2pwire-nntp/src/lib.rs",
+      "why": "arguments are separated by a tab",
+      "old": "line.push(b' ');",
+      "new": "line.push(b'\\t');"
+    },
+    {
+      "file": "crates/p2pwire-nntp/src/lib.rs",
+      "why": "a tab is legal inside an argument",
+      "old": "!matches!(b, b' ' | b'\\t' | b'\\r' | b'\\n' | 0)",
+      "new": "!matches!(b, b' ' | b'\\r' | b'\\n' | 0)"
+    },
+    {
+      "file": "crates/p2pwire-nntp/src/lib.rs",
+      "why": "an empty argument is accepted",
+      "old": "if a.is_empty() || !a.iter().all(|b| is_arg_octet(*b)) {",
+      "new": "if !a.iter().all(|b| is_arg_octet(*b)) {"
+    },
+    {
+      "file": "crates/p2pwire-nntp/src/lib.rs",
+      "why": "an empty keyword is accepted",
+      "old": "if keyword.is_empty() || !keyword.iter().all(|b| is_arg_octet(*b)) {",
+      "new": "if !keyword.iter().all(|b| is_arg_octet(*b)) {"
+    },
+    {
+      "file": "crates/p2pwire-nntp/src/lib.rs",
+      "why": "the response line limit excludes its CRLF",
+      "old": "if line_end + 2 > MAX_RESPONSE_LINE {",
+      "new": "if line_end > MAX_RESPONSE_LINE {"
+    },
+    {
+      "file": "crates/p2pwire-nntp/src/lib.rs",
+      "why": "a two digit code is a code",
+      "old": "if line.len() < 3 || !line[..3].iter().all(|b| b.is_ascii_digit()) {",
+      "new": "if line.len() < 2 || !line[..2].iter().all(|b| b.is_ascii_digit()) {"
+    },
+    {
+      "file": "crates/p2pwire-nntp/src/lib.rs",
+      "why": "arguments split on space only",
+      "old": ".split(|b| *b == b'\\t' || *b == b' ')",
+      "new": ".split(|b| *b == b' ')"
+    },
+    {
+      "file": "crates/p2pwire-nntp/src/lib.rs",
+      "why": "any single byte line terminates the block",
+      "old": "if line == [TERMINATION_OCTET] {",
+      "new": "if line.len() == 1 {"
+    },
+    {
+      "file": "crates/p2pwire-nntp/src/lib.rs",
+      "why": "the terminator is two bytes",
+      "old": "let body = &block[..block.len() - 3];",
+      "new": "let body = &block[..block.len() - 2];"
+    },
+    {
+      "file": "crates/p2pwire-nntp/src/lib.rs",
+      "why": "a CR followed by LF is forbidden",
+      "old": "if buf.get(i + 1) != Some(&b'\\n') {\n                    return true;\n                }",
+      "new": "if buf.get(i + 1) == Some(&b'\\n') {\n                    return true;\n                }"
+    },
+    {
+      "file": "crates/p2pwire-nntp/src/lib.rs",
+      "why": "a bare LF is legal in a block",
+      "old": "b'\\n' => return true, // reached a LF that was not preceded by CR",
+      "new": "b'\\n' => {} // reached a LF that was not preceded by CR"
+    },
+    {
+      "file": "crates/p2pwire-nntp/src/lib.rs",
+      "why": "unstuff treats every octet as a line start",
+      "old": "out.push(b);\n        at_line_start = b == b'\\n';\n        i += 1;",
+      "new": "out.push(b);\n        at_line_start = true;\n        i += 1;"
+    },
+    {
+      "file": "crates/p2pwire-nntp/src/lib.rs",
+      "why": "stuff treats every octet as a line start",
+      "old": "out.push(b);\n        at_line_start = b == b'\\n';\n    }",
+      "new": "out.push(b);\n        at_line_start = true;\n    }"
+    }
+  ]
+}
