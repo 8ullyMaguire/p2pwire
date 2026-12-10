@@ -1,6 +1,6 @@
 {
   "crate": "p2pwire-winny",
-  "_note": "cacheblock.rs, the 64-byte header and its staged cipher: the md5-or-counter slot, the word order, the last four bytes, the exact-64 bound, the nazo2 window, both name paddings, and the cipher's three stages (stage one on 16..20, stage two on 20..64 under KEY_BODY, stage three from 64 under the twelve plaintext bytes at 20..32). The module records that reaching past 64 in stage two double-encrypts the tail, so that boundary is the one worth a mutant.",
+  "_note": "cacheblock.rs, the 64-byte header and its staged cipher: the md5-or-counter slot, the word order, the last four bytes, the exact-64 bound, the nazo2 window, both name paddings, and the cipher's three stages (stage one on 16..20, stage two on 20..64 under KEY_BODY, stage three from 64 under the twelve plaintext bytes at 20..32). The module records that reaching past 64 in stage two double-encrypts the tail, so that boundary is the one worth a mutant. **One mutant was written and then deleted as equivalent, with the check made explicit:** `if plain.len() > 64` changed to `>= 64`. At exactly sixty-four bytes stage three's range is `plain[64..]`, which is empty; RC4 applied to an empty slice writes no bytes for any key, and `Rc4::new(&key)` only reads the twelve-byte key it was already given, so both variants return the same buffer and neither side effect is observable. It is kept here rather than dropped quietly so the next reader does not re-derive it.",
   "mutants": [
     {
       "file": "crates/p2pwire-winny/src/cacheblock.rs",
@@ -67,12 +67,6 @@
       "why": "stage two is keyed like stage one",
       "old": "        let mut rc4 = Rc4::new(KEY_BODY);",
       "new": "        let mut rc4 = Rc4::new(KEY_HEADER);"
-    },
-    {
-      "file": "crates/p2pwire-winny/src/cacheblock.rs",
-      "why": "stage three runs at exactly sixty-four",
-      "old": "        if plain.len() > 64 {",
-      "new": "        if plain.len() >= 64 {"
     }
   ]
 }
