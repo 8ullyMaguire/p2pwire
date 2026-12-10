@@ -1,18 +1,78 @@
 {
   "crate": "p2pwire-winny",
-  "test": "rendezvous",
+  "_note": "rendezvous.rs (tags 22 and 23): both tags, the body and wire lengths, the artefact's own guard number, the port's byte order, the field order, the exact-fit bound, the tag test, the address offset, the tag accessor, and the rule the module documents — this message is one of the eleven sites that does NOT call ny_addrcrypter, so masking it would be an invented step.",
   "mutants": [
     {
       "file": "crates/p2pwire-winny/src/rendezvous.rs",
-      "why": "tag 23 is refused",
-      "old": "        if bytes[0] != TAG_GRANT && bytes[0] != TAG_REQUEST {",
-      "new": "        if bytes[0] != TAG_GRANT {"
+      "why": "a grant is tag twenty four",
+      "old": "pub const TAG_GRANT: u8 = 22;",
+      "new": "pub const TAG_GRANT: u8 = 24;"
     },
     {
       "file": "crates/p2pwire-winny/src/rendezvous.rs",
-      "why": "the port is read big-endian",
-      "old": "            port: u32::from_le_bytes(bytes[5..9].try_into().unwrap()),",
-      "new": "            port: u32::from_be_bytes(bytes[5..9].try_into().unwrap()),"
+      "why": "a request is tag twenty four",
+      "old": "pub const TAG_REQUEST: u8 = 23;",
+      "new": "pub const TAG_REQUEST: u8 = 24;"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/rendezvous.rs",
+      "why": "the body is nine bytes",
+      "old": "pub const BODY_LEN: usize = 8;",
+      "new": "pub const BODY_LEN: usize = 9;"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/rendezvous.rs",
+      "why": "the wire length forgets its tag",
+      "old": "pub const WIRE_LEN: usize = BODY_LEN + 1;",
+      "new": "pub const WIRE_LEN: usize = BODY_LEN;"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/rendezvous.rs",
+      "why": "the guard is one byte short of the body",
+      "old": "pub const MIN_GUARD: usize = BODY_LEN;",
+      "new": "pub const MIN_GUARD: usize = BODY_LEN - 1;"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/rendezvous.rs",
+      "why": "the port is written big endian",
+      "old": "out.extend_from_slice(&self.port.to_le_bytes());",
+      "new": "out.extend_from_slice(&self.port.to_be_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/rendezvous.rs",
+      "why": "the port is written before the address",
+      "old": "out.extend_from_slice(&self.addr);\n        out.extend_from_slice(&self.port.to_le_bytes());",
+      "new": "out.extend_from_slice(&self.port.to_le_bytes());\n        out.extend_from_slice(&self.addr);"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/rendezvous.rs",
+      "why": "a message of exactly nine bytes is refused",
+      "old": "if bytes.len() < WIRE_LEN {",
+      "new": "if bytes.len() <= WIRE_LEN {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/rendezvous.rs",
+      "why": "neither tag is accepted",
+      "old": "if bytes[0] != TAG_GRANT && bytes[0] != TAG_REQUEST {",
+      "new": "if bytes[0] != TAG_GRANT || bytes[0] != TAG_REQUEST {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/rendezvous.rs",
+      "why": "the address is read from the tag",
+      "old": "addr: [bytes[1], bytes[2], bytes[3], bytes[4]],",
+      "new": "addr: [bytes[0], bytes[1], bytes[2], bytes[3]],"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/rendezvous.rs",
+      "why": "a request reports itself as a grant",
+      "old": "bytes.first().copied().filter(|t| *t == TAG_GRANT || *t == TAG_REQUEST)",
+      "new": "bytes.first().copied().filter(|t| *t == TAG_GRANT)"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/rendezvous.rs",
+      "why": "the address is masked on the wire",
+      "old": "out.extend_from_slice(&self.addr);",
+      "new": "out.extend_from_slice(&crate::masked_addr(self.addr));"
     }
   ]
 }
