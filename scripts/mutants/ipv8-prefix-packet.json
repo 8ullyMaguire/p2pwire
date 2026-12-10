@@ -1,0 +1,78 @@
+{
+  "crate": "p2pwire-ipv8",
+  "_note": "the prefix and packet layer beyond the fifteen field offsets: the leading zero's preservation, the version byte, the community id's start, the checked writer's refusal, both exact-length bounds, the prefix comparison, the packet's field order, the signature tail, parse_packet's body offset, and split_signature's bound and halves.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ipv8/src/lib.rs",
+      "why": "the leading zero is written as zero whatever it holds",
+      "old": "out[0] = self.leading_zero;",
+      "new": "out[0] = 0;"
+    },
+    {
+      "file": "crates/p2pwire-ipv8/src/lib.rs",
+      "why": "the version is written in the community id",
+      "old": "out[1] = self.version;",
+      "new": "out[2] = self.version;"
+    },
+    {
+      "file": "crates/p2pwire-ipv8/src/lib.rs",
+      "why": "the community id starts at the version",
+      "old": "community_id.copy_from_slice(&buf[2..PREFIX_LEN]);",
+      "new": "community_id.copy_from_slice(&buf[1..PREFIX_LEN - 1]);"
+    },
+    {
+      "file": "crates/p2pwire-ipv8/src/lib.rs",
+      "why": "a prefix that begins with zero is refused",
+      "old": "if self.leading_zero != 0 {",
+      "new": "if self.leading_zero == 0 {"
+    },
+    {
+      "file": "crates/p2pwire-ipv8/src/lib.rs",
+      "why": "a prefix of exactly the length is truncated",
+      "old": "if buf.len() < PREFIX_LEN {",
+      "new": "if buf.len() <= PREFIX_LEN {"
+    },
+    {
+      "file": "crates/p2pwire-ipv8/src/lib.rs",
+      "why": "a packet matches the prefix it does not have",
+      "old": "self.prefix == *prefix",
+      "new": "self.prefix != *prefix"
+    },
+    {
+      "file": "crates/p2pwire-ipv8/src/lib.rs",
+      "why": "the message id is written before the prefix",
+      "old": "out.extend_from_slice(&prefix.to_bytes());\n    out.push(msg_id);",
+      "new": "out.push(msg_id);\n    out.extend_from_slice(&prefix.to_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-ipv8/src/lib.rs",
+      "why": "the signature is dropped",
+      "old": "if let Some(sig) = signature {\n        out.extend_from_slice(sig);\n    }",
+      "new": "if let Some(sig) = signature {\n        let _ = sig;\n    }"
+    },
+    {
+      "file": "crates/p2pwire-ipv8/src/lib.rs",
+      "why": "the prefix is written one byte short",
+      "old": "out.extend_from_slice(&prefix.to_bytes());\n    out.push(msg_id);",
+      "new": "out.extend_from_slice(&prefix.to_bytes()[..PREFIX_LEN - 1]);\n    out.push(msg_id);"
+    },
+    {
+      "file": "crates/p2pwire-ipv8/src/lib.rs",
+      "why": "a packet needs a byte past its message id",
+      "old": "if buf.len() < MSG_ID_OFFSET + 1 {",
+      "new": "if buf.len() < MSG_ID_OFFSET + 2 {"
+    },
+    {
+      "file": "crates/p2pwire-ipv8/src/lib.rs",
+      "why": "a body that exactly fits its signature is truncated",
+      "old": "if body.len() < signature_len {",
+      "new": "if body.len() <= signature_len {"
+    },
+    {
+      "file": "crates/p2pwire-ipv8/src/lib.rs",
+      "why": "the two halves are returned swapped",
+      "old": "Ok((&body[..split], &body[split..]))",
+      "new": "Ok((&body[split..], &body[..split]))"
+    }
+  ]
+}
