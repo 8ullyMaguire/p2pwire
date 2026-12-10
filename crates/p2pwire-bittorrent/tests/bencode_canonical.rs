@@ -42,14 +42,18 @@ fn dictionary_keys_are_ordered_by_raw_bytes() {
 
 #[test]
 fn the_depth_limit_is_two_hundred_and_fifty_six() {
-    let mut ok = vec![b'l'; MAX_DEPTH];
-    ok.extend(std::iter::repeat(b'e').take(MAX_DEPTH));
+    // The limit is pinned to a literal: a test that builds `MAX_DEPTH` levels passes whatever
+    // that constant becomes, and so certifies nothing.
+    assert_eq!(MAX_DEPTH, 256);
+
+    let mut ok = vec![b'l'; 256];
+    ok.extend(std::iter::repeat(b'e').take(256));
     assert!(
         matches!(decode(&ok), Ok(Value::List(_))),
         "256 nesting levels"
     );
 
-    let mut deep = vec![b'l'; MAX_DEPTH + 1];
-    deep.extend(std::iter::repeat(b'e').take(MAX_DEPTH + 1));
+    let mut deep = vec![b'l'; 257];
+    deep.extend(std::iter::repeat(b'e').take(257));
     assert_eq!(decode(&deep), Err(DecodeError::TooDeep));
 }
