@@ -134,10 +134,10 @@ module** — that code is part of the gate, not part of what the gate defends. N
 | 23 | 1105 | 0 | 48 | `soulseek` |
 | 22 | 423 | 0 | 19 | `overnet` |
 | 22 | 458 | 19 | 21 | `i2p` |
-| 21 | 2667 | 815 | 126 | `bittorrent` |
 | 21 | 317 | 14 | 15 | `ipv8` |
 | 21 | 843 | 0 | 41 | `hypercore` |
 | 20 | 318 | 13 | 16 | `fasttrack` |
+| 19 | 2667 | 815 | 138 | `bittorrent` |
 | 19 | 710 | 0 | 37 | `dc` |
 | 19 | 325 | 29 | 17 | `opennap` |
 | 19 | 1174 | 0 | 63 | `filetopia` |
