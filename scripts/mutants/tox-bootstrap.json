@@ -1,0 +1,66 @@
+{
+  "crate": "p2pwire-tox",
+  "_note": "the bootstrap pair and LAN discovery: the 78-byte request that ignores its tail, the 260-byte response's 4-byte version and 256-byte motd, the 33-byte type byte, the 32-byte key, and the node count's four-node cap.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "a bootstrap request of any length is one",
+      "old": "self.kind == kind::BOOTSTRAP_INFO && 1 + self.payload.len() == BOOTSTRAP_REQUEST_LEN",
+      "new": "self.kind == kind::BOOTSTRAP_INFO && 1 + self.payload.len() <= BOOTSTRAP_REQUEST_LEN"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "a bootstrap request is seventy nine bytes",
+      "old": "pub const BOOTSTRAP_REQUEST_LEN: usize = 78;",
+      "new": "pub const BOOTSTRAP_REQUEST_LEN: usize = 79;"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "the bootstrap response is one byte short",
+      "old": "pub const LEN: usize = 4 + 256;",
+      "new": "pub const LEN: usize = 4 + 255;"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "the bootstrap version is little endian",
+      "old": "out.extend_from_slice(&self.version.to_be_bytes());",
+      "new": "out.extend_from_slice(&self.version.to_le_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "the motd starts one byte early",
+      "old": "motd.copy_from_slice(&buf[4..Self::LEN]);",
+      "new": "motd.copy_from_slice(&buf[3..Self::LEN - 1]);"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "the lan discovery type is accepted whatever it is",
+      "old": "if first != Self::TYPE_BYTE {",
+      "new": "if first == Self::TYPE_BYTE {"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "a lan discovery key of exactly thirty two bytes is refused",
+      "old": "if rest.len() < 32 {",
+      "new": "if rest.len() <= 32 {"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "the lan discovery key starts one byte late",
+      "old": "public_key.copy_from_slice(&rest[..32]);",
+      "new": "public_key.copy_from_slice(&rest[1..33]);"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "four nodes is one too many",
+      "old": "if count as usize > MAX_NODES {",
+      "new": "if count as usize >= MAX_NODES {"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "an exact bootstrap response is refused",
+      "old": "if buf.len() < Self::LEN {",
+      "new": "if buf.len() <= Self::LEN {"
+    }
+  ]
+}
