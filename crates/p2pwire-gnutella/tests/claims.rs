@@ -119,11 +119,19 @@ fn every_claim_of_this_crate_obeys_the_evidence_rule() {
             "UNVERIFIED, not implemented: the connection handshake headers (GNUTELLA CONNECT/OK, X-Try, Pong-Caching, and the rest)",
             Tier::Unverified,
         ),
+        // Was UNVERIFIED until the trailer was implemented; what remains unmeasured about it
+        // is the width of one field, which the two documents disagree about.
         Claim::new(
             "gnutella.query_hit.eqhd_block",
-            "UNVERIFIED, not implemented: the RECOMMENDED vendor block that may follow a result set (Vendor Code, Open Data Size, the two flag bytes with their reversed push bit, then private and optional XML data). The parser stops at the servent id and does not model it",
-            Tier::Unverified,
-        ),
+            "DERIVED: the RECOMMENDED trailer after a result set -- Vendor Code(4), Open Data Size(1), Open Data with its two flag bytes, then private data to the servent id. Bits 5, 4, 3, 2, 0 are ggep, upload speed, have uploaded, busy and push, and a flag counts only when both bytes carry it. NOT measured: the one-byte size follows the 0.6 draft over Appendix A.1.2 offset table, which reads two bytes, and the XML Data Length is not modelled because its byte order is unpublished",
+            Tier::Derived,
+        )
+        .with(Evidence::probe(
+            "0.6 draft 2.2.6 field table and Annotated v0.4 Appendix A.1.2 flag table and enabler rule",
+        ))
+        .with(Evidence::probe(
+            "tests/eqhd.rs::the_flags_need_both_bytes_and_ignore_the_reserved_ones",
+        )),
         Claim::new(
             "gnutella.live",
             "UNVERIFIED: nothing here has been exercised against a live servent; every check is against the draft text and this crate's own bytes",
@@ -165,7 +173,6 @@ fn every_claim_of_this_crate_obeys_the_evidence_rule() {
         .collect();
     for must in [
         "gnutella.handshake",
-        "gnutella.query_hit.eqhd_block",
         "gnutella.live",
     ] {
         assert!(unverified.contains(&must), "{must} must be declared Unverified");

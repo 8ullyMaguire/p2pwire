@@ -129,8 +129,8 @@ module** — that code is part of the gate, not part of what the gate defends. N
 | 16 | 379 | 13 | 24 | `gnunet` |
 | 16 | 486 | 0 | 31 | `share` |
 | 16 | 500 | 18 | 32 | `ipfs` |
-| 16 | 1230 | 25 | 79 | `gnutella` |
 | 16 | 1105 | 0 | 71 | `soulseek` |
+| 15 | 1425 | 25 | 92 | `gnutella` |
 | 15 | 262 | 13 | 17 | `openft` |
 | 15 | 2667 | 815 | 174 | `bittorrent` |
 | 15 | 2743 | 0 | 180 | `winny` |
