@@ -124,7 +124,6 @@ code and is defended by coincidence. `ed3k` is the reference: 8,269 lines, 486 m
 | lines/mutant | src lines | mutants | crate |
 |---|---|---|---|
 | 391000 | 391 | 0 | `fixtures` |
-| 51 | 1235 | 24 | `gnutella` |
 | 50 | 3383 | 68 | `bittorrent` |
 | 46 | 1605 | 35 | `fopnu` |
 | 41 | 1105 | 27 | `soulseek` |
@@ -134,6 +133,7 @@ code and is defended by coincidence. `ed3k` is the reference: 8,269 lines, 486 m
 | 37 | 736 | 20 | `tox` |
 | 34 | 931 | 27 | `ed2k` |
 | 33 | 496 | 15 | `webtorrent` |
+| 32 | 1235 | 38 | `gnutella` |
 | 32 | 843 | 26 | `hypercore` |
 | 30 | 710 | 24 | `dc` |
 | 28 | 2743 | 99 | `winny` |
