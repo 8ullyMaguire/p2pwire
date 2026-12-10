@@ -133,11 +133,11 @@ module** — that code is part of the gate, not part of what the gate defends. N
 | 26 | 500 | 18 | 19 | `ipfs` |
 | 26 | 2645 | 738 | 102 | `bittorrent` |
 | 25 | 379 | 13 | 15 | `gnunet` |
-| 25 | 2743 | 0 | 111 | `winny` |
 | 24 | 366 | 12 | 15 | `nntp` |
 | 24 | 486 | 0 | 20 | `share` |
 | 24 | 736 | 0 | 31 | `tox` |
 | 24 | 426 | 21 | 18 | `freenet` |
+| 23 | 2743 | 0 | 119 | `winny` |
 | 23 | 1174 | 0 | 51 | `filetopia` |
 | 22 | 423 | 0 | 19 | `overnet` |
 | 22 | 1232 | 373 | 56 | `fopnu` |
