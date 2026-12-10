@@ -1,0 +1,78 @@
+{
+  "crate": "p2pwire-gnutella2",
+  "_note": "khl.rs beyond the six field endianness mutants: the vendor cap inclusive and its padded width (four declared, four written — Shareaza declares four and writes five), the neighbour/cache tag, the leaf-limit word, the hs presence rule, which side gets a seen timestamp, the YOURIP and TS names and byte order, the NA bound, the vendor's NUL scan, and the tail length.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-gnutella2/src/khl.rs",
+      "why": "a vendor of exactly four is refused",
+      "old": "if v.len() > VENDOR_MAX {",
+      "new": "if v.len() >= VENDOR_MAX {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/khl.rs",
+      "why": "the padded vendor is five bytes",
+      "old": "vb.resize(VENDOR_MAX, 0);",
+      "new": "vb.resize(VENDOR_MAX + 1, 0);"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/khl.rs",
+      "why": "a neighbour is written as a cache hub",
+      "old": "Packet::new(if hub.neighbour { \"NH\" } else { \"CH\" })",
+      "new": "Packet::new(if hub.neighbour { \"CH\" } else { \"NH\" })"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/khl.rs",
+      "why": "the leaf limit is written as zero",
+      "old": "if let Some(l) = hub.leaf_limit {\n                    hs.extend_from_slice(&l.to_be_bytes());\n                }",
+      "new": "if hub.leaf_limit.is_some() {\n                    hs.extend_from_slice(&0u16.to_be_bytes());\n                }"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/khl.rs",
+      "why": "hs is only written when both counts are present",
+      "old": "if hub.leafs.is_some() || hub.leaf_limit.is_some() {",
+      "new": "if hub.leafs.is_some() && hub.leaf_limit.is_some() {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/khl.rs",
+      "why": "a neighbour is given a seen timestamp",
+      "old": "if !hub.neighbour {\n                tail.extend_from_slice(&hub.seen.unwrap_or(0).to_be_bytes());",
+      "new": "if hub.neighbour {\n                tail.extend_from_slice(&hub.seen.unwrap_or(0).to_be_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/khl.rs",
+      "why": "our own address is written under a spaced name",
+      "old": "Packet::with_payload(\"YOURIP\", ip.to_vec())",
+      "new": "Packet::with_payload(\"YOUR IP\", ip.to_vec())"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/khl.rs",
+      "why": "the timestamp is written little endian",
+      "old": "Packet::with_payload(\"TS\", ts.to_be_bytes().to_vec())",
+      "new": "Packet::with_payload(\"TS\", ts.to_le_bytes().to_vec())"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/khl.rs",
+      "why": "an na of six bytes is not read",
+      "old": "b\"NA\" if child.payload.len() >= 6 => {",
+      "new": "b\"NA\" if child.payload.len() >= 7 => {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/khl.rs",
+      "why": "the vendor ends at the first non-zero byte",
+      "old": ".position(|&b| b == 0)",
+      "new": ".position(|&b| b != 0)"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/khl.rs",
+      "why": "the leaf limit is read from the leaf count",
+      "old": "Some(u16::from_be_bytes(child.payload[2..4].try_into().unwrap()))",
+      "new": "Some(u16::from_be_bytes(child.payload[..2].try_into().unwrap()))"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/khl.rs",
+      "why": "the tail is read only at five bytes",
+      "old": "if tail.len() == 4 {",
+      "new": "if tail.len() == 5 {"
+    }
+  ]
+}
