@@ -1,24 +1,84 @@
 {
   "crate": "p2pwire-winny",
-  "test": "selfintroduction",
+  "_note": "selfintroduction.rs: the tag, the twelve-byte fixed part, the dispatcher floor (the artefact's own guard admits two bytes fewer than the reader touches), the name-length offset, the cluster cap in both directions, the name bound inclusive at 255, the field order, the port's byte order and both exact-fit bounds.",
   "mutants": [
     {
       "file": "crates/p2pwire-winny/src/selfintroduction.rs",
-      "why": "the cluster word is not capped",
-      "old": "        let cap = |w: &Vec<u8>| -> Vec<u8> { w[..w.len().min(MAX_CLUSTER)].to_vec() };",
-      "new": "        let cap = |w: &Vec<u8>| -> Vec<u8> { w.clone() };"
+      "why": "the self introduction is tag four",
+      "old": "pub const TAG: u8 = 3;",
+      "new": "pub const TAG: u8 = 4;"
     },
     {
       "file": "crates/p2pwire-winny/src/selfintroduction.rs",
-      "why": "the name may be 256 bytes",
+      "why": "the fixed part is eleven bytes",
+      "old": "pub const BODY_FIXED: usize = 12;",
+      "new": "pub const BODY_FIXED: usize = 11;"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/selfintroduction.rs",
+      "why": "the dispatcher guard is ten",
+      "old": "pub const MIN_GUARD: usize = 12;",
+      "new": "pub const MIN_GUARD: usize = 10;"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/selfintroduction.rs",
+      "why": "the name length sits at nine",
+      "old": "pub const NAME_LEN_OFFSET: usize = 8;",
+      "new": "pub const NAME_LEN_OFFSET: usize = 9;"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/selfintroduction.rs",
+      "why": "a cluster word is capped at a hundred and one",
+      "old": "pub const MAX_CLUSTER: usize = 100;",
+      "new": "pub const MAX_CLUSTER: usize = 101;"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/selfintroduction.rs",
+      "why": "a name may be two hundred and fifty six long",
+      "old": "pub const MAX_NAME: usize = 255;",
+      "new": "pub const MAX_NAME: usize = 256;"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/selfintroduction.rs",
+      "why": "a name exactly at the limit is refused",
       "old": "        if self.ddns.len() > MAX_NAME {",
       "new": "        if self.ddns.len() >= MAX_NAME {"
     },
     {
       "file": "crates/p2pwire-winny/src/selfintroduction.rs",
-      "why": "the guard forgets its tag",
-      "old": "        if bytes.len() < BODY_FIXED + 1 {",
-      "new": "        if bytes.len() < BODY_FIXED {"
+      "why": "a cluster word is not capped on the way out",
+      "old": "        let cap = |w: &Vec<u8>| -> Vec<u8> { w[..w.len().min(MAX_CLUSTER)].to_vec() };",
+      "new": "        let cap = |w: &Vec<u8>| -> Vec<u8> { w.to_vec() };"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/selfintroduction.rs",
+      "why": "the cluster lengths are written before the name length",
+      "old": "        out.push(self.ddns.len() as u8);\n        for w in &cluster {\n            out.push(w.len() as u8);\n        }",
+      "new": "        for w in &cluster {\n            out.push(w.len() as u8);\n        }\n        out.push(self.ddns.len() as u8);"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/selfintroduction.rs",
+      "why": "a name that exactly fits is refused",
+      "old": "        if body.len() < at + name_len {",
+      "new": "        if body.len() <= at + name_len {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/selfintroduction.rs",
+      "why": "the cluster lengths start one byte early",
+      "old": "        let lens = [body[9] as usize, body[10] as usize, body[11] as usize];",
+      "new": "        let lens = [body[8] as usize, body[9] as usize, body[10] as usize];"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/selfintroduction.rs",
+      "why": "the port is big endian",
+      "old": "        let port = u32::from_le_bytes(body[4..8].try_into().unwrap());",
+      "new": "        let port = u32::from_be_bytes(body[4..8].try_into().unwrap());"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/selfintroduction.rs",
+      "why": "a cluster that exactly fits is refused",
+      "old": "            if body.len() < at + len {",
+      "new": "            if body.len() <= at + len {"
     }
   ]
 }
