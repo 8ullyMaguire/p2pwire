@@ -140,11 +140,11 @@ module** — that code is part of the gate, not part of what the gate defends. N
 | 19 | 2667 | 815 | 138 | `bittorrent` |
 | 19 | 710 | 0 | 37 | `dc` |
 | 19 | 325 | 29 | 17 | `opennap` |
-| 19 | 1174 | 0 | 63 | `filetopia` |
 | 18 | 535 | 23 | 29 | `syncthing` |
 | 18 | 474 | 22 | 27 | `webtorrent` |
 | 16 | 1232 | 373 | 76 | `fopnu` |
 | 16 | 486 | 0 | 31 | `share` |
+| 16 | 1174 | 0 | 75 | `filetopia` |
 | 16 | 500 | 18 | 32 | `ipfs` |
 | 15 | 262 | 13 | 17 | `openft` |
 | 15 | 2743 | 0 | 180 | `winny` |
