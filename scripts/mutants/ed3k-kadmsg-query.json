@@ -1,0 +1,84 @@
+{
+  "crate": "p2pwire-ed3k",
+  "_note": "kadmsg.rs beyond the caps and the kind tables: every Query field number in both directions, all terms collapsing onto field 2, the offset truncation, the inclusive term cap, and the two protobuf helpers (the key shift and the wire type). Field numbers are the whole contract here: a query that carries min size in field 13 is not a query any other ed3k node reads.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed3k/src/kadmsg.rs",
+      "why": "all terms are written as none terms",
+      "old": "            put_bytes(1, s.as_bytes(), out);",
+      "new": "            put_bytes(2, s.as_bytes(), out);"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kadmsg.rs",
+      "why": "min size is field thirteen",
+      "old": "            put_varint(3, self.min_size, out);",
+      "new": "            put_varint(13, self.min_size, out);"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kadmsg.rs",
+      "why": "max size is field fourteen",
+      "old": "            put_varint(4, self.max_size, out);",
+      "new": "            put_varint(14, self.max_size, out);"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kadmsg.rs",
+      "why": "the extension is a varint field",
+      "old": "            put_bytes(6, self.ext.as_bytes(), out);",
+      "new": "            put_bytes(7, self.ext.as_bytes(), out);"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kadmsg.rs",
+      "why": "an extra extension is the singular one",
+      "old": "            put_bytes(8, s.as_bytes(), out);",
+      "new": "            put_bytes(6, s.as_bytes(), out);"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kadmsg.rs",
+      "why": "min duration is field ten",
+      "old": "            put_varint(9, u64::from(self.min_duration), out);",
+      "new": "            put_varint(10, u64::from(self.min_duration), out);"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kadmsg.rs",
+      "why": "codec is field twelve",
+      "old": "            put_bytes(11, self.codec.as_bytes(), out);",
+      "new": "            put_bytes(12, self.codec.as_bytes(), out);"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kadmsg.rs",
+      "why": "min bitrate is not read",
+      "old": "                (3, 0) | (4, 0) | (5, 0) | (7, 0) | (9, 0) | (10, 0) => {",
+      "new": "                (3, 0) | (4, 0) | (5, 0) | (7, 0) | (9, 0) => {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kadmsg.rs",
+      "why": "the offset narrows to a byte",
+      "old": "                        7 => q.offset = v as u32,",
+      "new": "                        7 => q.offset = (v as u8) as u32,"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kadmsg.rs",
+      "why": "exactly the term limit is too many",
+      "old": "        if q.all.len() + q.none.len() > MAX_QUERY_TERMS {",
+      "new": "        if q.all.len() + q.none.len() >= MAX_QUERY_TERMS {"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kadmsg.rs",
+      "why": "the varint key is shifted four",
+      "old": "    put_key((field << 3) | 0, out);",
+      "new": "    put_key((field << 4) | 0, out);"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kadmsg.rs",
+      "why": "a length delimited key claims to be a varint",
+      "old": "    put_key((field << 3) | 2, out);",
+      "new": "    put_key((field << 3) | 0, out);"
+    },
+    {
+      "file": "crates/p2pwire-ed3k/src/kadmsg.rs",
+      "why": "the extension is written when the extras are set",
+      "old": "        if !self.ext.is_empty() {",
+      "new": "        if !self.exts.is_empty() {"
+    }
+  ]
+}
