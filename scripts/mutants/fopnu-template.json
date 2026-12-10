@@ -1,0 +1,78 @@
+{
+  "crate": "p2pwire-fopnu",
+  "_note": "template.rs beyond the offset table: the marker length, which bytes are a lead, both scan bounds (a buffer that is exactly a marker, a marker that ends the buffer), how much of the tail is compared, where the body starts, the re-emission order, and the general form's length, prefix, suffix position and final byte.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-fopnu/src/template.rs",
+      "why": "the marker is five bytes",
+      "old": "pub const MARKER_LEN: usize = 1 + MARKER_TAIL.len();",
+      "new": "pub const MARKER_LEN: usize = MARKER_TAIL.len();"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/template.rs",
+      "why": "the a3 and a4 leads sit at thirteen",
+      "old": "0xa3 | 0xa4 => Some(12),",
+      "new": "0xa3 | 0xa4 => Some(13),"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/template.rs",
+      "why": "any byte is a lead",
+      "old": "MARKER_LEADS.contains(&lead) && buf[at + 1..at + MARKER_LEN] == MARKER_TAIL",
+      "new": "lead >= 0xa3 && buf[at + 1..at + MARKER_LEN] == MARKER_TAIL"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/template.rs",
+      "why": "a buffer of exactly a marker is not searched",
+      "old": "if buf.len() < MARKER_LEN {",
+      "new": "if buf.len() <= MARKER_LEN {"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/template.rs",
+      "why": "a marker at the very end is missed",
+      "old": "while at + MARKER_LEN <= buf.len() {",
+      "new": "while at + MARKER_LEN < buf.len() {"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/template.rs",
+      "why": "only three of the four tail bytes are compared",
+      "old": "buf[at + 1..at + MARKER_LEN] == MARKER_TAIL",
+      "new": "buf[at + 1..at + 4] == MARKER_TAIL[..3]"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/template.rs",
+      "why": "the body starts at the last tail byte",
+      "old": "let after = m.at + MARKER_LEN;",
+      "new": "let after = m.at + MARKER_LEN - 1;"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/template.rs",
+      "why": "the tail is written before the lead",
+      "old": "out.push(self.lead);\n        out.extend_from_slice(&MARKER_TAIL);",
+      "new": "out.extend_from_slice(&MARKER_TAIL);\n        out.push(self.lead);"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/template.rs",
+      "why": "the general marker is seven bytes",
+      "old": "const GENERAL_LEN: usize = 8; // lead + 18 52 ?? ?? 1b 61 01",
+      "new": "const GENERAL_LEN: usize = 7; // lead + 18 52 ?? ?? 1b 61 01"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/template.rs",
+      "why": "the general suffix sits one byte early",
+      "old": "buf[at + 5] == MARKER_SUFFIX",
+      "new": "buf[at + 4] == MARKER_SUFFIX"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/template.rs",
+      "why": "the general marker ends with 02",
+      "old": "buf[at + 7] == 0x01",
+      "new": "buf[at + 7] == 0x02"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/template.rs",
+      "why": "the general prefix is three bytes",
+      "old": "buf[at + 1..at + 3] == MARKER_PREFIX",
+      "new": "buf[at + 1..at + 4] == MARKER_PREFIX"
+    }
+  ]
+}
