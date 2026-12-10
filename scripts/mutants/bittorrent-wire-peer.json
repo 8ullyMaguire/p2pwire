@@ -1,0 +1,78 @@
+{
+  "crate": "p2pwire-bittorrent",
+  "_note": "wire.rs, the peer-wire protocol everything else in this crate rides on: the two message ids that are not `< 9` (PORT 9, EXTENDED 20), the reserved bits and where each capability sits (extension byte 5 bit 4, DHT byte 7 bit 0), the handshake's 19/`BitTorrent protocol`/68-byte layout, and the framing — a zero length prefix is a keep-alive with no type byte at all, a typed message's prefix counts its type byte, and the payload begins one byte after it.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-bittorrent/src/wire.rs",
+      "why": "the extension message id is 19",
+      "old": "    pub const EXTENDED: u8 = 20;",
+      "new": "    pub const EXTENDED: u8 = 19;"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/wire.rs",
+      "why": "the dht port message id is eight",
+      "old": "    pub const PORT: u8 = 9;",
+      "new": "    pub const PORT: u8 = 8;"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/wire.rs",
+      "why": "the extension reserved bit is byte five, bit three",
+      "old": "    pub const EXTENSION: Reserved = Reserved([0, 0, 0, 0, 0, 0x10, 0, 0]);",
+      "new": "    pub const EXTENSION: Reserved = Reserved([0, 0, 0, 0, 0, 0x08, 0, 0]);"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/wire.rs",
+      "why": "extensions are byte five, bit three",
+      "old": "        self.has(5, 4)",
+      "new": "        self.has(5, 3)"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/wire.rs",
+      "why": "dht is byte seven, bit one",
+      "old": "        self.has(7, 0)",
+      "new": "        self.has(7, 1)"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/wire.rs",
+      "why": "a clear reserved bit is a set one",
+      "old": "        self.0.get(byte).is_some_and(|b| b & (1 << bit) != 0)",
+      "new": "        self.0.get(byte).is_some_and(|b| b & (1 << bit) == 0)"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/wire.rs",
+      "why": "the protocol length byte is eighteen",
+      "old": "        out[0] = PROTOCOL.len() as u8;",
+      "new": "        out[0] = PROTOCOL.len() as u8 - 1;"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/wire.rs",
+      "why": "a protocol length of eighteen is accepted",
+      "old": "        if buf[0] != 19 {",
+      "new": "        if buf[0] != 18 {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/wire.rs",
+      "why": "a message at exactly MAX_MESSAGE is refused",
+      "old": "    if len > MAX_MESSAGE {",
+      "new": "    if len >= MAX_MESSAGE {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/wire.rs",
+      "why": "the payload keeps the type byte",
+      "old": "    let payload = buf[5..total].to_vec();",
+      "new": "    let payload = buf[4..total].to_vec();"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/wire.rs",
+      "why": "the length prefix forgets the type byte",
+      "old": "            out.extend_from_slice(&((payload.len() + 1) as u32).to_be_bytes());",
+      "new": "            out.extend_from_slice(&(payload.len() as u32).to_be_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/wire.rs",
+      "why": "a one byte message is a keep alive",
+      "old": "    if len == 0 {",
+      "new": "    if len <= 1 {"
+    }
+  ]
+}
