@@ -1,0 +1,84 @@
+{
+  "crate": "p2pwire-ipfs",
+  "_note": "lib.rs beyond the varint bounds and the caps: what each Wantlist constructor actually builds (want keeps its priority, have asks type 1, cancel sets the flag), the dont-have (type Have + cancel, never an empty block), every Entry field number, priority 1 being written while 0 is omitted, the want-type test, the wire type and the block list's field.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ipfs/src/lib.rs",
+      "why": "a want drops its priority",
+      "old": "            priority,",
+      "new": "            priority: 1,"
+    },
+    {
+      "file": "crates/p2pwire-ipfs/src/lib.rs",
+      "why": "a want asks whether the block exists",
+      "old": "            want_type: WantType::Block,",
+      "new": "            want_type: WantType::Have,"
+    },
+    {
+      "file": "crates/p2pwire-ipfs/src/lib.rs",
+      "why": "a have asks for the block",
+      "old": "            want_type: WantType::Have,",
+      "new": "            want_type: WantType::Block,"
+    },
+    {
+      "file": "crates/p2pwire-ipfs/src/lib.rs",
+      "why": "a have has no priority",
+      "old": "            priority: 1,",
+      "new": "            priority: 0,"
+    },
+    {
+      "file": "crates/p2pwire-ipfs/src/lib.rs",
+      "why": "a cancel is not a cancel",
+      "old": "            cancel: true,",
+      "new": "            cancel: false,"
+    },
+    {
+      "file": "crates/p2pwire-ipfs/src/lib.rs",
+      "why": "a cancel asks for the block",
+      "old": "            want_type: WantType::Block,",
+      "new": "            want_type: WantType::Have,"
+    },
+    {
+      "file": "crates/p2pwire-ipfs/src/lib.rs",
+      "why": "a dont have asks for a reply",
+      "old": "                send_dont_have: false,",
+      "new": "                send_dont_have: true,"
+    },
+    {
+      "file": "crates/p2pwire-ipfs/src/lib.rs",
+      "why": "a dont have cancels nothing",
+      "old": "                cancel: true,",
+      "new": "                cancel: false,"
+    },
+    {
+      "file": "crates/p2pwire-ipfs/src/lib.rs",
+      "why": "the block is field two in an entry",
+      "old": "    put_bytes_field(&mut out, 1, &e.block);",
+      "new": "    put_bytes_field(&mut out, 2, &e.block);"
+    },
+    {
+      "file": "crates/p2pwire-ipfs/src/lib.rs",
+      "why": "a priority of one is omitted",
+      "old": "    if e.priority != 0 {",
+      "new": "    if e.priority > 1 {"
+    },
+    {
+      "file": "crates/p2pwire-ipfs/src/lib.rs",
+      "why": "the want type is written when it is the default",
+      "old": "    if e.want_type != WantType::Block {",
+      "new": "    if e.want_type == WantType::Block {"
+    },
+    {
+      "file": "crates/p2pwire-ipfs/src/lib.rs",
+      "why": "a varint field claims a length",
+      "old": "    out.extend_from_slice(&varint_encode(((field as u64) << 3) | WIRE_VARINT as u64));",
+      "new": "    out.extend_from_slice(&varint_encode(((field as u64) << 3) | WIRE_LEN as u64));"
+    },
+    {
+      "file": "crates/p2pwire-ipfs/src/lib.rs",
+      "why": "a block is field three",
+      "old": "        put_bytes_field(&mut out, 2, b);",
+      "new": "        put_bytes_field(&mut out, 3, b);"
+    }
+  ]
+}
