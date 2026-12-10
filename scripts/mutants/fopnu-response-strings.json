@@ -1,0 +1,72 @@
+{
+  "crate": "p2pwire-fopnu",
+  "_note": "response.rs, a heuristic scanner over Fopnu's response plaintext: `[1-byte length][that many ASCII bytes]` with lengths 3..=120 and printable bytes. The module is explicit that this is a heuristic, not a decode — the numeric fields are not located — so the mutants are the bounds themselves (3, 120, a string ending exactly at the end), the printable range (space is printable, DEL is not), the scan advance, and the file-extension match being at the end, case-insensitive, and first-wins.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-fopnu/src/response.rs",
+      "why": "a three character string is not a field",
+      "old": "pub const MIN_STRING: usize = 3;",
+      "new": "pub const MIN_STRING: usize = 4;"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/response.rs",
+      "why": "the longest field is 119",
+      "old": "pub const MAX_STRING: usize = 120;",
+      "new": "pub const MAX_STRING: usize = 119;"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/response.rs",
+      "why": "a 120 character string is not a field",
+      "old": "        if (MIN_STRING..=MAX_STRING).contains(&n) && i + 1 + n <= pt.len() {",
+      "new": "        if (MIN_STRING..MAX_STRING).contains(&n) && i + 1 + n <= pt.len() {"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/response.rs",
+      "why": "a string ending exactly at the end is truncated",
+      "old": "        if (MIN_STRING..=MAX_STRING).contains(&n) && i + 1 + n <= pt.len() {",
+      "new": "        if (MIN_STRING..=MAX_STRING).contains(&n) && i + 1 + n < pt.len() {"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/response.rs",
+      "why": "a space is not printable",
+      "old": "            if seg.iter().all(|&c| (32..127).contains(&c)) {",
+      "new": "            if seg.iter().all(|&c| (33..127).contains(&c)) {"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/response.rs",
+      "why": "a delete is printable",
+      "old": "            if seg.iter().all(|&c| (32..127).contains(&c)) {",
+      "new": "            if seg.iter().all(|&c| (32..=127).contains(&c)) {"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/response.rs",
+      "why": "the length byte is scanned again",
+      "old": "                i += 1 + n;",
+      "new": "                i += n;"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/response.rs",
+      "why": "the extension is matched at the front",
+      "old": "                EXTENSIONS.iter().any(|e| l.ends_with(e))",
+      "new": "                EXTENSIONS.iter().any(|e| l.starts_with(e))"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/response.rs",
+      "why": "the extension is matched case sensitively",
+      "old": "                let l = t.to_ascii_lowercase();",
+      "new": "                let l = t.to_string();"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/response.rs",
+      "why": "the last match is the file name",
+      "old": "            .find(|t| {",
+      "new": "            .rfind(|t| {"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/response.rs",
+      "why": "flac is not a known extension",
+      "old": "const EXTENSIONS: [&str; 7] = [\".mp3\", \".mp4\", \".mkv\", \".m4a\", \".avi\", \".txt\", \".flac\"];",
+      "new": "const EXTENSIONS: [&str; 7] = [\".mp3\", \".mp4\", \".mkv\", \".m4a\", \".avi\", \".txt\", \".flag\"];"
+    }
+  ]
+}
