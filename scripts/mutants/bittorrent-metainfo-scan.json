@@ -1,0 +1,84 @@
+{
+  "crate": "p2pwire-bittorrent",
+  "_note": "metainfo.rs beyond the sha1 rounds and the hash selection: the bencode scanner that finds the info dictionary on raw bytes (its length digits, its overflow checks, its terminator, both exact-fit bounds, the integer/list/dict arms and the unknown-byte refusal), the key match, and the pair walk. A scanner that reads past its buffer is a remote crash in the one function that parses untrusted bytes.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "a string length ends at a semicolon",
+      "old": "    while i < buf.len() && buf[i] != b':' {",
+      "new": "    while i < buf.len() && buf[i] != b';' {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "a length may contain letters",
+      "old": "        if !buf[i].is_ascii_digit() {",
+      "new": "        if !buf[i].is_ascii_alphanumeric() {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "an empty length is accepted",
+      "old": "    if digits.is_empty() {",
+      "new": "    if false {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "the length multiply may overflow",
+      "old": "            .checked_mul(10)",
+      "new": "            .wrapping_mul(10)"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "a digit is off by one",
+      "old": "            .and_then(|n| n.checked_add((d - b'0') as usize))",
+      "new": "            .and_then(|n| n.checked_add((d - b'1') as usize))"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "a string that ends the buffer is refused",
+      "old": "    if end > buf.len() {",
+      "new": "    if end >= buf.len() {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "an integer need not close with e",
+      "old": "            Ok((start, i + 1))",
+      "new": "            Ok((start, i))"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "an unknown byte is skipped rather than refused",
+      "old": "        Some(other) => Err(MetaError::Bencode(DecodeError::UnexpectedByte(*other))),",
+      "new": "        Some(_) => Ok((start, at + 1)),"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "a key matches on its prefix",
+      "old": "    pairs.iter().find(|(k, _)| k.as_slice() == key).map(|(_, v)| v)",
+      "new": "    pairs.iter().find(|(k, _)| k.starts_with(key)).map(|(_, v)| v)"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "the info pair is never reached",
+      "old": "    for i in 0..=idx {",
+      "new": "    for i in 0..idx {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "a list element is read as a string",
+      "old": "                        let (_, end) = skip_value(buf, i)?;",
+      "new": "                        let (_, end) = skip_string(buf, i)?;"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "a dict key is skipped as a whole value",
+      "old": "                        let (_, kend) = skip_string(buf, i)?;",
+      "new": "                        let (_, kend) = skip_value(buf, i)?;"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "a zero length string is not a string",
+      "old": "        Some(b'0'..=b'9') => {",
+      "new": "        Some(b'1'..=b'9') => {"
+    }
+  ]
+}
