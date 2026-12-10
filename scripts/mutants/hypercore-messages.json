@@ -1,0 +1,96 @@
+{
+  "crate": "p2pwire-hypercore",
+  "_note": "lib.rs message codecs that no mutant had reached: the data message's flag word and its manifest tail, noData's optional reason in both directions, want's optional flags byte, range's length elision (threshold and the flag that announces it), bitfield's WORD count (the reference vector is 02, not 08) and little-endian words, sync's push capability bit, reorgHint's field order, extension's unprefixed payload, and the shared buffer bound.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "the data hash is announced as the manifest",
+      "old": "        if self.block.is_some() {\n            flags |= flag::BLOCK;\n        }\n        if self.hash.is_some() {\n            flags |= flag::HASH;\n        }\n        if self.manifest.is_some() {\n            flags |= flag::MANIFEST;\n        }",
+      "new": "        if self.block.is_some() {\n            flags |= flag::BLOCK;\n        }\n        if self.hash.is_some() {\n            flags |= flag::MANIFEST;\n        }\n        if self.manifest.is_some() {\n            flags |= flag::MANIFEST;\n        }"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "a data message with a manifest ends before it",
+      "old": "        let end = if manifest.is_some() { buf.len() } else { at };",
+      "new": "        let end = at;"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "a noData always announces a reason",
+      "old": "        encode_uint(if self.reason != 0 { 1 } else { 0 }, &mut out);",
+      "new": "        encode_uint(1, &mut out);"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "a noData writes a zero reason",
+      "old": "        if self.reason != 0 {\n            encode_uint(self.reason, &mut out);\n        }",
+      "new": "        encode_uint(self.reason, &mut out);"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "a set reason flag means there is no reason",
+      "old": "        if flags & 1 == 0 {",
+      "new": "        if flags & 1 != 0 {"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "a want always writes its flags",
+      "old": "        if self.any {\n            encode_uint(1, &mut out);\n        }",
+      "new": "        encode_uint(u64::from(self.any), &mut out);"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "the want any flag is the second bit",
+      "old": "                any: flags & 1 != 0,",
+      "new": "                any: flags & 2 != 0,"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "a range of zero elides its length",
+      "old": "        if self.length == 1 {",
+      "new": "        if self.length == 0 {"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "a range announces an elision it does not make",
+      "old": "        if self.length != 1 {",
+      "new": "        if self.length != 9 {"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "a bitfield prefixes its byte count",
+      "old": "        encode_uint(self.bitfield.len() as u64, &mut out);",
+      "new": "        encode_uint((self.bitfield.len() * 4) as u64, &mut out);"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "bitfield words are decoded big endian",
+      "old": "            bitfield.push(u32::from_le_bytes([",
+      "new": "            bitfield.push(u32::from_be_bytes(["
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "the push capability is bit thirty two",
+      "old": "            flags |= 16;",
+      "new": "            flags |= 32;"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "a reorg hint writes to before from",
+      "old": "        encode_uint(self.from, &mut out);\n        encode_uint(self.to, &mut out);",
+      "new": "        encode_uint(self.to, &mut out);\n        encode_uint(self.from, &mut out);"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "the extension payload is length prefixed too",
+      "old": "        out.extend_from_slice(&self.message);",
+      "new": "        encode_buffer(&self.message, &mut out);"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "a buffer that exactly fits is refused",
+      "old": "    if buf.len() < at + len {",
+      "new": "    if buf.len() <= at + len {"
+    }
+  ]
+}
