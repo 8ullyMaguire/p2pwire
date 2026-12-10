@@ -1,0 +1,84 @@
+{
+  "crate": "p2pwire-syncthing",
+  "_note": "Message::encode/decode and the device id's generation, none of which the existing twenty-nine mutants reach: both header fields and their wire types, the proto3 default omission, the header length's byte order in both directions, the exact-fit bound, field zero, the tag's shift and mask, an unknown field, the body's offset, and whether the check characters are in the printed id.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "the header type field is written as field one with the wrong wire type",
+      "old": "header.push((1 << 3) | WIRE_VARINT);",
+      "new": "header.push((1 << 2) | WIRE_VARINT);"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "the compression field is written when it is the default",
+      "old": "if self.compression != Compression::None {",
+      "new": "if self.compression == Compression::None {"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "the compression field is field three",
+      "old": "header.push((2 << 3) | WIRE_VARINT);",
+      "new": "header.push((3 << 3) | WIRE_VARINT);"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "the header length is written big endian",
+      "old": "out.extend_from_slice(&(header.len() as u16).to_le_bytes());",
+      "new": "out.extend_from_slice(&(header.len() as u16).to_be_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "one byte is a decodable message",
+      "old": "if buf.len() < 2 {",
+      "new": "if buf.len() < 1 {"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "the header length is read big endian",
+      "old": "let header_len = u16::from_le_bytes([buf[0], buf[1]]) as usize;",
+      "new": "let header_len = u16::from_be_bytes([buf[0], buf[1]]) as usize;"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "a header that exactly fits is truncated",
+      "old": "if buf.len() < 2 + header_len {",
+      "new": "if buf.len() <= 2 + header_len {"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "field zero is the only refused field",
+      "old": "if field == 0 {",
+      "new": "if field == 1 {"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "the field number is the tag shifted by two",
+      "old": "let field = (tag >> 3) as u32;",
+      "new": "let field = (tag >> 2) as u32;"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "the wire type is the tag masked to three bits",
+      "old": "let wire = (tag & 7) as u8;",
+      "new": "let wire = (tag & 3) as u8;"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "an unknown field is the kind",
+      "old": "_ => {}",
+      "new": "_ => { kind = Some(MessageType::Ping); }"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "the body is the header",
+      "old": "let body = buf[start..].to_vec();",
+      "new": "let body = buf[..start].to_vec();"
+    },
+    {
+      "file": "crates/p2pwire-syncthing/src/lib.rs",
+      "why": "the device id has no check characters",
+      "old": "chunkify(&device_id_undashed(cert_sha256))",
+      "new": "chunkify(&base32_encode(cert_sha256))"
+    }
+  ]
+}
