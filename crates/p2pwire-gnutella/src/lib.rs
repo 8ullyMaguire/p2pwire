@@ -30,10 +30,12 @@
 //! result set, Push, Bye and the connection handshake are **not** here, and
 //! `tests/claims.rs` names them UNVERIFIED.
 
+pub mod eqhd;
 pub mod ggep;
 pub mod handshake;
 
 #[allow(unused_imports)]
+pub use eqhd::{Eqhd, EqhdFlags};
 pub use ggep::{GgepBlock, GgepError};
 pub use handshake::{Handshake, Headers, Parsed, Start};
 
@@ -364,6 +366,10 @@ pub struct QueryHit {
     pub speed: u32,
     /// The result set (byte 11 onward).
     pub results: Vec<ResultEntry>,
+    /// The RECOMMENDED trailer between the result set and the servent identifier, when one
+    /// is present. §2.2.6 names the position; Appendix A.1 names the block EQHD and gives its
+    /// layout, which [`eqhd`] implements.
+    pub eqhd: Option<Eqhd>,
     /// The 16-byte servent identifier that always ends the message.
     pub servent_id: [u8; 16],
 }
@@ -392,7 +398,16 @@ impl QueryHit {
         let body = &payload[FIXED..payload.len() - SID];
         let mut results = Vec::with_capacity(declared);
         let mut pos = 0usize;
-        while pos < body.len() {
+        // The count decides where the result set ends. Walking to the end of the body instead
+        // reads an EQHD trailer as one more entry, and every real servent that sets a flag
+        // writes one.
+        while results.len() < declared {
+            if pos >= body.len() {
+                return Err(GnuError::HitCountMismatch {
+                    declared,
+                    found: results.len(),
+                });
+            }
             let (entry, used) = ResultEntry::parse(&body[pos..])?;
             if used == 0 {
                 break;
@@ -408,11 +423,20 @@ impl QueryHit {
             });
         }
 
+        // Whatever is left is the trailer. Anything else is a malformed message, and the
+        // error names EQHD so the difference is visible.
+        let eqhd = if pos < body.len() {
+            Some(Eqhd::parse(&body[pos..])?)
+        } else {
+            None
+        };
+
         Ok(QueryHit {
             port,
             ip,
             speed,
             results,
+            eqhd,
             servent_id,
         })
     }
@@ -426,6 +450,9 @@ impl QueryHit {
         out.extend_from_slice(&self.speed.to_le_bytes());
         for r in &self.results {
             out.extend_from_slice(&r.encode());
+        }
+        if let Some(e) = &self.eqhd {
+            out.extend_from_slice(&e.encode());
         }
         out.extend_from_slice(&self.servent_id);
         out

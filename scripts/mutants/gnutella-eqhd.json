@@ -1,0 +1,84 @@
+{
+  "crate": "p2pwire-gnutella",
+  "_note": "the RECOMMENDED QueryHit trailer (Appendix A.1.2) and the loop that has to stop before it. The crate used to walk the whole body as result entries, so any servent that set a flag made its own QueryHit unparseable; the first mutant restores exactly that. Bit assignments, the enabler rule (a flag counts only when both bytes carry it) and the reserved bits come from the two documents printed tables; the Open Data Size width follows the 0.6 draft over the v0.4 offset table, and that disagreement is recorded in the module.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-gnutella/src/eqhd.rs",
+      "why": "the enabler and the setter are or-ed",
+      "old": "let on = enabler & setter;",
+      "new": "let on = enabler | setter;"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/eqhd.rs",
+      "why": "the ggep flag reads the upload speed bit",
+      "old": "ggep: on & 0b0010_0000 != 0,",
+      "new": "ggep: on & 0b0001_0000 != 0,"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/eqhd.rs",
+      "why": "have uploaded reads busy",
+      "old": "have_uploaded: on & 0b0000_1000 != 0,",
+      "new": "have_uploaded: on & 0b0000_0100 != 0,"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/eqhd.rs",
+      "why": "push reads the reserved bit one",
+      "old": "push: on & 0b0000_0001 != 0,",
+      "new": "push: on & 0b0000_0010 != 0,"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/eqhd.rs",
+      "why": "the writer sets busy as have uploaded",
+      "old": "if self.busy {\n            b |= 0b0000_0100;\n        }",
+      "new": "if self.busy {\n            b |= 0b0000_1000;\n        }"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/eqhd.rs",
+      "why": "the writer enables only what it needs",
+      "old": "[b, b]",
+      "new": "[b, 0]"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/eqhd.rs",
+      "why": "the size field is read one byte early",
+      "old": "let size = buf[4] as usize;",
+      "new": "let size = buf[3] as usize;"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/eqhd.rs",
+      "why": "an exact fit is refused",
+      "old": "if buf.len() < end {",
+      "new": "if buf.len() < end + 1 {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/eqhd.rs",
+      "why": "two flag bytes are not enough",
+      "old": "let flags = (open_data.len() >= 2).then(|| EqhdFlags::parse(open_data[0], open_data[1]));",
+      "new": "let flags = (open_data.len() > 2).then(|| EqhdFlags::parse(open_data[0], open_data[1]));"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/eqhd.rs",
+      "why": "the private data is dropped",
+      "old": "private: buf[end..].to_vec(),",
+      "new": "private: Vec::new(),"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/eqhd.rs",
+      "why": "the writer always claims two bytes of open data",
+      "old": "out.push(self.open_data.len() as u8);",
+      "new": "out.push(2);"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "the walk runs to the end of the body",
+      "old": "while results.len() < declared {",
+      "new": "while pos < body.len() {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "an absent trailer is parsed",
+      "old": "let eqhd = if pos < body.len() {",
+      "new": "let eqhd = if pos <= body.len() {"
+    }
+  ]
+}
