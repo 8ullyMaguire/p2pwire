@@ -1,0 +1,66 @@
+{
+  "crate": "p2pwire-fopnu",
+  "_note": "search.rs, which had a single mutant: the two frames' constants (`SEARCH_HEAD`, `SEARCH_FOOT`, the 16-byte uninterpreted tail), the two prefix lengths — the `a4` form's query starts six bytes later than the `a3` form's — the marker that sits immediately before the counter in both forms, and the minimum-length bound. Every number here is a measured constant over 104 captured query frames, and the module says so.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-fopnu/src/search.rs",
+      "why": "the search head's last byte is 8b",
+      "old": "pub const SEARCH_HEAD: [u8; 4] = [0x6d, 0x6e, 0xdd, 0x8a];",
+      "new": "pub const SEARCH_HEAD: [u8; 4] = [0x6d, 0x6e, 0xdd, 0x8b];"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/search.rs",
+      "why": "the foot's last byte is 07",
+      "old": "pub const SEARCH_FOOT: [u8; 3] = [0x23, 0x51, 0x06];",
+      "new": "pub const SEARCH_FOOT: [u8; 3] = [0x23, 0x51, 0x07];"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/search.rs",
+      "why": "the tail is fifteen bytes",
+      "old": "pub const SEARCH_TAIL_LEN: usize = 16;",
+      "new": "pub const SEARCH_TAIL_LEN: usize = 15;"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/search.rs",
+      "why": "the short prefix is twenty bytes",
+      "old": "pub const PREFIX_NO_EXT: usize = 21;",
+      "new": "pub const PREFIX_NO_EXT: usize = 20;"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/search.rs",
+      "why": "the long prefix is twenty-six bytes",
+      "old": "pub const PREFIX_WITH_EXT: usize = 27;",
+      "new": "pub const PREFIX_WITH_EXT: usize = 26;"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/search.rs",
+      "why": "a frame of exactly the minimum is refused",
+      "old": "        if buf.len() < PREFIX_NO_EXT + SEARCH_FOOT.len() + SEARCH_TAIL_LEN {",
+      "new": "        if buf.len() <= PREFIX_NO_EXT + SEARCH_FOOT.len() + SEARCH_TAIL_LEN {"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/search.rs",
+      "why": "the extension form uses the short prefix",
+      "old": "            0xa4 => (0xa4, PREFIX_WITH_EXT),",
+      "new": "            0xa4 => (0xa4, PREFIX_NO_EXT),"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/search.rs",
+      "why": "the marker is expected one byte late",
+      "old": "        let marker_at = prefix - 1 - SEARCH_MARKER.len();",
+      "new": "        let marker_at = prefix - SEARCH_MARKER.len();"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/search.rs",
+      "why": "a wrong head is accepted",
+      "old": "        if buf[0..4] != SEARCH_HEAD {",
+      "new": "        if buf[1..5] != SEARCH_HEAD {"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/search.rs",
+      "why": "the connection id starts at byte three",
+      "old": "        conn.copy_from_slice(&buf[4..12]);",
+      "new": "        conn.copy_from_slice(&buf[3..11]);"
+    }
+  ]
+}
