@@ -1,0 +1,78 @@
+{
+  "crate": "p2pwire-gnutella",
+  "_note": "the message frame beyond the header constants and the descriptor field rules: life's arithmetic, the payload slice, the consumed count, parse_all's advance, re-parse and reported total, which byte each of kind/ttl/hops comes from, the descriptor's kind, the encoded length field's width, and the id's offset.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "life multiplies its two bytes",
+      "old": "self.ttl as u16 + self.hops as u16",
+      "new": "self.ttl as u16 * self.hops as u16"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "the payload slice includes the header",
+      "old": "payload: buf[HEADER_LEN..total].to_vec(),",
+      "new": "payload: buf[..total].to_vec(),"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "a message consumes only its header",
+      "old": "total,\n        )))",
+      "new": "HEADER_LEN,\n        )))"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "parse_all advances one byte per message",
+      "old": "at += used;",
+      "new": "at += 1;"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "parse_all always parses the front of the buffer",
+      "old": "while let Some((m, used)) = Message::parse(&buf[at..])? {",
+      "new": "while let Some((m, used)) = Message::parse(buf)? {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "parse_all consumes the whole buffer",
+      "old": "Ok((out, at))",
+      "new": "Ok((out, buf.len()))"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "the kind is read from the ttl byte",
+      "old": "let kind = buf[16];",
+      "new": "let kind = buf[17];"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "the ttl is read from the hops byte",
+      "old": "let ttl = buf[17];",
+      "new": "let ttl = buf[18];"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "the hops are read from the length byte",
+      "old": "let hops = buf[18];",
+      "new": "let hops = buf[19];"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "the descriptor ignores its own kind",
+      "old": "Descriptor::parse(self.kind, &self.payload)",
+      "new": "Descriptor::parse(0, &self.payload)"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "the encoded length field is two bytes",
+      "old": "out.extend_from_slice(&(self.payload.len() as u32).to_le_bytes());",
+      "new": "out.extend_from_slice(&(self.payload.len() as u16).to_le_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "the id is copied one byte late",
+      "old": "id.copy_from_slice(&buf[0..16]);",
+      "new": "id.copy_from_slice(&buf[1..17]);"
+    }
+  ]
+}
