@@ -1,0 +1,66 @@
+{
+  "crate": "p2pwire-bittorrent",
+  "_note": "metainfo.rs's info hashes and the fields they read: the v1 hash is SHA-1 over the **original bytes** of the info dictionary (`info_span`, not a re-encoding and not the whole file — the classic bug this span exists to prevent), the v2 hash is SHA-256 over the same span and only when `meta version` is 2, a v1 hash only when a `pieces` field exists, `is_hybrid` needs both, and a hex hash is zero-padded.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "the v1 hash skips the info dictionary's last byte",
+      "old": "        let raw = &source[self.info_span.start..self.info_span.end];",
+      "new": "        let raw = &source[self.info_span.start..self.info_span.end - 1];"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "the v1 hash is taken over the whole file",
+      "old": "            v1: has_pieces.then(|| sha1(raw)),",
+      "new": "            v1: has_pieces.then(|| sha1(source)),"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "a v1 hash comes from a v2 torrent",
+      "old": "            v1: has_pieces.then(|| sha1(raw)),",
+      "new": "            v1: is_v2.then(|| sha1(raw)),"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "a v2 hash comes from a pieces field",
+      "old": "            v2: is_v2.then(|| sha256(raw)),",
+      "new": "            v2: has_pieces.then(|| sha256(raw)),"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "any meta version is version two",
+      "old": "        let is_v2 = matches!(get(pairs, b\"meta version\"), Some(Value::Int(2)));",
+      "new": "        let is_v2 = matches!(get(pairs, b\"meta version\"), Some(Value::Int(_)));"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "the v1 hash is keyed on the piece length",
+      "old": "        let has_pieces = get(pairs, b\"pieces\").is_some();",
+      "new": "        let has_pieces = get(pairs, b\"piece length\").is_some();"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "a hybrid needs only one hash",
+      "old": "        self.v1.is_some() && self.v2.is_some()",
+      "new": "        self.v1.is_some() || self.v2.is_some()"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "a hex hash is unpadded",
+      "old": "        self.v1.map(|h| h.iter().map(|b| format!(\"{b:02x}\")).collect())",
+      "new": "        self.v1.map(|h| h.iter().map(|b| format!(\"{b:x}\")).collect())"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "a zero piece length is accepted",
+      "old": "            Some(Value::Int(n)) if *n > 0 => *n as u64,",
+      "new": "            Some(Value::Int(n)) if *n >= 0 => *n as u64,"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "the chunker is asked backwards",
+      "old": "        Some(p2pwire_blocks::Chunking::bittorrent(size, piece_length).count())",
+      "new": "        Some(p2pwire_blocks::Chunking::bittorrent(piece_length, size).count())"
+    }
+  ]
+}
