@@ -149,8 +149,8 @@ module** — that code is part of the gate, not part of what the gate defends. N
 | 15 | 262 | 13 | 17 | `openft` |
 | 15 | 2743 | 0 | 180 | `winny` |
 | 15 | 7508 | 761 | 499 | `ed3k` |
-| 15 | 570 | 361 | 39 | `ed2k` |
 | 14 | 219 | 13 | 16 | `ares` |
 | 13 | 256 | 13 | 19 | `retroshare` |
+| 12 | 570 | 361 | 46 | `ed2k` |
 | 9 | 117 | 0 | 13 | `blocks` |
 | 9 | 276 | 86 | 31 | `core` |
