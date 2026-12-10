@@ -1,30 +1,90 @@
 {
   "crate": "p2pwire-share",
-  "test": "rc6",
+  "_note": "rc6.rs: the round count, the schedule fill and its rotation, the key's word order, both post-whitenings (the second was MISSING until the published vectors caught it — that mutant is the regression guard for exactly that defect), the quadratic rotation, the feedback position, the keystream word, decrypt's feedback byte and the key length bound. The tests are the RC6 submission's appendix vectors plus a CFB-8 vector from an independent from-the-paper implementation, so a round-trip-only error can no longer survive.",
   "mutants": [
     {
       "file": "crates/p2pwire-share/src/rc6.rs",
-      "why": "rc6 runs nineteen rounds",
+      "why": "the cipher runs nineteen rounds",
       "old": "pub const ROUNDS: usize = 20;",
       "new": "pub const ROUNDS: usize = 19;"
     },
     {
       "file": "crates/p2pwire-share/src/rc6.rs",
-      "why": "p32 is one lower",
-      "old": "pub const P32: u32 = 0xB7E1_5163;",
-      "new": "pub const P32: u32 = 0xB7E1_5162;"
+      "why": "the schedule steps by the first constant",
+      "old": "            *w = P32.wrapping_add((i as u32).wrapping_mul(Q32));",
+      "new": "            *w = P32.wrapping_add((i as u32).wrapping_mul(P32));"
     },
     {
       "file": "crates/p2pwire-share/src/rc6.rs",
-      "why": "q32 is one lower",
-      "old": "pub const Q32: u32 = 0x9E37_79B9;",
-      "new": "pub const Q32: u32 = 0x9E37_79B8;"
+      "why": "the schedule rotation is four",
+      "old": "            x = x.wrapping_add(y).wrapping_add(s[si]).rotate_left(3);",
+      "new": "            x = x.wrapping_add(y).wrapping_add(s[si]).rotate_left(4);"
     },
     {
       "file": "crates/p2pwire-share/src/rc6.rs",
-      "why": "the schedule is one word short",
-      "old": "pub const SCHEDULE_LEN: usize = ROUNDS * 2 + 4;",
-      "new": "pub const SCHEDULE_LEN: usize = ROUNDS * 2 + 3;"
+      "why": "the second schedule rotation uses x alone",
+      "old": "                .rotate_left((x.wrapping_add(y)) & 31);",
+      "new": "                .rotate_left(x & 31);"
+    },
+    {
+      "file": "crates/p2pwire-share/src/rc6.rs",
+      "why": "the schedule makes two passes",
+      "old": "        let rounds = 3 * l.len().max(s.len());",
+      "new": "        let rounds = 2 * l.len().max(s.len());"
+    },
+    {
+      "file": "crates/p2pwire-share/src/rc6.rs",
+      "why": "the key words are big endian",
+      "old": "                u32::from_le_bytes(w)",
+      "new": "                u32::from_be_bytes(w)"
+    },
+    {
+      "file": "crates/p2pwire-share/src/rc6.rs",
+      "why": "the second post whitening is not undone",
+      "old": "        let mut c = input[2].wrapping_sub(self.s[ROUNDS * 2 + 3]);",
+      "new": "        let mut c = input[2];"
+    },
+    {
+      "file": "crates/p2pwire-share/src/rc6.rs",
+      "why": "the second post whitening uses the first subkey",
+      "old": "        c = c.wrapping_add(self.s[ROUNDS * 2 + 3]);",
+      "new": "        c = c.wrapping_add(self.s[ROUNDS * 2 + 2]);"
+    },
+    {
+      "file": "crates/p2pwire-share/src/rc6.rs",
+      "why": "the quadratic rotation is four",
+      "old": "                .rotate_left(5);",
+      "new": "                .rotate_left(4);"
+    },
+    {
+      "file": "crates/p2pwire-share/src/rc6.rs",
+      "why": "a is rotated by x",
+      "old": "            a = (a ^ x).rotate_left(y & 31).wrapping_add(self.s[i * 2]);",
+      "new": "            a = (a ^ x).rotate_left(x & 31).wrapping_add(self.s[i * 2]);"
+    },
+    {
+      "file": "crates/p2pwire-share/src/rc6.rs",
+      "why": "the feedback byte lands at the front",
+      "old": "        self.iv[BLOCK_LEN - 1] = byte;",
+      "new": "        self.iv[0] = byte;"
+    },
+    {
+      "file": "crates/p2pwire-share/src/rc6.rs",
+      "why": "the keystream is the last word",
+      "old": "        (self.cipher.encrypt_block(words)[0] & 0xff) as u8",
+      "new": "        (self.cipher.encrypt_block(words)[3] & 0xff) as u8"
+    },
+    {
+      "file": "crates/p2pwire-share/src/rc6.rs",
+      "why": "decrypt feeds its own plaintext",
+      "old": "            self.feed(ct);",
+      "new": "            self.feed(*b);"
+    },
+    {
+      "file": "crates/p2pwire-share/src/rc6.rs",
+      "why": "a key may be longer than 256",
+      "old": "        if key.is_empty() || key.len() > 256 {",
+      "new": "        if key.is_empty() || key.len() > 16 {"
     }
   ]
 }
