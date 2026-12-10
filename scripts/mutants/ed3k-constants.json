@@ -14,10 +14,10 @@
       "new": "pub const ALPN: &[u8] = b\"ed3k/2\";"
     },
     {
-      "file": "crates/p2pwire-ed3k/src/lib.rs",
+      "file": "crates/p2pwire-ed3k/src/caps.rs",
       "why": "the ed2k role bit is five",
-      "old": "    pub const ED2K: u32 = 1 << 6;",
-      "new": "    pub const ED2K: u32 = 1 << 5;"
+      "old": "pub const ED2K: u32 = 1 << 6;",
+      "new": "pub const ED2K: u32 = 1 << 5;"
     },
     {
       "file": "crates/p2pwire-ed3k/src/lib.rs",
@@ -37,5 +37,6 @@
       "old": "pub const BLOCK: usize = 256 * 1024;",
       "new": "pub const BLOCK: usize = 128 * 1024;"
     }
-  ]
+  ],
+  "_note": "The ed2k role bit moved from lib.rs to caps.rs; the mutant was repointed at the new home, where the constant is unchanged (bit 6, informational)."
 }

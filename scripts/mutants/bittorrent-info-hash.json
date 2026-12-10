@@ -47,8 +47,8 @@
     {
       "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
       "why": "a hex hash is unpadded",
-      "old": "        self.v1.map(|h| h.iter().map(|b| format!(\"{b:02x}\")).collect())",
-      "new": "        self.v1.map(|h| h.iter().map(|b| format!(\"{b:x}\")).collect())"
+      "old": "        self.v1\n            .map(|h| h.iter().map(|b| format!(\"{b:02x}\")).collect())",
+      "new": "        self.v1\n            .map(|h| h.iter().map(|b| format!(\"{b:x}\")).collect())"
     },
     {
       "file": "crates/p2pwire-bittorrent/src/metainfo.rs",

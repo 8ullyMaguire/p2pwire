@@ -128,10 +128,8 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("target", nargs="?", default="all", help="spec name, crate path, or 'all'")
     ap.add_argument("--list", action="store_true")
+    ap.add_argument("--validate", action="store_true")
     args = ap.parse_args()
-
-    if shutil.which("cargo") is None:
-        raise SystemExit("cargo not found")
 
     chosen = [p for p in specs() if "known-gaps" not in p.parts]
     if args.target != "all":
@@ -152,6 +150,34 @@ def main() -> int:
             for m in spec["mutants"]:
                 print(f"  - {m['why']}")
         return 0
+
+    if args.validate:
+        # Every spec is checked against the tree without mutating anything: a claim whose
+        # anchor has drifted, or whose file moved, is a spec that would skip or lie. This is
+        # the cheap gate that runs on every push; the mutants themselves run by hand.
+        problems: list[str] = []
+        nspecs = nmutants = 0
+        for p in chosen:
+            spec = load(p)
+            nspecs += 1
+            for m in spec["mutants"]:
+                nmutants += 1
+                f = Path(m["file"])
+                if not f.is_file():
+                    problems.append(f"{p.stem}: {m['file']} does not exist")
+                    continue
+                if not m["old"] or m["old"] == m["new"]:
+                    problems.append(f"{p.stem}: {m['why']}: old is empty or equals new")
+                n = f.read_text().count(m["old"])
+                if n != 1:
+                    problems.append(f"{p.stem}: {m['why']}: pattern occurs {n}x")
+        for x in problems:
+            print(f"PROBLEM {x}")
+        print(f"{nspecs} specs, {nmutants} mutants, {len(problems)} problems")
+        return 1 if problems else 0
+
+    if shutil.which("cargo") is None:
+        raise SystemExit("cargo not found")
 
     total = caught = survived = skipped = 0
     failures: list[str] = []

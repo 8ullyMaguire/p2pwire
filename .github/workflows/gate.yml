@@ -1,0 +1,32 @@
+name: gate
+
+# Two gates run on every push. Neither is a mutation run: those take minutes per crate and
+# are measured by hand, with the numbers recorded in docs/ROADMAP.md. What CI can enforce is
+# that every claim in scripts/mutants/ still points at code that exists -- a spec whose
+# anchor has drifted skips its mutant, and a skipped mutant is a claim nobody checks -- and
+# that the workspace's own tests pass on a tree that is not this laptop.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  specs:
+    name: every mutant spec applies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: spec anchors occur exactly once in the tree they name
+        run: python3 scripts/mutate.py --validate
+
+  tests:
+    name: workspace tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: cargo test --workspace
+        run: cargo test --workspace --no-fail-fast
