@@ -1,6 +1,6 @@
 {
   "crate": "p2pwire-hypercore",
-  "_note": "the sync message, which had no mutants at all (five flag bits and three uints in one shape), and the bitfield's two bounds.",
+  "_note": "the sync message, which had no mutants at all (five flag bits and three uints in one shape), and the bitfield's two bounds. One designed mutant is deleted, and it is not a hole: loosening the bitfield's `words > buf.len()` guard to `* 64` changes only how much memory is reserved before the very same `Err(Truncated)` — the later `buf.len() < at + byte_len` check refuses every input the guard would, and the mutant's allocation stays bounded by O(buffer). The guard exists to stop a nine-byte count requesting gigabytes (an unbounded guard removal would abort in `with_capacity`), and no assertion observes reserved bytes, so the mutation is unfalsifiable by a test rather than untested. The guard is kept for that reason, not for a correctness claim.",
   "mutants": [
     {
       "file": "crates/p2pwire-hypercore/src/lib.rs",
@@ -61,12 +61,6 @@
       "why": "the sync reads the two lengths in the wrong order",
       "old": "        let (length, at) = decode_uint(buf, at)?;\n        let (remote_length, at) = decode_uint(buf, at)?;",
       "new": "        let (remote_length, at) = decode_uint(buf, at)?;\n        let (length, at) = decode_uint(buf, at)?;"
-    },
-    {
-      "file": "crates/p2pwire-hypercore/src/lib.rs",
-      "why": "a bitfield may claim more words than the buffer holds bytes",
-      "old": "if words > buf.len() as u64 {",
-      "new": "if words > buf.len() as u64 * 64 {"
     },
     {
       "file": "crates/p2pwire-hypercore/src/lib.rs",
