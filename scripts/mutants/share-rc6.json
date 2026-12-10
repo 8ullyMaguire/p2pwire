@@ -1,6 +1,6 @@
 {
   "crate": "p2pwire-share",
-  "_note": "rc6.rs: the round count, the schedule fill and its rotation, the key's word order, both post-whitenings (the second was MISSING until the published vectors caught it — that mutant is the regression guard for exactly that defect), the quadratic rotation, the feedback position, the keystream word, decrypt's feedback byte and the key length bound. The tests are the RC6 submission's appendix vectors plus a CFB-8 vector from an independent from-the-paper implementation, so a round-trip-only error can no longer survive.",
+  "_note": "rc6.rs: the round count, the schedule fill and its rotations, the key's word order, both pre-whitenings, the quadratic rotation, the feedback position, the keystream word, decrypt's feedback byte, the key bound — and one mutant that supplies the missing second post-whitening, which is the change a reader arrives at from the published vectors and which the deviation test must reject. The deviation's mechanism is UNVERIFIED; what is measured is that the crate agrees with the reference Java on the Java's own three vectors and with the published cipher on words 0, 1 and 3 only.",
   "mutants": [
     {
       "file": "crates/p2pwire-share/src/rc6.rs",
@@ -40,15 +40,15 @@
     },
     {
       "file": "crates/p2pwire-share/src/rc6.rs",
-      "why": "the second post whitening is not undone",
-      "old": "        let mut c = input[2].wrapping_sub(self.s[ROUNDS * 2 + 3]);",
-      "new": "        let mut c = input[2];"
+      "why": "the post whitening uses the second subkey",
+      "old": "        a = a.wrapping_add(self.s[ROUNDS * 2 + 2]);",
+      "new": "        a = a.wrapping_add(self.s[ROUNDS * 2 + 3]);"
     },
     {
       "file": "crates/p2pwire-share/src/rc6.rs",
-      "why": "the second post whitening uses the first subkey",
-      "old": "        c = c.wrapping_add(self.s[ROUNDS * 2 + 3]);",
-      "new": "        c = c.wrapping_add(self.s[ROUNDS * 2 + 2]);"
+      "why": "b takes the second subkey",
+      "old": "        b = b.wrapping_add(self.s[0]);",
+      "new": "        b = b.wrapping_add(self.s[1]);"
     },
     {
       "file": "crates/p2pwire-share/src/rc6.rs",
@@ -85,6 +85,12 @@
       "why": "a key may be longer than 256",
       "old": "        if key.is_empty() || key.len() > 256 {",
       "new": "        if key.is_empty() || key.len() > 16 {"
+    },
+    {
+      "file": "crates/p2pwire-share/src/rc6.rs",
+      "why": "the second post whitening is supplied, i.e. published RC6 instead of Share",
+      "old": "        a = a.wrapping_add(self.s[ROUNDS * 2 + 2]);\n        // The second post-whitening. Without it `encrypt_block` is not RC6-32/20: it agrees",
+      "new": "        a = a.wrapping_add(self.s[ROUNDS * 2 + 2]);\n        c = c.wrapping_add(self.s[ROUNDS * 2 + 3]);\n        [a, b, c, d]"
     }
   ]
 }
