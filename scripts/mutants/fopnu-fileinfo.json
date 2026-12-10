@@ -1,35 +1,78 @@
 {
   "crate": "p2pwire-fopnu",
+  "_note": "the file-info frame measured from the capture: the A tag, the length rule, the printable test, the record advance, which occurrence of the name supplies the folder and which the user, and the z1 separator stripping.",
   "mutants": [
     {
       "file": "crates/p2pwire-fopnu/src/fileinfo.rs",
-      "why": "a zero-length tag is accepted",
-      "old": "            if n > 0 && at + 2 + n <= buf.len() {",
-      "new": "            if at + 2 + n <= buf.len() {"
+      "why": "the string tag is lower case a",
+      "old": "if buf[at] == 0x41 {",
+      "new": "if buf[at] == 0x61 {"
     },
     {
       "file": "crates/p2pwire-fopnu/src/fileinfo.rs",
-      "why": "any byte can be the tag",
-      "old": "        if buf[at] == 0x41 {",
-      "new": "        if true {"
+      "why": "a zero length string is a record",
+      "old": "if n > 0 && at + 2 + n <= buf.len() {",
+      "new": "if at + 2 + n <= buf.len() {"
     },
     {
       "file": "crates/p2pwire-fopnu/src/fileinfo.rs",
-      "why": "a record may run one byte past the end",
-      "old": "            if n > 0 && at + 2 + n <= buf.len() {",
-      "new": "            if n > 0 && at + 2 + n <= buf.len() + 1 {"
+      "why": "a record that ends the buffer is refused",
+      "old": "if n > 0 && at + 2 + n <= buf.len() {",
+      "new": "if n > 0 && at + 2 + n < buf.len() {"
     },
     {
       "file": "crates/p2pwire-fopnu/src/fileinfo.rs",
-      "why": "a non-printable byte is accepted",
-      "old": "                if v.iter().all(|c| (0x20..0x7f).contains(c)) {",
-      "new": "                if true {"
+      "why": "a space is not printable",
+      "old": "if v.iter().all(|c| (0x20..0x7f).contains(c)) {",
+      "new": "if v.iter().all(|c| (0x21..0x7f).contains(c)) {"
     },
     {
       "file": "crates/p2pwire-fopnu/src/fileinfo.rs",
-      "why": "the printable range includes 0x7f",
-      "old": "                if v.iter().all(|c| (0x20..0x7f).contains(c)) {",
-      "new": "                if v.iter().all(|c| (0x20..=0x7f).contains(c)) {"
+      "why": "the tag byte is not part of the record",
+      "old": "at += 2 + n;",
+      "new": "at += 1 + n;"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/fileinfo.rs",
+      "why": "every occurrence of the name is the first",
+      "old": "if s.value == name && name_at.is_none() {",
+      "new": "if s.value == name {"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/fileinfo.rs",
+      "why": "the folder follows the name",
+      "old": "folder = Some(strings[i - 1].value);",
+      "new": "folder = Some(strings[i + 1].value);"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/fileinfo.rs",
+      "why": "the user precedes the name",
+      "old": "user = Some(strings[i + 1].value);",
+      "new": "user = Some(strings[i - 1].value);"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/fileinfo.rs",
+      "why": "a name with no following record panics",
+      "old": "s.value == name && user.is_none() && i + 1 < strings.len()",
+      "new": "s.value == name && user.is_none() && i + 1 <= strings.len()"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/fileinfo.rs",
+      "why": "the folder separator is z2",
+      "old": "if folder.ends_with(b\"z1\") {",
+      "new": "if folder.ends_with(b\"z2\") {"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/fileinfo.rs",
+      "why": "the z1 separator loses one byte",
+      "old": "&folder[..folder.len() - 2]",
+      "new": "&folder[..folder.len() - 1]"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/fileinfo.rs",
+      "why": "the bare separator is a 2",
+      "old": "} else if folder.ends_with(b\"1\") {",
+      "new": "} else if folder.ends_with(b\"2\") {"
     }
   ]
 }
