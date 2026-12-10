@@ -1,0 +1,66 @@
+{
+  "crate": "p2pwire-opennap",
+  "_note": "LoginState, which none of the existing seventeen mutants reach: the login line's four fields and its separator, the packet type it is sent as, both replies' progress values including a failure counted as success, the reason's trimming, the catch-all arm, and the user accessor.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-opennap/src/lib.rs",
+      "why": "the login line starts with the user",
+      "old": "data: format!(\"{} {} {}\", self.version, self.port, self.hash).into_bytes(),",
+      "new": "data: format!(\"{} {} {}\", self.user, self.port, self.hash).into_bytes(),"
+    },
+    {
+      "file": "crates/p2pwire-opennap/src/lib.rs",
+      "why": "the login line carries port zero",
+      "old": "data: format!(\"{} {} {}\", self.version, self.port, self.hash).into_bytes(),",
+      "new": "data: format!(\"{} {} {}\", self.version, 0, self.hash).into_bytes(),"
+    },
+    {
+      "file": "crates/p2pwire-opennap/src/lib.rs",
+      "why": "the login line repeats the user for the hash",
+      "old": "data: format!(\"{} {} {}\", self.version, self.port, self.hash).into_bytes(),",
+      "new": "data: format!(\"{} {} {}\", self.version, self.port, self.user).into_bytes(),"
+    },
+    {
+      "file": "crates/p2pwire-opennap/src/lib.rs",
+      "why": "the login fields are colon separated",
+      "old": "data: format!(\"{} {} {}\", self.version, self.port, self.hash).into_bytes(),",
+      "new": "data: format!(\"{}:{}:{}\", self.version, self.port, self.hash).into_bytes(),"
+    },
+    {
+      "file": "crates/p2pwire-opennap/src/lib.rs",
+      "why": "a login request is sent as a login",
+      "old": "kind: PacketType::LoginRequest,",
+      "new": "kind: PacketType::Login,"
+    },
+    {
+      "file": "crates/p2pwire-opennap/src/lib.rs",
+      "why": "an acknowledge is not registration",
+      "old": "PacketType::LoginAcknowledge => LoginProgress::Registered,",
+      "new": "PacketType::LoginAcknowledge => LoginProgress::SentLogin,"
+    },
+    {
+      "file": "crates/p2pwire-opennap/src/lib.rs",
+      "why": "a login error counts as registered",
+      "old": "PacketType::LoginError => {\n                LoginProgress::Failed(String::from_utf8_lossy(data).trim().to_string())\n            }",
+      "new": "PacketType::LoginError => {\n                let _ = data;\n                LoginProgress::Registered\n            }"
+    },
+    {
+      "file": "crates/p2pwire-opennap/src/lib.rs",
+      "why": "the failure reason keeps its whitespace",
+      "old": "LoginProgress::Failed(String::from_utf8_lossy(data).trim().to_string())",
+      "new": "LoginProgress::Failed(String::from_utf8_lossy(data).to_string())"
+    },
+    {
+      "file": "crates/p2pwire-opennap/src/lib.rs",
+      "why": "any other reply counts as registered",
+      "old": "_ => LoginProgress::SentLogin,",
+      "new": "_ => LoginProgress::Registered,"
+    },
+    {
+      "file": "crates/p2pwire-opennap/src/lib.rs",
+      "why": "the user is the hash",
+      "old": "&self.user",
+      "new": "&self.hash"
+    }
+  ]
+}
