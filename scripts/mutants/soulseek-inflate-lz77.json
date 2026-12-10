@@ -1,0 +1,66 @@
+{
+  "crate": "p2pwire-soulseek",
+  "_note": "the LZ77 decode loop in inflate_block, which the block-layer mutants do not reach: the literal range's top byte, the end-of-block symbol, the length symbol's index, both extra-bit additions, both distance bounds, the copy's start, and whether a copy runs forward through the bytes it is writing (the overlap rule, which is how runs are encoded).",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "byte 255 is not a literal",
+      "old": "0..=255 => out.push(sym as u8),",
+      "new": "0..=254 => out.push(sym as u8),"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "the end of block continues",
+      "old": "256 => return Ok(()),",
+      "new": "256 => continue,"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "the length symbol is off by one",
+      "old": "let idx = (sym - 257) as usize;",
+      "new": "let idx = (sym - 258) as usize;"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "the extra length bits are subtracted",
+      "old": "let length = LEN_BASE[idx] as usize + bits.take(LEN_EXTRA[idx] as u32)? as usize;",
+      "new": "let length = LEN_BASE[idx] as usize - bits.take(LEN_EXTRA[idx] as u32)? as usize;"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "a distance symbol one past the table is read",
+      "old": "if dsym >= DIST_BASE.len() {",
+      "new": "if dsym > DIST_BASE.len() {"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "the extra distance bits are subtracted",
+      "old": "let d = DIST_BASE[dsym] as usize + bits.take(DIST_EXTRA[dsym] as u32)? as usize;",
+      "new": "let d = DIST_BASE[dsym] as usize - bits.take(DIST_EXTRA[dsym] as u32)? as usize;"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "a distance across the whole output is refused",
+      "old": "if d > out.len() {",
+      "new": "if d >= out.len() {"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "a copy always starts at the last byte",
+      "old": "let start = out.len() - d;",
+      "new": "let start = out.len() - 1;"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "a copy repeats its first byte instead of running forward",
+      "old": "let byte = out[start + k];",
+      "new": "let byte = out[start];"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "an unknown literal symbol is pushed",
+      "old": "other => {\n                return Err(SlskError::Zlib(format!(\"literal symbol {other} out of range\")));\n            }",
+      "new": "other => {\n                out.push(other as u8);\n            }"
+    }
+  ]
+}
