@@ -1,0 +1,78 @@
+{
+  "crate": "p2pwire-dc",
+  "_note": "parse_all, get/has and encode, which the existing twenty-five mutants reach only as far as the header fields and the broadcast's feature list: a truncated tail, a blank line, the advance, both lookups' match rule, the kind letter, sid/target order and escaping, the feature sign, the empty-value spelling, the separator, and the line ending.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "a truncated tail is an error",
+      "old": "Err(AdcError::Incomplete) => break,",
+      "new": "Err(AdcError::Incomplete) => return Err(AdcError::Incomplete),"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "a blank line is not skipped",
+      "old": "Err(AdcError::BadFOURCC) if buf[at] == EOL => {",
+      "new": "Err(AdcError::BadFOURCC) if buf[at] != EOL => {"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "parse_all advances one byte per message",
+      "old": "at += used;",
+      "new": "at += 1;"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "a parameter matches on its prefix",
+      "old": ".find(|(n, _)| n == name)",
+      "new": ".find(|(n, _)| n.starts_with(name))"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "a parameter is present if its name is contained",
+      "old": ".any(|(n, _)| n == name)",
+      "new": ".any(|(n, _)| n.contains(name))"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "every message is written as a client",
+      "old": "out.push(self.kind.letter());",
+      "new": "out.push(b'C');"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "the target is written before the source id",
+      "old": "if let Some(sid) = &self.sid {\n            out.push(SEP);\n            out.extend_from_slice(escape(sid).as_bytes());\n        }\n        if let Some(t) = &self.target {\n            out.push(SEP);\n            out.extend_from_slice(escape(t).as_bytes());\n        }",
+      "new": "if let Some(t) = &self.target {\n            out.push(SEP);\n            out.extend_from_slice(escape(t).as_bytes());\n        }\n        if let Some(sid) = &self.sid {\n            out.push(SEP);\n            out.extend_from_slice(escape(sid).as_bytes());\n        }"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "the source id is not escaped",
+      "old": "out.extend_from_slice(escape(sid).as_bytes());",
+      "new": "out.extend_from_slice(sid.as_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "every feature is a plus",
+      "old": "out.push(*sign as u8);",
+      "new": "out.push(b'+');"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "an empty value is written with a colon",
+      "old": "if !value.is_empty() {",
+      "new": "if value.is_empty() {"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "a value is introduced by an equals sign",
+      "old": "out.push(b':');",
+      "new": "out.push(b'=');"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "the line ends at carriage return",
+      "old": "out.push(EOL);\n        out\n    }",
+      "new": "out.extend_from_slice(b\"\\r\\n\");\n        out\n    }"
+    }
+  ]
+}
