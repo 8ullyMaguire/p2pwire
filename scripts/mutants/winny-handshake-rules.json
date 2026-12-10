@@ -1,0 +1,78 @@
+{
+  "crate": "p2pwire-winny",
+  "_note": "handshake.rs beyond the version key: the hello body's length in both directions, where the banner bytes come from, both arms of the version range and its exclusive upper bound, the two five-byte messages' bounds, the linespeed's byte order, the flag order in both directions, the tag written, and the RC4 step in parse.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-winny/src/handshake.rs",
+      "why": "a hello body is twenty one bytes",
+      "old": "pub const HELLO_BODY_LEN: usize = 20;",
+      "new": "pub const HELLO_BODY_LEN: usize = 21;"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/handshake.rs",
+      "why": "a twenty byte hello is complete",
+      "old": "if bytes.len() < HELLO_BODY_LEN + 1 {",
+      "new": "if bytes.len() < HELLO_BODY_LEN {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/handshake.rs",
+      "why": "the banner is read from the version bytes",
+      "old": "banner.copy_from_slice(&body[4..]);",
+      "new": "banner.copy_from_slice(&body[..16]);"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/handshake.rs",
+      "why": "the upper version bound is inclusive",
+      "old": "self.version < VERSION_MAX)",
+      "new": "self.version <= VERSION_MAX)"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/handshake.rs",
+      "why": "the alternative version range does not exist",
+      "old": "|| (self.version >= VERSION_MIN_ALT && self.version < VERSION_MAX_ALT)",
+      "new": "|| (false && self.version < VERSION_MAX_ALT)"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/handshake.rs",
+      "why": "a four byte linespeed is complete",
+      "old": "if bytes.len() < 5 {\n            return Err(WinnyError::Truncated {\n                need: 5,\n                got: bytes.len(),\n            });\n        }\n        if bytes[0] != TAG_LINESPEED {",
+      "new": "if bytes.len() < 4 {\n            return Err(WinnyError::Truncated {\n                need: 5,\n                got: bytes.len(),\n            });\n        }\n        if bytes[0] != TAG_LINESPEED {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/handshake.rs",
+      "why": "the linespeed is big endian",
+      "old": "f32::from_le_bytes(bytes[1..5].try_into().unwrap())",
+      "new": "f32::from_be_bytes(bytes[1..5].try_into().unwrap())"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/handshake.rs",
+      "why": "a four byte flags message is complete",
+      "old": "if bytes.len() < 5 {\n            return Err(WinnyError::Truncated {\n                need: 5,\n                got: bytes.len(),\n            });\n        }\n        if bytes[0] != TAG_OPFLAGS {",
+      "new": "if bytes.len() < 4 {\n            return Err(WinnyError::Truncated {\n                need: 5,\n                got: bytes.len(),\n            });\n        }\n        if bytes[0] != TAG_OPFLAGS {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/handshake.rs",
+      "why": "the first two flag bytes are swapped",
+      "old": "link: bytes[1],\n            flag1: bytes[2],",
+      "new": "link: bytes[2],\n            flag1: bytes[1],"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/handshake.rs",
+      "why": "the encoded flag order differs from the read order",
+      "old": "vec![TAG_OPFLAGS, self.link, self.flag1, self.flag2, self.flag3]",
+      "new": "vec![TAG_OPFLAGS, self.flag1, self.link, self.flag2, self.flag3]"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/handshake.rs",
+      "why": "a hello is tagged as a linespeed",
+      "old": "out.push(TAG_HELLO);",
+      "new": "out.push(TAG_LINESPEED);"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/handshake.rs",
+      "why": "the hello body is read without its cipher",
+      "old": "rc4.apply(&mut body);\n        let mut banner",
+      "new": "let mut banner"
+    }
+  ]
+}
