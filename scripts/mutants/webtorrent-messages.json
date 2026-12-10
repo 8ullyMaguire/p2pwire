@@ -1,0 +1,78 @@
+{
+  "crate": "p2pwire-webtorrent",
+  "_note": "lib.rs's message layer, which the 15 existing mutants never reached (they cover the id types and JSON id encoding): the scrape action, the response key that carries a space, the compact sentinel, a bare-string info hash, an offer with no payload, missing-versus-null numwant, the answer's offer id and target, the two peer counts, the event key, the interval key, and the unknown action.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "a scrape announces as an announce",
+      "old": "        \"action\": Action::Scrape.as_str(),",
+      "new": "        \"action\": Action::Announce.as_str(),"
+    },
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "the tracker id key loses its space",
+      "old": "        obj.insert(\"tracker id\".into(), json!(id));",
+      "new": "        obj.insert(\"trackerid\".into(), json!(id));"
+    },
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "a websocket response is compact",
+      "old": "pub const WS_COMPACT: i64 = -1;",
+      "new": "pub const WS_COMPACT: i64 = 1;"
+    },
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "a bare string info hash is refused",
+      "old": "        Some(Value::String(s)) => vec![InfoHash::from_json_str(s)?],",
+      "new": "        Some(Value::String(_s)) => return Err(WebtorrentError::BadFieldType),"
+    },
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "an offer with no offer field becomes an empty string",
+      "old": "                        .unwrap_or_else(|| \"null\".to_string()),",
+      "new": "                        .unwrap_or_else(|| String::new()),"
+    },
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "an announce always writes numwant",
+      "old": "    if let Some(n) = numwant {\n        obj.insert(\"numwant\".into(), json!(n));\n    }",
+      "new": "    obj.insert(\"numwant\".into(), json!(numwant.unwrap_or(0)));"
+    },
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "an answer does not validate its offer id",
+      "old": "    let offer_id = OfferId::from_json_str(offer_id)?;",
+      "new": "    let offer_id = OfferId::from_json_str(offer_id).unwrap_or(OfferId::from_bytes(&[0; ID_LEN]));"
+    },
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "the answer target is read from the peer id key",
+      "old": "    let to_peer_id = obj\n        .get(\"to_peer_id\")\n        .and_then(Value::as_str)\n        .map(PeerId::from_json_str)\n        .transpose()?;",
+      "new": "    let to_peer_id = obj\n        .get(\"peer_id\")\n        .and_then(Value::as_str)\n        .map(PeerId::from_json_str)\n        .transpose()?;"
+    },
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "the two peer counts are swapped",
+      "old": "    obj.insert(\"complete\".into(), json!(complete));\n    obj.insert(\"incomplete\".into(), json!(incomplete));",
+      "new": "    obj.insert(\"complete\".into(), json!(incomplete));\n    obj.insert(\"incomplete\".into(), json!(complete));"
+    },
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "the event is read from a plural key",
+      "old": "        event: obj\n            .get(\"event\")\n            .and_then(Value::as_str)\n            .map(ToOwned::to_owned),",
+      "new": "        event: obj\n            .get(\"events\")\n            .and_then(Value::as_str)\n            .map(ToOwned::to_owned),"
+    },
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "the interval is named as milliseconds",
+      "old": "    obj.insert(\"interval\".into(), json!(interval));",
+      "new": "    obj.insert(\"interval_ms\".into(), json!(interval));"
+    },
+    {
+      "file": "crates/p2pwire-webtorrent/src/lib.rs",
+      "why": "an unknown action is treated as an announce",
+      "old": "        _ => return Err(WebtorrentError::UnknownAction),",
+      "new": "        _ => Action::Announce,"
+    }
+  ]
+}
