@@ -1,0 +1,78 @@
+{
+  "crate": "p2pwire-ed2k",
+  "_note": "hash.rs: the one-part rule (the file hash IS the part hash, not a hash of one part), the concatenation and its order, the link form's case, the accessor bounds, the parse length, the part range and the file-hash input. The one-part rule is the interop contract an ed2k link depends on.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-ed2k/src/hash.rs",
+      "why": "a single part file is hashed again as if it were a list",
+      "old": "        // one part: the file hash IS that part's hash\n        [one] => FileHash(*one),",
+      "new": "        [one] => {\n            let mut h = md4::Md4::new();\n            h.update(one);\n            let out = h.finalize();\n            let mut a = [0u8; 16];\n            a.copy_from_slice(&out);\n            FileHash(a)\n        }"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/hash.rs",
+      "why": "the first part hash is left out",
+      "old": "            h.update(first);",
+      "new": "            h.update(&[]);"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/hash.rs",
+      "why": "the part hashes are folded in the other order",
+      "old": "            h.update(first);\n            for p in rest {\n                h.update(p);\n            }",
+      "new": "            for p in rest {\n                h.update(p);\n            }\n            h.update(first);"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/hash.rs",
+      "why": "the link form is upper case",
+      "old": "        hex::encode(self.0)",
+      "new": "        hex::encode(self.0).to_uppercase()"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/hash.rs",
+      "why": "a part index is off by one",
+      "old": "        self.0.get(index)",
+      "new": "        self.0.get(index + 1)"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/hash.rs",
+      "why": "the count is one too high",
+      "old": "        self.0.len()",
+      "new": "        self.0.len() + 1"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/hash.rs",
+      "why": "a single part counts as empty",
+      "old": "        self.0.is_empty()",
+      "new": "        self.0.len() <= 1"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/hash.rs",
+      "why": "a thirty one character hash is accepted",
+      "old": "        if s.len() != 32 {",
+      "new": "        if s.len() != 31 {"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/hash.rs",
+      "why": "a part runs one byte past its range",
+      "old": "        let end = start + len as usize;",
+      "new": "        let end = start + len as usize + 1;"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/hash.rs",
+      "why": "every part hashes the prefix",
+      "old": "        parts.push(md4(&data[start..end]));",
+      "new": "        parts.push(md4(&data[..end]));"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/hash.rs",
+      "why": "the parsed hash is discarded",
+      "old": "        Some(FileHash(a))",
+      "new": "        Some(FileHash([0u8; 16]))"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/hash.rs",
+      "why": "the file hash uses only the first part",
+      "old": "    let file = assemble(&parts);",
+      "new": "    let file = assemble(&parts[..1]);"
+    }
+  ]
+}
