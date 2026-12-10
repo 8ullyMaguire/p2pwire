@@ -126,9 +126,9 @@ module** — that code is part of the gate, not part of what the gate defends. N
 |---|---|---|---|---|
 | — | 307 | 84 | 0 | `fixtures` |
 | 28 | 2501 | 0 | 88 | `gnutella2` |
-| 19 | 2667 | 815 | 137 | `bittorrent` |
 | 18 | 535 | 23 | 29 | `syncthing` |
 | 18 | 1105 | 0 | 61 | `soulseek` |
+| 18 | 2667 | 815 | 149 | `bittorrent` |
 | 18 | 474 | 22 | 27 | `webtorrent` |
 | 17 | 736 | 0 | 43 | `tox` |
 | 16 | 1204 | 31 | 73 | `gnutella` |
