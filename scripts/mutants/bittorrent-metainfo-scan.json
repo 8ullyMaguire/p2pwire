@@ -1,6 +1,6 @@
 {
   "crate": "p2pwire-bittorrent",
-  "_note": "metainfo.rs beyond the sha1 rounds and the hash selection: the bencode scanner that finds the info dictionary on raw bytes (its length digits, its overflow checks, its terminator, both exact-fit bounds, the integer/list/dict arms and the unknown-byte refusal), the key match, and the pair walk. A scanner that reads past its buffer is a remote crash in the one function that parses untrusted bytes.",
+  "_note": "metainfo.rs beyond the sha1 rounds and the hash selection: the bencode scanner that finds the info dictionary on raw bytes (its length digits, its overflow checks, its terminator, both exact-fit bounds, the integer/list/dict arms and the unknown-byte refusal), the key match, and the pair walk. A scanner that reads past its buffer is a remote crash in the one function that parses untrusted bytes. One mutant was deleted as equivalent: routing a dict key through `skip_value` instead of `skip_string` cannot change a byte, because `skip_value`'s `b'0'..=b'9'` arm delegates to `skip_string` for exactly the inputs a key can be — a bencoded key is always a string. The four malformed-input arms are unreachable through `Torrent::parse` (which decodes first), so they are tested directly from an inline `scanner_tests` module instead; that is the only place that can reach them.",
   "mutants": [
     {
       "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
@@ -67,12 +67,6 @@
       "why": "a list element is read as a string",
       "old": "                        let (_, end) = skip_value(buf, i)?;",
       "new": "                        let (_, end) = skip_string(buf, i)?;"
-    },
-    {
-      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
-      "why": "a dict key is skipped as a whole value",
-      "old": "                        let (_, kend) = skip_string(buf, i)?;",
-      "new": "                        let (_, kend) = skip_value(buf, i)?;"
     },
     {
       "file": "crates/p2pwire-bittorrent/src/metainfo.rs",

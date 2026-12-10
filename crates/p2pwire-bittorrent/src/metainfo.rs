@@ -30,12 +30,14 @@ pub struct InfoHashes {
 impl InfoHashes {
     /// The v1 hash as lower-case hex, the form magnet links and trackers use.
     pub fn v1_hex(&self) -> Option<String> {
-        self.v1.map(|h| h.iter().map(|b| format!("{b:02x}")).collect())
+        self.v1
+            .map(|h| h.iter().map(|b| format!("{b:02x}")).collect())
     }
 
     /// The v2 hash as lower-case hex, the form BEP 52 magnets use.
     pub fn v2_hex(&self) -> Option<String> {
-        self.v2.map(|h| h.iter().map(|b| format!("{b:02x}")).collect())
+        self.v2
+            .map(|h| h.iter().map(|b| format!("{b:02x}")).collect())
     }
 
     /// Whether this is a hybrid torrent carrying both generations.
@@ -144,7 +146,10 @@ impl std::fmt::Display for MetaError {
             MetaError::NoInfo => write!(f, "the torrent has no info dictionary"),
             MetaError::InfoNotADictionary => write!(f, "info is not a dictionary"),
             MetaError::LengthAndFiles => {
-                write!(f, "info has both length and files, which excludes each other")
+                write!(
+                    f,
+                    "info has both length and files, which excludes each other"
+                )
             }
             MetaError::FileWithoutLength => write!(f, "a files entry has no length"),
             MetaError::PiecesNotMultipleOf20(n) => {
@@ -357,7 +362,10 @@ impl Torrent {
 }
 
 fn get<'a>(pairs: &'a [(Vec<u8>, Value)], key: &[u8]) -> Option<&'a Value> {
-    pairs.iter().find(|(k, _)| k.as_slice() == key).map(|(_, v)| v)
+    pairs
+        .iter()
+        .find(|(k, _)| k.as_slice() == key)
+        .map(|(_, v)| v)
 }
 
 /// Locate the `info` value's byte range inside `buf`.
@@ -384,7 +392,13 @@ fn find_info_span(buf: &[u8], pairs: &[(Vec<u8>, Value)]) -> Result<(Value, Span
         if i == idx {
             debug_assert_eq!(key, b"info");
             let info = crate::bencode::decode(&buf[val_start..val_end])?;
-            return Ok((info, Span { start: val_start, end: val_end }));
+            return Ok((
+                info,
+                Span {
+                    start: val_start,
+                    end: val_end,
+                },
+            ));
         }
         at = val_end;
     }
@@ -617,4 +631,89 @@ pub fn sha256(data: &[u8]) -> [u8; 32] {
         out[i * 4..i * 4 + 4].copy_from_slice(&word.to_be_bytes());
     }
     out
+}
+
+// -- the scanner's own contract, tested where it lives -----------------------
+//
+// `parse` decodes the whole buffer before the scanner runs, so every malformed-input arm in
+// `skip_string`/`skip_value` is unreachable through the public API: the decoder has already
+// refused the input. They stay as defence in depth, and this module is the only place that
+// can hold them to their word — a private function needs a private test.
+
+#[cfg(test)]
+mod scanner_tests {
+    use super::*;
+    use crate::bencode::DecodeError;
+
+    fn s(buf: &[u8], at: usize) -> Result<(usize, usize), MetaError> {
+        skip_string(buf, at)
+    }
+
+    #[test]
+    fn a_length_is_digits_and_colon() {
+        assert_eq!(s(b"3:abc", 0), Ok((2, 5)));
+        assert_eq!(
+            s(b"1a:xyz", 0),
+            Err(MetaError::Bencode(DecodeError::MalformedLength)),
+            "a letter in the length"
+        );
+        assert_eq!(
+            s(b":x", 0),
+            Err(MetaError::Bencode(DecodeError::MalformedLength)),
+            "no digits at all"
+        );
+        assert_eq!(
+            s(b"12", 0),
+            Err(MetaError::Bencode(DecodeError::UnexpectedEnd)),
+            "no colon"
+        );
+    }
+
+    #[test]
+    fn a_string_that_ends_the_buffer_is_a_string() {
+        // The whole buffer is the value: `end == buf.len()` must be accepted, and the mutant
+        // that refuses it turns a legal torrent tail into a truncation error.
+        assert_eq!(s(b"3:abc", 0), Ok((2, 5)));
+        assert_eq!(
+            s(b"3:abcd", 0),
+            Ok((2, 5)),
+            "the extra byte belongs to whatever follows"
+        );
+        assert_eq!(
+            s(b"4:abc", 0),
+            Err(MetaError::Bencode(DecodeError::UnexpectedEnd)),
+            "one byte short is an error"
+        );
+    }
+
+    #[test]
+    fn a_length_that_overflows_is_refused() {
+        let big = b"99999999999999999999999999:x";
+        assert_eq!(
+            s(big, 0),
+            Err(MetaError::Bencode(DecodeError::LengthOverflow))
+        );
+    }
+
+    #[test]
+    fn every_value_form_skips_to_its_own_end() {
+        assert_eq!(skip_value(b"i42e", 0), Ok((0, 4)));
+        assert_eq!(skip_value(b"l3:abci1ee", 0), Ok((0, 10)));
+        assert_eq!(skip_value(b"d1:ai1ee", 0), Ok((0, 8)));
+        assert_eq!(
+            skip_value(b"x", 0),
+            Err(MetaError::Bencode(DecodeError::UnexpectedByte(b'x'))),
+            "an unknown byte is refused, not skipped"
+        );
+        assert_eq!(
+            skip_value(b"i42", 0),
+            Err(MetaError::Bencode(DecodeError::UnexpectedEnd)),
+            "an integer needs its e"
+        );
+        assert_eq!(
+            skip_value(b"l3:abc", 0),
+            Err(MetaError::Bencode(DecodeError::UnexpectedEnd)),
+            "a list needs its e"
+        );
+    }
 }
