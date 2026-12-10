@@ -1,0 +1,72 @@
+{
+  "crate": "p2pwire-soulseek",
+  "_note": "inflate.rs's dynamic Huffman path, which the existing stored-block fixtures never reach: Adler-32's modulus and its two halves, RFC 1951's canonical code construction (`bl_count[bits - 1]`), the three table-size bases (257 / 1 / 4), the repeat bases for code-length symbols 16, 17 and 18, and the overrun guard whose boundary is the table exactly filling. The vector is a real zlib stream (Python's zlib, level 9, BTYPE=2) of 1,002 bytes with Adler-32 0x78d94f3e.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "adler32 modularises at 65520",
+      "old": "    const MOD: u32 = 65_521;",
+      "new": "    const MOD: u32 = 65_520;"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "adler32's a starts at zero",
+      "old": "    let mut a: u32 = 1;",
+      "new": "    let mut a: u32 = 0;"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "adler32 puts a in the high half",
+      "old": "    (b << 16) | a",
+      "new": "    (a << 16) | b"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "the canonical code counts one length too long",
+      "old": "            code = (code + bl_count[bits - 1]) << 1;",
+      "new": "            code = (code + bl_count[bits]) << 1;"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "hlit starts at 256",
+      "old": "    let hlit = bits.take(5)? as usize + 257;",
+      "new": "    let hlit = bits.take(5)? as usize + 256;"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "hdist starts at zero",
+      "old": "    let hdist = bits.take(5)? as usize + 1;",
+      "new": "    let hdist = bits.take(5)? as usize;"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "hclen starts at three",
+      "old": "    let hclen = bits.take(4)? as usize + 4;",
+      "new": "    let hclen = bits.take(4)? as usize + 3;"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "a symbol 16 repeat is four long",
+      "old": "                let repeat = 3 + bits.take(2)? as usize;",
+      "new": "                let repeat = 4 + bits.take(2)? as usize;"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "a symbol 17 repeat is four long",
+      "old": "                let repeat = 3 + bits.take(3)? as usize;",
+      "new": "                let repeat = 4 + bits.take(3)? as usize;"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "a symbol 18 repeat is twelve long",
+      "old": "                let repeat = 11 + bits.take(7)? as usize;",
+      "new": "                let repeat = 12 + bits.take(7)? as usize;"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "a table that fills exactly is refused",
+      "old": "        if i > lengths.len() {",
+      "new": "        if i >= lengths.len() {"
+    }
+  ]
+}
