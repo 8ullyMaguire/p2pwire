@@ -1,0 +1,84 @@
+{
+  "crate": "p2pwire-bittorrent",
+  "_note": "the hand-written SHA-1 and SHA-256, which only three rotates were mutated on: the sha1 initial state, its padding byte and length field, the schedule's index, the first round constant, the maj rounds' function, two rotates, and on the sha256 side the small sigma's shift, the schedule's index, the e word's add, the choose function, and the state addition.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "the second sha1 word is off by one",
+      "old": "0xEFCDAB89,",
+      "new": "0xEFCDAB88,"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "the sha1 padding byte is eighty one",
+      "old": "msg.push(0x80);\n    while msg.len() % 64 != 56 {\n        msg.push(0);\n    }\n    msg.extend_from_slice(&ml.to_be_bytes());\n\n    for chunk in msg.chunks_exact(64) {\n        let mut w = [0u32; 80];",
+      "new": "msg.push(0x81);\n    while msg.len() % 64 != 56 {\n        msg.push(0);\n    }\n    msg.extend_from_slice(&ml.to_be_bytes());\n\n    for chunk in msg.chunks_exact(64) {\n        let mut w = [0u32; 80];"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "the sha1 length field leaves an extra byte",
+      "old": "while msg.len() % 64 != 56 {\n        msg.push(0);\n    }\n    msg.extend_from_slice(&ml.to_be_bytes());\n\n    for chunk in msg.chunks_exact(64) {\n        let mut w = [0u32; 80];",
+      "new": "while msg.len() % 64 != 55 {\n        msg.push(0);\n    }\n    msg.extend_from_slice(&ml.to_be_bytes());\n\n    for chunk in msg.chunks_exact(64) {\n        let mut w = [0u32; 80];"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "the sha1 schedule reads i minus two",
+      "old": "w[i] = (w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16]).rotate_left(1);",
+      "new": "w[i] = (w[i - 2] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16]).rotate_left(1);"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "the first sha1 round constant is off by one",
+      "old": "0x5A827999u32",
+      "new": "0x5A827998u32"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "the maj rounds are parity",
+      "old": "40..=59 => ((b & c) | (b & d) | (c & d), 0x8F1BBCDC),",
+      "new": "40..=59 => (b ^ c ^ d, 0x8F1BBCDC),"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "the sha1 c rotate is twenty nine",
+      "old": "c = b.rotate_left(30);",
+      "new": "c = b.rotate_left(29);"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "the sha1 a rotate is four",
+      "old": ".rotate_left(5)",
+      "new": ".rotate_left(4)"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "the sha256 small sigma zero shifts two",
+      "old": "let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);",
+      "new": "let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 2);"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "the sha256 schedule reads i minus seventeen",
+      "old": "w[i] = w[i - 16]",
+      "new": "w[i] = w[i - 17]"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "the sha256 e word drops the previous d",
+      "old": "v[4] = v[3].wrapping_add(t1);",
+      "new": "v[4] = t1;"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "the sha256 choose is a majority",
+      "old": "let ch = (v[4] & v[5]) ^ ((!v[4]) & v[6]);",
+      "new": "let ch = (v[4] & v[5]) ^ (v[4] & v[6]);"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
+      "why": "the sha256 state is replaced instead of added",
+      "old": "h[i] = h[i].wrapping_add(v[i]);",
+      "new": "h[i] = v[i];"
+    }
+  ]
+}
