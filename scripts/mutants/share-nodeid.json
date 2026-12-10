@@ -1,0 +1,48 @@
+{
+  "crate": "p2pwire-share",
+  "_note": "`NodeId`, the Share network's published identity: `[port LE][host]` encrypted with CFB-8 under a fixed key and a zero IV, then `[digest 20][len ^ d0][d1][ciphertext]`. The two sum bytes and their order relative to the digest check are the reference's own order, so a corrupted sum reports `Sum` and a corrupted ciphertext reports `Hash` — the `||` mutant is what proves that ordering is real.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-share/src/node.rs",
+      "why": "the address port is big endian",
+      "old": "        out.extend_from_slice(&self.port.to_le_bytes());",
+      "new": "        out.extend_from_slice(&self.port.to_be_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-share/src/node.rs",
+      "why": "the sum byte uses the second digest byte",
+      "old": "        out.push((enc.len() as u8) ^ digest[0]);",
+      "new": "        out.push((enc.len() as u8) ^ digest[1]);"
+    },
+    {
+      "file": "crates/p2pwire-share/src/node.rs",
+      "why": "the second sum byte is the first digest byte",
+      "old": "        out.push(digest[1]);",
+      "new": "        out.push(digest[0]);"
+    },
+    {
+      "file": "crates/p2pwire-share/src/node.rs",
+      "why": "both sum bytes must be wrong to report a sum error",
+      "old": "        if raw[DIGEST_LEN] != (enc.len() as u8) ^ digest[0] || raw[DIGEST_LEN + 1] != digest[1] {",
+      "new": "        if raw[DIGEST_LEN] != (enc.len() as u8) ^ digest[0] && raw[DIGEST_LEN + 1] != digest[1] {"
+    },
+    {
+      "file": "crates/p2pwire-share/src/node.rs",
+      "why": "a node of exactly the minimum is too short",
+      "old": "        if raw.len() < PREFIX_LEN + 1 {",
+      "new": "        if raw.len() <= PREFIX_LEN + 1 {"
+    },
+    {
+      "file": "crates/p2pwire-share/src/node.rs",
+      "why": "a matching digest is a hash error",
+      "old": "        if Sha1::digest(enc).as_slice() != digest {",
+      "new": "        if Sha1::digest(enc).as_slice() == digest {"
+    },
+    {
+      "file": "crates/p2pwire-share/src/node.rs",
+      "why": "the read port is big endian",
+      "old": "        let port = u16::from_le_bytes([address[0], address[1]]);",
+      "new": "        let port = u16::from_be_bytes([address[0], address[1]]);"
+    }
+  ]
+}
