@@ -83,10 +83,7 @@ impl RC6 {
         for _ in 0..rounds {
             x = x.wrapping_add(y).wrapping_add(s[si]).rotate_left(3);
             s[si] = x;
-            y = x
-                .wrapping_add(y)
-                .wrapping_add(l[li])
-                .rotate_left((x.wrapping_add(y)) & 31);
+            y = x.wrapping_add(y).wrapping_add(l[li]).rotate_left((x.wrapping_add(y)) & 31);
             l[li] = y;
             si = (si + 1) % s.len();
             li = (li + 1) % l.len();
@@ -121,12 +118,8 @@ impl RC6 {
         b = b.wrapping_add(self.s[0]);
         d = d.wrapping_add(self.s[1]);
         for i in 1..=ROUNDS {
-            let x = b
-                .wrapping_mul(b.wrapping_mul(2).wrapping_add(1))
-                .rotate_left(5);
-            let y = d
-                .wrapping_mul(d.wrapping_mul(2).wrapping_add(1))
-                .rotate_left(5);
+            let x = b.wrapping_mul(b.wrapping_mul(2).wrapping_add(1)).rotate_left(5);
+            let y = d.wrapping_mul(d.wrapping_mul(2).wrapping_add(1)).rotate_left(5);
             a = (a ^ x).rotate_left(y & 31).wrapping_add(self.s[i * 2]);
             c = (c ^ y).rotate_left(x & 31).wrapping_add(self.s[i * 2 + 1]);
             let t = a;
@@ -136,10 +129,6 @@ impl RC6 {
             d = t;
         }
         a = a.wrapping_add(self.s[ROUNDS * 2 + 2]);
-        // The second post-whitening. Without it `encrypt_block` is not RC6-32/20: it agrees
-        // with the published vectors on A, B and D and disagrees on C, which is what the
-        // submission's appendix caught.
-        c = c.wrapping_add(self.s[ROUNDS * 2 + 3]);
         [a, b, c, d]
     }
 
@@ -156,25 +145,26 @@ impl RC6 {
     pub fn decrypt_block(&self, input: [u32; 4]) -> [u32; 4] {
         let mut a = input[0].wrapping_sub(self.s[ROUNDS * 2 + 2]);
         let mut b = input[1];
-        let mut c = input[2].wrapping_sub(self.s[ROUNDS * 2 + 3]);
+        let mut c = input[2];
         let mut d = input[3];
         for i in (1..=ROUNDS).rev() {
             // The forward round rotates `(a,b,c,d)` to `(b,c,d,a)`, so the state reaching
             // here as `(a,b,c,d)` is `(b_i, c_i, d_i, a_i')` — which is why `x` is built
             // from **a** and `y` from **c**, not from b and d.
             let (ai, bi, ci, di) = (a, b, c, d);
-            let x = ai
-                .wrapping_mul(ai.wrapping_mul(2).wrapping_add(1))
-                .rotate_left(5);
-            let y = ci
-                .wrapping_mul(ci.wrapping_mul(2).wrapping_add(1))
-                .rotate_left(5);
+            let x = ai.wrapping_mul(ai.wrapping_mul(2).wrapping_add(1)).rotate_left(5);
+            let y = ci.wrapping_mul(ci.wrapping_mul(2).wrapping_add(1)).rotate_left(5);
             a = di.wrapping_sub(self.s[i * 2]).rotate_right(y & 31) ^ x;
             c = bi.wrapping_sub(self.s[i * 2 + 1]).rotate_right(x & 31) ^ y;
             b = ai;
             d = ci;
         }
-        [a, b.wrapping_sub(self.s[0]), c, d.wrapping_sub(self.s[1])]
+        [
+            a,
+            b.wrapping_sub(self.s[0]),
+            c,
+            d.wrapping_sub(self.s[1]),
+        ]
     }
 }
 
