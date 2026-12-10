@@ -76,7 +76,7 @@ def load(spec_path: Path) -> dict:
     return spec
 
 
-TEST_TIMEOUT = 240
+TEST_TIMEOUT = 240  # seconds per mutant test run
 # A test binary's address space is capped so a runaway mutant dies with an allocation error
 # instead of taking the cgroup with it: an OOM kill takes this harness down too, and the whole
 # spec is then unmeasured. A mutation that makes a buffer grow without bound is a killed mutant,
