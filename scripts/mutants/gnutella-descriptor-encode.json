@@ -1,0 +1,72 @@
+{
+  "crate": "p2pwire-gnutella",
+  "_note": "the descriptor encoders and make_id, none of which the existing sixty-two mutants reach: the pong's three field orders, the query's terminator, speed order and extensions, an unknown descriptor's passthrough, the modern-servent marker, both halves of the seed, and the reserved byte.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "the pong port is big endian",
+      "old": "out.extend_from_slice(&p.port.to_le_bytes());",
+      "new": "out.extend_from_slice(&p.port.to_be_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "the pong file count is big endian",
+      "old": "out.extend_from_slice(&p.shared_files.to_le_bytes());",
+      "new": "out.extend_from_slice(&p.shared_files.to_be_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "the pong kilobyte count is big endian",
+      "old": "out.extend_from_slice(&p.shared_kilobytes.to_le_bytes());",
+      "new": "out.extend_from_slice(&p.shared_kilobytes.to_be_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "the query criteria are not terminated",
+      "old": "out.extend_from_slice(q.criteria.as_bytes());\n                out.push(0);",
+      "new": "out.extend_from_slice(q.criteria.as_bytes());\n                out.push(1);"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "the query minimum speed is big endian",
+      "old": "out.extend_from_slice(&q.min_speed.to_le_bytes());",
+      "new": "out.extend_from_slice(&q.min_speed.to_be_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "the query extensions are dropped",
+      "old": "out.extend_from_slice(&q.extensions);\n                out",
+      "new": "out\n                out"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "an unknown descriptor encodes as nothing",
+      "old": "Descriptor::Unknown { payload, .. } => payload.clone(),",
+      "new": "Descriptor::Unknown { payload, .. } => { let _ = payload; Vec::new() }"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "a new id does not mark a modern servent",
+      "old": "id[8] = 0xff;",
+      "new": "id[8] = 0x00;"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "the seed fills seven bytes",
+      "old": "id[..8].copy_from_slice(&seed[..8]);",
+      "new": "id[..7].copy_from_slice(&seed[..7]);"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "the second seed half starts early",
+      "old": "id[9..15].copy_from_slice(&seed[8..14]);",
+      "new": "id[9..15].copy_from_slice(&seed[7..13]);"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "the reserved id byte is set",
+      "old": "let mut id = [0u8; 16];\n    id[..8]",
+      "new": "let mut id = [0x11u8; 16];\n    id[..8]"
+    }
+  ]
+}
