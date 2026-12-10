@@ -1,42 +1,42 @@
 {
   "crate": "p2pwire-ipfs",
-  "_note": "lib.rs beyond the varint bounds and the caps: what each Wantlist constructor actually builds (want keeps its priority, have asks type 1, cancel sets the flag), the dont-have (type Have + cancel, never an empty block), every Entry field number, priority 1 being written while 0 is omitted, the want-type test, the wire type and the block list's field.",
+  "_note": "lib.rs beyond the varint bounds and the caps: what each Wantlist constructor builds (want keeps its priority, have asks type 1, cancel sets the flag), the dont-have (type Have + cancel, never an empty block), every Entry field number, priority 1 written while 0 is omitted, the want-type test, the wire type and the block list's field. Every expected byte string in tests/wantlist_against_protoc.rs is protoc output.",
   "mutants": [
     {
       "file": "crates/p2pwire-ipfs/src/lib.rs",
       "why": "a want drops its priority",
-      "old": "            priority,",
-      "new": "            priority: 1,"
+      "old": "        self.entries.push(Entry {\n            block: block.to_vec(),\n            priority,\n            cancel: false,\n            want_type: WantType::Block,\n            send_dont_have: false,\n        });",
+      "new": "        self.entries.push(Entry {\n            block: block.to_vec(),\n            priority: 1,\n            cancel: false,\n            want_type: WantType::Block,\n            send_dont_have: false,\n        });"
     },
     {
       "file": "crates/p2pwire-ipfs/src/lib.rs",
       "why": "a want asks whether the block exists",
-      "old": "            want_type: WantType::Block,",
-      "new": "            want_type: WantType::Have,"
+      "old": "        self.entries.push(Entry {\n            block: block.to_vec(),\n            priority,\n            cancel: false,\n            want_type: WantType::Block,\n            send_dont_have: false,\n        });",
+      "new": "        self.entries.push(Entry {\n            block: block.to_vec(),\n            priority,\n            cancel: false,\n            want_type: WantType::Have,\n            send_dont_have: false,\n        });"
     },
     {
       "file": "crates/p2pwire-ipfs/src/lib.rs",
       "why": "a have asks for the block",
-      "old": "            want_type: WantType::Have,",
-      "new": "            want_type: WantType::Block,"
+      "old": "        self.entries.push(Entry {\n            block: block.to_vec(),\n            priority: 1,\n            cancel: false,\n            want_type: WantType::Have,\n            send_dont_have: false,\n        });",
+      "new": "        self.entries.push(Entry {\n            block: block.to_vec(),\n            priority: 1,\n            cancel: false,\n            want_type: WantType::Block,\n            send_dont_have: false,\n        });"
     },
     {
       "file": "crates/p2pwire-ipfs/src/lib.rs",
       "why": "a have has no priority",
-      "old": "            priority: 1,",
-      "new": "            priority: 0,"
+      "old": "        self.entries.push(Entry {\n            block: block.to_vec(),\n            priority: 1,\n            cancel: false,\n            want_type: WantType::Have,\n            send_dont_have: false,\n        });",
+      "new": "        self.entries.push(Entry {\n            block: block.to_vec(),\n            priority: 0,\n            cancel: false,\n            want_type: WantType::Have,\n            send_dont_have: false,\n        });"
     },
     {
       "file": "crates/p2pwire-ipfs/src/lib.rs",
       "why": "a cancel is not a cancel",
-      "old": "            cancel: true,",
-      "new": "            cancel: false,"
+      "old": "        self.entries.push(Entry {\n            block: block.to_vec(),\n            priority: 1,\n            cancel: true,\n            want_type: WantType::Block,\n            send_dont_have: false,\n        });",
+      "new": "        self.entries.push(Entry {\n            block: block.to_vec(),\n            priority: 1,\n            cancel: false,\n            want_type: WantType::Block,\n            send_dont_have: false,\n        });"
     },
     {
       "file": "crates/p2pwire-ipfs/src/lib.rs",
       "why": "a cancel asks for the block",
-      "old": "            want_type: WantType::Block,",
-      "new": "            want_type: WantType::Have,"
+      "old": "        self.entries.push(Entry {\n            block: block.to_vec(),\n            priority: 1,\n            cancel: true,\n            want_type: WantType::Block,\n            send_dont_have: false,\n        });",
+      "new": "        self.entries.push(Entry {\n            block: block.to_vec(),\n            priority: 1,\n            cancel: true,\n            want_type: WantType::Have,\n            send_dont_have: false,\n        });"
     },
     {
       "file": "crates/p2pwire-ipfs/src/lib.rs",
