@@ -1,0 +1,78 @@
+{
+  "crate": "p2pwire-bittorrent",
+  "_note": "extension.rs beyond the constants and the reject type: every metadata message type in both directions, the total_size key in both, a header missing its fields, the piece index bound, the piece-byte boundary, the swapped return, and the piece count at an exact multiple. BEP 9/10 reply headers are not length prefixed, so the boundary is the whole protocol.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-bittorrent/src/extension.rs",
+      "why": "a request is encoded as message type three",
+      "old": "Value::Int(0)));",
+      "new": "Value::Int(3)));"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/extension.rs",
+      "why": "a data message is encoded as a request",
+      "old": "Value::Int(1)));",
+      "new": "Value::Int(0)));"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/extension.rs",
+      "why": "the total size key is truncated",
+      "old": "entries.push((b\"total_size\".to_vec(), Value::Int(*total_size as i64)));",
+      "new": "entries.push((b\"total\".to_vec(), Value::Int(*total_size as i64)));"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/extension.rs",
+      "why": "a data header without a size reads as zero",
+      "old": "let total = total_size.ok_or(MetadataError::HeaderTruncated)?;",
+      "new": "let total = total_size.unwrap_or(0);"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/extension.rs",
+      "why": "the largest piece index is out of range",
+      "old": "if !(0..=(u32::MAX as i64)).contains(&piece) {",
+      "new": "if !(0..(u32::MAX as i64)).contains(&piece) {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/extension.rs",
+      "why": "an unknown message type is a request",
+      "old": "other => return Err(MetadataError::UnknownMsgType(other)),",
+      "new": "_ => MetadataMsg::Request { piece },"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/extension.rs",
+      "why": "a message without a piece reads as piece zero",
+      "old": "let piece = piece.ok_or(MetadataError::MissingPiece)?;",
+      "new": "let piece = piece.unwrap_or(0);"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/extension.rs",
+      "why": "the message type key is misspelt",
+      "old": "b\"msg_type\" => msg_type = as_int(&val),",
+      "new": "b\"msgtype\" => msg_type = as_int(&val),"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/extension.rs",
+      "why": "the total size key is case changed",
+      "old": "b\"total_size\" => total_size = as_int(&val),",
+      "new": "b\"totalSize\" => total_size = as_int(&val),"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/extension.rs",
+      "why": "the piece bytes start one byte early",
+      "old": "Ok((piece, total_size, &payload[used..]))",
+      "new": "Ok((piece, total_size, &payload[used.saturating_sub(1)..]))"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/extension.rs",
+      "why": "the two size fields are returned swapped",
+      "old": "Ok((piece, total_size, &payload[used..]))",
+      "new": "Ok((total_size, piece, &payload[used..]))"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/extension.rs",
+      "why": "an exact multiple is given another piece",
+      "old": "size.div_ceil(METADATA_PIECE)",
+      "new": "(size + METADATA_PIECE) / METADATA_PIECE"
+    }
+  ]
+}
