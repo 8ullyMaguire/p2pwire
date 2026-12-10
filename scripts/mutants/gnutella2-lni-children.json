@@ -1,0 +1,78 @@
+{
+  "crate": "p2pwire-gnutella2",
+  "_note": "bodies.rs's LNI children: the name guard, every child's minimum length, the address pair's zero rule, the vendor's offset, the library pair's order, the two flags, and the rule that an unknown child is skipped rather than refused (Shareaza seeks past children it does not know, so an extension must not be an error).",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-gnutella2/src/bodies.rs",
+      "why": "the lni body is read from any name",
+      "old": "&packet.name[..] != b\"LNI\"",
+      "new": "&packet.name[..] != b\"LNJ\""
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/bodies.rs",
+      "why": "an na of five bytes is an address",
+      "old": "if c.payload.len() < 6 {",
+      "new": "if c.payload.len() < 7 {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/bodies.rs",
+      "why": "a zero port is still an address",
+      "old": "if port != 0 && ip.octets() != [0, 0, 0, 0] {",
+      "new": "if port != 0 || ip.octets() != [0, 0, 0, 0] {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/bodies.rs",
+      "why": "a guid of fifteen bytes is a guid",
+      "old": "if c.payload.len() < 16 {",
+      "new": "if c.payload.len() < 15 {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/bodies.rs",
+      "why": "a vendor of three bytes is a vendor",
+      "old": "if c.payload.len() < 4 {\n                        return Err(G2Error::BodyTooShort {\n                            what: \"LNI/VE\",",
+      "new": "if c.payload.len() < 3 {\n                        return Err(G2Error::BodyTooShort {\n                            what: \"LNI/VE\","
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/bodies.rs",
+      "why": "the vendor starts one byte in",
+      "old": "v.copy_from_slice(&c.payload[..4]);",
+      "new": "v.copy_from_slice(&c.payload[1..5]);"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/bodies.rs",
+      "why": "a library summary of seven bytes is one",
+      "old": "if c.payload.len() < 8 {",
+      "new": "if c.payload.len() < 9 {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/bodies.rs",
+      "why": "the library pair is returned swapped",
+      "old": "lni.library = Some((files, volume));",
+      "new": "lni.library = Some((volume, files));"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/bodies.rs",
+      "why": "a firewalled peer is not firewalled",
+      "old": "b\"FW\" => lni.firewalled = true,",
+      "new": "b\"FW\" => {}"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/bodies.rs",
+      "why": "a hub status of three bytes is one",
+      "old": "if c.payload.len() < 4 {\n                        return Err(G2Error::BodyTooShort {\n                            what: \"LNI/HS\",",
+      "new": "if c.payload.len() < 3 {\n                        return Err(G2Error::BodyTooShort {\n                            what: \"LNI/HS\","
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/bodies.rs",
+      "why": "a query key flag is never set",
+      "old": "b\"QK\" => lni.query_key = true,",
+      "new": "b\"QK\" => {}"
+    },
+    {
+      "file": "crates/p2pwire-gnutella2/src/bodies.rs",
+      "why": "an unknown child is an error",
+      "old": "_ => {}",
+      "new": "_ => return Err(G2Error::BodyTooShort { what: \"LNI\", want: 3, got: 0 }),"
+    }
+  ]
+}
