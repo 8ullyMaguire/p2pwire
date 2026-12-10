@@ -125,7 +125,6 @@ Source lines per mutant, worst first. No crate is above 40; `ed3k` is the refere
 |---|---|---|---|
 | 391000 | 391 | 0 | `fixtures` |
 | 39 | 2501 | 64 | `gnutella2` |
-| 36 | 1605 | 45 | `fopnu` |
 | 34 | 931 | 27 | `ed2k` |
 | 33 | 3383 | 102 | `bittorrent` |
 | 33 | 496 | 15 | `webtorrent` |
@@ -133,6 +132,7 @@ Source lines per mutant, worst first. No crate is above 40; `ed3k` is the refere
 | 32 | 843 | 26 | `hypercore` |
 | 30 | 710 | 24 | `dc` |
 | 29 | 1105 | 38 | `soulseek` |
+| 29 | 1605 | 56 | `fopnu` |
 | 28 | 2743 | 99 | `winny` |
 | 27 | 518 | 19 | `ipfs` |
 | 26 | 392 | 15 | `gnunet` |
