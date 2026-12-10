@@ -1,0 +1,84 @@
+{
+  "crate": "p2pwire-dc",
+  "_note": "adc.rs: the header field counts per kind (§3.2 gives my_sid to B, D, E, F and H, target_sid to D and E only, features to F), the kind letter table in both directions, the four-letter word and the space after it, a bare + as a feature, the colon introducing a value, the 2..=4 name run, digits in names, the empty-value encoding, and parameter lookup.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "a feature broadcast carries no source id",
+      "old": "            Kind::Broadcast | Kind::Direct | Kind::Echo | Kind::Feature | Kind::Hub",
+      "new": "            Kind::Broadcast | Kind::Direct | Kind::Echo | Kind::Hub"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "a broadcast carries a target",
+      "old": "        matches!(self, Kind::Direct | Kind::Echo)",
+      "new": "        matches!(self, Kind::Direct | Kind::Echo | Kind::Broadcast)"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "a broadcast carries a feature list",
+      "old": "        matches!(self, Kind::Feature)",
+      "new": "        matches!(self, Kind::Feature | Kind::Broadcast)"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "the feature kind is written as g",
+      "old": "            Kind::Feature => b'F',",
+      "new": "            Kind::Feature => b'G',"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "the letter g is a feature",
+      "old": "            b'F' => Kind::Feature,",
+      "new": "            b'G' => Kind::Feature,"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "a three letter word is a whole message",
+      "old": "        if line.len() < 4 {",
+      "new": "        if line.len() < 5 {"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "the fifth byte need not be a space",
+      "old": "            if line[4] != SEP {",
+      "new": "            if false {"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "a bare sign is a feature name",
+      "old": "                if (text.starts_with('+') || text.starts_with('-')) && text.len() >= 2 {",
+      "new": "                if (text.starts_with('+') || text.starts_with('-')) && text.len() >= 1 {"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "a value is introduced by an equals sign",
+      "old": "                let value = value.strip_prefix(':').unwrap_or(value);",
+      "new": "                let value = value.strip_prefix('=').unwrap_or(value);"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "a five character run is a name",
+      "old": "    (2..=4).contains(&n)",
+      "new": "    (2..=5).contains(&n)"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "a name has no digits",
+      "old": "        if b.is_ascii_uppercase() || b.is_ascii_digit() {",
+      "new": "        if b.is_ascii_uppercase() {"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "an empty value is written as an empty string",
+      "old": "            if !value.is_empty() {\n                out.push(b':');\n                out.extend_from_slice(escape(value).as_bytes());\n            }",
+      "new": "            out.push(b':');\n            out.extend_from_slice(escape(value).as_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-dc/src/adc.rs",
+      "why": "a parameter is present when its name starts the key",
+      "old": "        self.named.iter().any(|(n, _)| n == name)",
+      "new": "        self.named.iter().any(|(n, _)| n.starts_with(name))"
+    }
+  ]
+}
