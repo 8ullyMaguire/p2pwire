@@ -41,6 +41,11 @@ fn a_code_is_three_digits() {
             .code,
         205
     );
+    // Exactly two octets: there is no third digit to judge, and no code to read.
+    assert_eq!(
+        parse_response(b"20\r\n", Shape::SingleLine),
+        Err(NntpError::BadResponseCode)
+    );
 }
 
 #[test]

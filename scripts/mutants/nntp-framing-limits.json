@@ -1,6 +1,6 @@
 {
   "crate": "p2pwire-nntp",
-  "_note": "RFC 3977 framing on the crate that had 15 mutants for 366 lines: both length limits inclusive, the CRLF, the argument separator, the octet class, empty keyword and argument, the response line limit's CRLF, a two-digit code, the argument split set, the terminator line, the terminator's three octets, the CR/LF pairing rule in both directions, a bare LF, and the dot-stuffing line-start test in both directions.",
+  "_note": "RFC 3977 framing on the crate that had 15 mutants for 366 lines: both length limits inclusive, the CRLF, the argument separator, the octet class, empty keyword and argument, the response line limit's CRLF, a two-digit code, the argument split set, the terminator line, the terminator's three octets, the CR/LF pairing rule in both directions, a bare LF, and the dot-stuffing line-start test in both directions. One mutant was deleted as equivalent: slicing the terminator as two octets instead of three leaves exactly the terminator's own dot as the body's last byte, and that dot sits at a line start by construction, so unstuff drops it and both variants produce the same block. Verified by applying the mutant and watching the whole suite pass; the guard is real but its failure is masked downstream, so no test can distinguish it.",
   "mutants": [
     {
       "file": "crates/p2pwire-nntp/src/lib.rs",
@@ -67,12 +67,6 @@
       "why": "any single byte line terminates the block",
       "old": "if line == [TERMINATION_OCTET] {",
       "new": "if line.len() == 1 {"
-    },
-    {
-      "file": "crates/p2pwire-nntp/src/lib.rs",
-      "why": "the terminator is two bytes",
-      "old": "let body = &block[..block.len() - 3];",
-      "new": "let body = &block[..block.len() - 2];"
     },
     {
       "file": "crates/p2pwire-nntp/src/lib.rs",
