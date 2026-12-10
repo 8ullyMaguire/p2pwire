@@ -62,13 +62,14 @@ fn a_query_hit_with_a_bearshare_trailer_parses() {
 
 #[test]
 fn the_flags_need_both_bytes_and_ignore_the_reserved_ones() {
-    // 0x35 enables bits 5, 4, 2 and 0; 0xF7 sets 7, 6, 5, 4, 2, 1 and 0 but not 3.
-    // Enabled-and-set is 0x35, so bit 3 must be false even though the setter has it.
-    let payload = query_hit(&bear_trailer(0b0011_0101, 0b1111_0111));
+    // 0x35 enables bits 5, 4, 2 and 0. 0xFF sets every bit, including 3, which the enabler
+    // does not: so have_uploaded must be false, and an implementation that or-s the bytes
+    // instead of and-ing them reports it true.
+    let payload = query_hit(&bear_trailer(0b0011_0101, 0b1111_1111));
     let hit = QueryHit::parse(&payload).expect("parses");
     let eqhd = hit.eqhd.expect("the trailer is there");
     assert_eq!(eqhd.vendor, *b"BEAR");
-    assert_eq!(eqhd.open_data, vec![0x35, 0xF7], "Open Data is kept whole");
+    assert_eq!(eqhd.open_data, vec![0x35, 0xFF], "Open Data is kept whole");
     assert_eq!(
         eqhd.flags,
         Some(EqhdFlags {
@@ -143,8 +144,8 @@ fn the_trailer_round_trips_and_its_absence_still_round_trips() {
     let flags = EqhdFlags {
         ggep: false,
         upload_speed: true,
-        have_uploaded: true,
-        busy: false,
+        have_uploaded: false,
+        busy: true,
         push: true,
     };
     let eqhd = Eqhd::with_flags(*b"LIME", flags);
@@ -152,7 +153,7 @@ fn the_trailer_round_trips_and_its_absence_still_round_trips() {
     // The trailer a servent writes enables every flag it sets.
     assert_eq!(
         eqhd.encode(),
-        vec![b'L', b'I', b'M', b'E', 2, 0b0001_1001, 0b0001_1001]
+        vec![b'L', b'I', b'M', b'E', 2, 0b0001_0101, 0b0001_0101]
     );
 
     let hit = QueryHit::parse(&payload).expect("parses");
