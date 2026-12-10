@@ -114,11 +114,19 @@ fn every_claim_of_this_crate_obeys_the_evidence_rule() {
         .with(Evidence::probe("tests/descriptor_bodies.rs::a_bye_body_is_a_code_and_a_null_terminated_description"))
         .with(Evidence::probe("mutation: 'bye code big-endian' CAUGHT, 'bye terminator optional' CAUGHT")),
         // -- still not implemented, named so the module list cannot imply otherwise
+        // Stale until this row: the handshake was implemented and gated, and the claim still
+        // said it was not. What is genuinely absent is the *meaning* of two of the headers.
         Claim::new(
             "gnutella.handshake",
-            "UNVERIFIED, not implemented: the connection handshake headers (GNUTELLA CONNECT/OK, X-Try, Pong-Caching, and the rest)",
-            Tier::Unverified,
-        ),
+            "DERIVED: the start line (GNUTELLA CONNECT/<major>.<minor> and GNUTELLA/<major>.<minor> <code> <reason>), the RFC 822 header block with its continuation lines joined by one space, repeated fields comma-joined, case-insensitive lookup, an unparseable version falling back to 0.4 rather than erroring, and the 128-line cap. The rules are read off gtk-gnutella (parse_major_minor, header_append, get_protocol_version) and pinned by tests/handshake.rs. NOT modelled: the behaviour behind X-Try and Pong-Caching -- a reconnect list and a pong cache -- which arrive here as ordinary header values",
+            Tier::Derived,
+        )
+        .with(Evidence::probe(
+            "gtk-gnutella src/lib/parse.c:375, src/lib/header.c:477, src/core/nodes.c and its format strings",
+        ))
+        .with(Evidence::probe(
+            "tests/handshake.rs: a_connect_request_parses_its_version_and_headers, the_request_line_is_exactly_what_gtk_gnutella_emits, a_repeated_header_is_comma_joined, header_names_are_case_insensitive, a_continuation_line_joins_with_a_single_space",
+        )),
         // Was UNVERIFIED until the trailer was implemented; what remains unmeasured about it
         // is the width of one field, which the two documents disagree about.
         Claim::new(
@@ -172,7 +180,6 @@ fn every_claim_of_this_crate_obeys_the_evidence_rule() {
         .map(|c| c.id.as_str())
         .collect();
     for must in [
-        "gnutella.handshake",
         "gnutella.live",
     ] {
         assert!(unverified.contains(&must), "{must} must be declared Unverified");
