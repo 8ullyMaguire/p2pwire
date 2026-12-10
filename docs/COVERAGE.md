@@ -119,15 +119,13 @@ section listed here is only *located*.
 ## Crate-level gate coverage
 
 Source lines per mutant, worst first. **Source lines exclude each file's inline `#[cfg(test)]`
-module** — that code is part of the gate, not part of what the gate defends, and counting it
-flattered every crate whose tests live in `src/` (bittorrent by seven points: 33 → 26).
-No crate is above 40. `ed3k` is the reference at 8,269 lines and 486 mutants.
+module** — that code is part of the gate, not part of what the gate defends. No crate is above
+40. `ed3k` is the reference at 8,269 lines and 486 mutants.
 
 | lines/mutant | src lines | inline tests | mutants | crate |
 |---|---|---|---|---|
 | — | 307 | 84 | 0 | `fixtures` |
 | 39 | 2501 | 0 | 64 | `gnutella2` |
-| 32 | 843 | 0 | 26 | `hypercore` |
 | 32 | 1204 | 31 | 38 | `gnutella` |
 | 32 | 474 | 22 | 15 | `webtorrent` |
 | 30 | 710 | 0 | 24 | `dc` |
@@ -146,6 +144,7 @@ No crate is above 40. `ed3k` is the reference at 8,269 lines and 486 mutants.
 | 22 | 458 | 19 | 21 | `i2p` |
 | 21 | 317 | 14 | 15 | `ipv8` |
 | 21 | 570 | 361 | 27 | `ed2k` |
+| 21 | 843 | 0 | 41 | `hypercore` |
 | 20 | 318 | 13 | 16 | `fasttrack` |
 | 19 | 325 | 29 | 17 | `opennap` |
 | 18 | 535 | 23 | 29 | `syncthing` |
