@@ -19,6 +19,11 @@ fn req(name: Vec<u8>) -> IndirectRequest {
 
 #[test]
 fn the_name_limit_is_inclusive() {
+    // The artefact's receive buffer is 0x20000 bytes; the name field starts 25 bytes in and
+    // keeps one byte for a terminator it never writes. Pinned as a number, not as the crate's
+    // own constant, so moving the constant cannot move the test with it.
+    assert_eq!(MAX_NAME, 131_047, "0x20000 - 1 - 24");
+
     let ok = req(vec![b'x'; MAX_NAME]);
     let bytes = ok.encode().expect("a name at the limit");
     assert_eq!(bytes.len(), ok.wire_len());
