@@ -1,0 +1,78 @@
+{
+  "crate": "p2pwire-winny",
+  "_note": "referral.rs beyond its three constants: the one-byte flag at 12 and the four-byte linespeed straddling it at body 13 (both directions), the bbs early return in both directions, the cluster cap actually applied rather than just declared, the bbs port clamp, the inclusive port bound, the tag check, and the truncation arithmetic.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-winny/src/referral.rs",
+      "why": "the linespeed is at body sixteen",
+      "old": "pub const LINESPEED_OFFSET: usize = 13;",
+      "new": "pub const LINESPEED_OFFSET: usize = 16;"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/referral.rs",
+      "why": "a cluster word is written whole",
+      "old": "            let n = w.len().min(MAX_CLUSTER);",
+      "new": "            let n = w.len();"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/referral.rs",
+      "why": "a bbs port above the bound is written as it is",
+      "old": "        let bbs_port = if self.bbs_port > MAX_PORT { 0 } else { self.bbs_port };",
+      "new": "        let bbs_port = if false { 0 } else { self.bbs_port };"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/referral.rs",
+      "why": "a port of exactly the bound is refused",
+      "old": "        if self.port == 0 || self.port > MAX_PORT {",
+      "new": "        if self.port == 0 || self.port >= MAX_PORT {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/referral.rs",
+      "why": "a port must be both zero and above the bound to be refused",
+      "old": "        if self.port == 0 || self.port > MAX_PORT {",
+      "new": "        if self.port == 0 && self.port > MAX_PORT {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/referral.rs",
+      "why": "the bbs flag is written one byte early",
+      "old": "        out[13] = self.is_bbs_node;",
+      "new": "        out[12] = self.is_bbs_node;"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/referral.rs",
+      "why": "the linespeed is written one byte early",
+      "old": "        out[14..18].copy_from_slice(&self.linespeed.to_le_bytes());",
+      "new": "        out[13..17].copy_from_slice(&self.linespeed.to_le_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/referral.rs",
+      "why": "the bbs flag is read one byte early",
+      "old": "        let is_bbs_node = body[12];",
+      "new": "        let is_bbs_node = body[11];"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/referral.rs",
+      "why": "a referral of the wrong tag is accepted",
+      "old": "        if bytes[0] != TAG {",
+      "new": "        if false {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/referral.rs",
+      "why": "a referral of exactly the fixed size is refused",
+      "old": "        if bytes.len() < NODE_FIXED + 1 {",
+      "new": "        if bytes.len() <= NODE_FIXED + 1 {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/referral.rs",
+      "why": "the truncation count is one short",
+      "old": "                    need: at + len + 1,",
+      "new": "                    need: at + len,"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/referral.rs",
+      "why": "a bbs referral carries its cluster words",
+      "old": "        if is_bbs_node != 0 {",
+      "new": "        if false {"
+    }
+  ]
+}
