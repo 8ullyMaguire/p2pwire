@@ -1,0 +1,48 @@
+{
+  "crate": "p2pwire-freenet",
+  "_note": "lib.rs's message builders, which the FCP-framing spec did not cover: `with_payload` reusing a caller's `File.N.DataLength` field rather than writing a second conflicting length, the exact-match `get` (FCP's keys are case-sensitive), the `ReturnType` priority table, `ClientHello` expecting **FCP_VERSION** rather than the client's own version, and `ClientGet` actually wiring the priority it names.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "a per-chunk length field is ignored",
+      "old": "        let existing = self\n            .fields\n            .iter()\n            .find(|(k, _)| k == \"DataLength\" || k.ends_with(\".DataLength\"))",
+      "new": "        let existing = self\n            .fields\n            .iter()\n            .find(|(k, _)| k == \"DataLength\")"
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "the default length key is DataLen",
+      "old": "        self.length_field = Some(existing.unwrap_or_else(|| \"DataLength\".to_string()));",
+      "new": "        self.length_field = Some(existing.unwrap_or_else(|| \"DataLen\".to_string()));"
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "a field is matched case insensitively",
+      "old": "            .find(|(k, _)| k == key)",
+      "new": "            .find(|(k, _)| k.eq_ignore_ascii_case(key))"
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "a disk return has priority three",
+      "old": "            ReturnType::Disk => \"4\",",
+      "new": "            ReturnType::Disk => \"3\","
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "a direct return has priority one",
+      "old": "            ReturnType::Direct => \"2\",",
+      "new": "            ReturnType::Direct => \"1\","
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "the hello expects the client's own version",
+      "old": "        .field(\"ExpectedVersion\", FCP_VERSION)",
+      "new": "        .field(\"ExpectedVersion\", version)"
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "every get asks for the lowest priority",
+      "old": "        .field(\"PriorityClass\", return_type.default_priority())",
+      "new": "        .field(\"PriorityClass\", \"5\")"
+    }
+  ]
+}
