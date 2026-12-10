@@ -1,0 +1,66 @@
+{
+  "crate": "p2pwire-tox",
+  "_note": "the four message shapes the crate never mutated: the plain packet, the encrypted DHT packet (header 32+24, a MAC's worth of ciphertext), the RPC whose request id goes last, and the ping discriminator that stops a request reflecting back as a response.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "a dht packet with no mac is accepted",
+      "old": "if buf.len() < Self::HEADER + Self::MAC {",
+      "new": "if buf.len() < Self::HEADER {"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "the nonce is read one byte short",
+      "old": "nonce.copy_from_slice(&buf[32..56]);",
+      "new": "nonce.copy_from_slice(&buf[32..55]);"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "the ciphertext starts one byte early",
+      "old": "ciphertext: buf[Self::HEADER..].to_vec(),",
+      "new": "ciphertext: buf[Self::HEADER - 1..].to_vec(),"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "the dht packet writes the nonce first",
+      "old": "        out.extend_from_slice(&self.sender_key);\n        out.extend_from_slice(&self.nonce);",
+      "new": "        out.extend_from_slice(&self.nonce);\n        out.extend_from_slice(&self.sender_key);"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "the request id is one byte short",
+      "old": "let split = buf.len() - 8;",
+      "new": "let split = buf.len() - 7;"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "the rpc writes the id first",
+      "old": "        out.extend_from_slice(&self.payload);\n        out.extend_from_slice(&self.request_id.to_be_bytes());",
+      "new": "        out.extend_from_slice(&self.request_id.to_be_bytes());\n        out.extend_from_slice(&self.payload);"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "an rpc carrying only an id is refused",
+      "old": "if buf.len() < 8 {",
+      "new": "if buf.len() <= 8 {"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "the ping request and response are swapped",
+      "old": "PingFlag::Request => 0x00,\n            PingFlag::Response => 0x01,",
+      "new": "PingFlag::Request => 0x01,\n            PingFlag::Response => 0x00,"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "a packet loses its kind",
+      "old": "        out.push(self.kind);\n        out.extend_from_slice(&self.payload);",
+      "new": "        out.push(0);\n        out.extend_from_slice(&self.payload);"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "the packet payload repeats the kind",
+      "old": "            payload: payload.to_vec(),",
+      "new": "            payload: buf.to_vec(),"
+    }
+  ]
+}
