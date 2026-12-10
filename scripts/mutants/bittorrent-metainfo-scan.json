@@ -53,8 +53,8 @@
     {
       "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
       "why": "a key matches on its prefix",
-      "old": "    pairs.iter().find(|(k, _)| k.as_slice() == key).map(|(_, v)| v)",
-      "new": "    pairs.iter().find(|(k, _)| k.starts_with(key)).map(|(_, v)| v)"
+      "old": "k.as_slice() == key",
+      "new": "k.starts_with(key)"
     },
     {
       "file": "crates/p2pwire-bittorrent/src/metainfo.rs",
