@@ -1,0 +1,54 @@
+{
+  "crate": "p2pwire-fixtures",
+  "_note": "the capture-to-public-fixture tool: the per-line address numbering, the three running totals, the line terminator, the two error prefixes, and the write. The library mutant is the bug the gate found: the address counter restarted at every line, so the second peer in a capture got the first peer's documentation address -- which the source comment says must never happen.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-fixtures/src/bin/redact.rs",
+      "why": "each line numbers its addresses from one again",
+      "old": "1 + summary.addresses",
+      "new": "1"
+    },
+    {
+      "file": "crates/p2pwire-fixtures/src/bin/redact.rs",
+      "why": "only the last line counts",
+      "old": "summary.addresses += report.addresses;",
+      "new": "summary.addresses = report.addresses;"
+    },
+    {
+      "file": "crates/p2pwire-fixtures/src/bin/redact.rs",
+      "why": "only the last name run counts",
+      "old": "summary.names += report.names;",
+      "new": "summary.names = report.names;"
+    },
+    {
+      "file": "crates/p2pwire-fixtures/src/bin/redact.rs",
+      "why": "the line count is always one",
+      "old": "summary.lines += 1;",
+      "new": "summary.lines = 1;"
+    },
+    {
+      "file": "crates/p2pwire-fixtures/src/bin/redact.rs",
+      "why": "the terminator reaches the redactor",
+      "old": "buf.trim_end_matches('\\n')",
+      "new": "buf"
+    },
+    {
+      "file": "crates/p2pwire-fixtures/src/bin/redact.rs",
+      "why": "a create error is reported as an open",
+      "old": ".map_err(|e| format!(\"create {dst}: {e}\"))",
+      "new": ".map_err(|e| format!(\"open {dst}: {e}\"))"
+    },
+    {
+      "file": "crates/p2pwire-fixtures/src/bin/redact.rs",
+      "why": "the output line is not terminated",
+      "old": "writeln!(writer, \"{redacted}\")",
+      "new": "write!(writer, \"{redacted}\")"
+    },
+    {
+      "file": "crates/p2pwire-fixtures/src/lib.rs",
+      "why": "the library ignores its starting number",
+      "old": "out.push_str(&doc_ip(first + report.addresses).to_string());",
+      "new": "out.push_str(&doc_ip(report.addresses + 1).to_string());"
+    }
+  ]
+}

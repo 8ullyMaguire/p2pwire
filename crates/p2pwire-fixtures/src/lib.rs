@@ -53,7 +53,19 @@ fn doc_ip(n: usize) -> Ipv4Addr {
 /// `{"ev": "...", "len": N, "src"|"dst": "a.b.c.d:port", "buf": "<hex>"}`.
 /// Unknown fields and unknown lines pass through untouched, so the function is
 /// safe to run over a capture that mixes shapes.
+///
+/// The address counter restarts at 1 on every line. For a whole capture use
+/// [`redact_capture_line`], which threads one counter through every line so two peers
+/// never collapse onto the same documentation address.
 pub fn redact_line(line: &str) -> (String, Redaction) {
+    redact_capture_line(line, 1)
+}
+
+/// Redact one line of a capture, numbering its addresses from `first`.
+///
+/// `first` is the address number the next peer on this line should get; a caller walking a
+/// file passes 1 for the first line and then 1 + every address redacted so far.
+pub fn redact_capture_line(line: &str, first: usize) -> (String, Redaction) {
     let mut report = Redaction::default();
     let mut out = String::with_capacity(line.len());
 
@@ -67,7 +79,7 @@ pub fn redact_line(line: &str) -> (String, Redaction) {
         let (ip, after) = split_ipv4(&line[abs..]);
         match ip.parse::<Ipv4Addr>() {
             Ok(_addr) => {
-                out.push_str(&doc_ip(report.addresses + 1).to_string());
+                out.push_str(&doc_ip(first + report.addresses).to_string());
                 report.addresses += 1;
             }
             Err(_) => out.push_str(ip),
@@ -136,7 +148,9 @@ const HEX_FIELDS: &[&str] = &["buf", "in", "out", "pt", "plain"];
 /// crypto record: the only field in it that can be plaintext is `in`, so those
 /// lines are handled by the caller's field choice, not by masking `out`.
 fn split_hex_field(line: &str) -> Option<(String, String, String)> {
-    let crypto_record = NEVER_MASK.iter().any(|f| line.contains(&format!("\"{f}\"")));
+    let crypto_record = NEVER_MASK
+        .iter()
+        .any(|f| line.contains(&format!("\"{f}\"")));
     for field in HEX_FIELDS {
         // `out` is ciphertext or key material except in a decryption record,
         // which this scheduler never emits as plaintext, so skip it whenever the
@@ -167,7 +181,9 @@ fn split_hex_field(line: &str) -> Option<(String, String, String)> {
 /// A run is only considered when it does not break hex decoding, so the output
 /// is always the same length and stays valid hex.
 fn strip_names(hex_body: &str) -> (String, usize) {
-    let Some(bytes) = decode_hex(hex_body) else { return (hex_body.to_string(), 0) };
+    let Some(bytes) = decode_hex(hex_body) else {
+        return (hex_body.to_string(), 0);
+    };
     let mut out = bytes.clone();
     let mut names = 0;
     let mut i = 0;
@@ -184,8 +200,7 @@ fn strip_names(hex_body: &str) -> (String, usize) {
             // digits; a real name almost always has a lowercase letter or a
             // space. Measured: without this, a KDF output was masked and 45
             // captured calls stopped reproducing.
-            let looks_like_text =
-                run.iter().any(|b| b.is_ascii_lowercase()) || run.contains(&b' ');
+            let looks_like_text = run.iter().any(|b| b.is_ascii_lowercase()) || run.contains(&b' ');
             if i - start >= MIN_NAME && looks_like_text {
                 for b in &mut out[start..i] {
                     *b = b'X';
@@ -245,7 +260,10 @@ mod tests {
         let line = r#"{"ev":"in","len":5,"src":"91.219.237.221:54321","buf":"0000000000"}"#;
         let (out, r) = redact_line(line);
         assert!(!out.contains("91.219"), "live address survived: {out}");
-        assert!(out.contains("192.0.2.1:54321"), "first peer is .1 and the port survives: {out}");
+        assert!(
+            out.contains("192.0.2.1:54321"),
+            "first peer is .1 and the port survives: {out}"
+        );
         assert_eq!(r.addresses, 1);
     }
 
@@ -254,7 +272,10 @@ mod tests {
         let a = redact_line(r#"{"src":"8.8.8.8:1","buf":"00"}"#).0;
         let b = redact_line(r#"{"src":"1.1.1.1:2","buf":"00"}"#).0;
         assert!(a.contains("192.0.2.1"));
-        assert!(b.contains("192.0.2.1"), "each line starts its own numbering");
+        assert!(
+            b.contains("192.0.2.1"),
+            "each line starts its own numbering"
+        );
     }
 
     #[test]
@@ -264,7 +285,10 @@ mod tests {
         let line = format!(r#"{{"ev":"in","len":10,"src":"","buf":"{name}"}}"#);
         let (out, r) = redact_line(&line);
         assert_eq!(r.names, 1, "one name run expected: {out}");
-        assert!(out.contains(&"58".repeat(10)), "buffer must be masked to ten X: {out}");
+        assert!(
+            out.contains(&"58".repeat(10)),
+            "buffer must be masked to ten X: {out}"
+        );
         assert_eq!(out.len(), line.len(), "length is preserved");
     }
 
