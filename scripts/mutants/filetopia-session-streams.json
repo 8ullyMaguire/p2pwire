@@ -1,0 +1,78 @@
+{
+  "crate": "p2pwire-filetopia",
+  "_note": "session.rs beyond the four stream mutants: the shared-key constructor, which key feeds which stream and which accessor, the address order in for_peer, compression in both directions and its inverse, and which stream each direction enciphers with, plus the bytes-consumed report.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-filetopia/src/session.rs",
+      "why": "a shared-key session has no receive key",
+      "old": "Self::new_with(key, key)",
+      "new": "Self::new_with(key, &[])"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/session.rs",
+      "why": "the two streams are built from the wrong keys",
+      "old": "tx: Rc4::new(send_key)?,\n            rx: Rc4::new(recv_key)?,",
+      "new": "tx: Rc4::new(recv_key)?,\n            rx: Rc4::new(send_key)?,"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/session.rs",
+      "why": "the key accessors hold the wrong keys",
+      "old": "tx_key: send_key.to_vec(),\n            rx_key: recv_key.to_vec(),",
+      "new": "tx_key: recv_key.to_vec(),\n            rx_key: send_key.to_vec(),"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/session.rs",
+      "why": "the peer address is used for our own",
+      "old": "let (send, recv) = stream_keys(own_ip, peer_ip)?;",
+      "new": "let (send, recv) = stream_keys(peer_ip, own_ip)?;"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/session.rs",
+      "why": "write never compresses",
+      "old": "let wire_body = if crate::frame::body_is_compressed(kind) {",
+      "new": "let wire_body = if false && crate::frame::body_is_compressed(kind) {"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/session.rs",
+      "why": "write always compresses",
+      "old": "let wire_body = if crate::frame::body_is_compressed(kind) {",
+      "new": "let wire_body = if true || crate::frame::body_is_compressed(kind) {"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/session.rs",
+      "why": "write enciphers with the receive stream",
+      "old": "let ciphertext = self.tx.apply(&wire_body);",
+      "new": "let ciphertext = self.rx.apply(&wire_body);"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/session.rs",
+      "why": "write puts the body on the wire unenciphered",
+      "old": "Ok(encode(kind, &ciphertext)?)",
+      "new": "Ok(encode(kind, &wire_body)?)"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/session.rs",
+      "why": "read deciphers with the send stream",
+      "old": "let plain = self.rx.apply(frame.body);",
+      "new": "let plain = self.tx.apply(frame.body);"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/session.rs",
+      "why": "read inflates every kind",
+      "old": "let body = if crate::frame::body_is_compressed(frame.kind) {",
+      "new": "let body = if true || crate::frame::body_is_compressed(frame.kind) {"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/session.rs",
+      "why": "read reports the whole buffer as consumed",
+      "old": "Ok(Some((Message { kind: frame.kind, body }, used)))",
+      "new": "Ok(Some((Message { kind: frame.kind, body }, buf.len())))"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/session.rs",
+      "why": "the transmit key accessor returns the receive key",
+      "old": "pub fn tx_key(&self) -> &[u8] {\n        &self.tx_key\n    }",
+      "new": "pub fn tx_key(&self) -> &[u8] {\n        &self.rx_key\n    }"
+    }
+  ]
+}
