@@ -1,0 +1,96 @@
+{
+  "crate": "p2pwire-freenet",
+  "_note": "FCP 2.0 framing beyond the eighteen counters: the name's line ending, the hand-written length field in both spellings, the field separator, both markers' newlines, the default length field name, the blank-line skip, the exact-match markers, the bare DataLength lookup, both payload bounds inclusive, the payload offset, the consumed count, and the mixed-line-ending rule.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "the message name is closed by a CR",
+      "old": "out.push_str(&self.name);\n        out.push('\\n');",
+      "new": "out.push_str(&self.name);\n        out.push('\\r');"
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "a dotted length field is written by the caller too",
+      "old": "if k == \"DataLength\" || k.ends_with(\".DataLength\") {",
+      "new": "if k == \"DataLength\" {"
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "a field is written with a colon",
+      "old": "out.push('=');",
+      "new": "out.push(':');"
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "the end marker has no newline",
+      "old": "bytes.extend_from_slice(b\"EndMessage\\n\");",
+      "new": "bytes.extend_from_slice(b\"EndMessage\");"
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "the length field defaults to a misspelt name",
+      "old": "unwrap_or(\"DataLength\")",
+      "new": "unwrap_or(\"DataLen\")"
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "the data marker has no newline",
+      "old": "bytes.extend_from_slice(b\"Data\\n\");",
+      "new": "bytes.extend_from_slice(b\"Data\");"
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "a leading CRLF is skipped one byte at a time",
+      "old": "if rest.starts_with(b\"\\r\\n\") {\n                start += 2;\n            }",
+      "new": "if rest.starts_with(b\"\\r\\n\") {\n                start += 1;\n            }"
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "the end marker is matched in lower case",
+      "old": "if line == b\"EndMessage\" {",
+      "new": "if line == b\"endmessage\" {"
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "any line starting with Data starts the payload",
+      "old": "if line == b\"Data\" {",
+      "new": "if line.starts_with(b\"Data\") {"
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "a bare length field is not found",
+      "old": ".find(|(k, _)| *k == \"DataLength\" || k.ends_with(\".DataLength\"))",
+      "new": ".find(|(k, _)| k.ends_with(\".DataLength\"))"
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "a payload at the cap is refused",
+      "old": "if declared > MAX_PAYLOAD {",
+      "new": "if declared >= MAX_PAYLOAD {"
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "a payload that exactly fits is short",
+      "old": "if declared > available {",
+      "new": "if declared >= available {"
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "the payload starts one byte late",
+      "old": "payload: buf[pos..pos + declared].to_vec(),",
+      "new": "payload: buf[pos..pos + declared + 1].to_vec(),"
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "the consumed count stops before the payload",
+      "old": "pos + declared,",
+      "new": "pos,"
+    },
+    {
+      "file": "crates/p2pwire-freenet/src/lib.rs",
+      "why": "a consistent message has mixed line endings",
+      "old": "Some(prev) if prev != this_crlf => return Err(FcpError::MixedLineEndings),",
+      "new": "Some(prev) if prev == this_crlf => return Err(FcpError::MixedLineEndings),"
+    }
+  ]
+}
