@@ -136,11 +136,11 @@ module** — that code is part of the gate, not part of what the gate defends. N
 | 15 | 2667 | 815 | 174 | `bittorrent` |
 | 15 | 2743 | 0 | 180 | `winny` |
 | 15 | 7508 | 761 | 499 | `ed3k` |
-| 15 | 1232 | 373 | 83 | `fopnu` |
 | 14 | 710 | 0 | 49 | `dc` |
 | 14 | 458 | 19 | 33 | `i2p` |
 | 14 | 219 | 13 | 16 | `ares` |
 | 13 | 256 | 13 | 19 | `retroshare` |
+| 13 | 1253 | 507 | 93 | `fopnu` |
 | 13 | 843 | 0 | 63 | `hypercore` |
 | 13 | 426 | 21 | 32 | `freenet` |
 | 13 | 474 | 22 | 37 | `webtorrent` |
