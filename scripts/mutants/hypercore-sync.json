@@ -1,0 +1,78 @@
+{
+  "crate": "p2pwire-hypercore",
+  "_note": "the sync message, which had no mutants at all (five flag bits and three uints in one shape), and the bitfield's two bounds.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "the upgrade flag is the uploading bit",
+      "old": "if self.can_upgrade {\n            flags |= 1;\n        }",
+      "new": "if self.can_upgrade {\n            flags |= 2;\n        }"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "uploading is the downloading bit",
+      "old": "if self.uploading {\n            flags |= 2;\n        }",
+      "new": "if self.uploading {\n            flags |= 4;\n        }"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "downloading is the manifest bit",
+      "old": "if self.downloading {\n            flags |= 4;\n        }",
+      "new": "if self.downloading {\n            flags |= 8;\n        }"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "the manifest flag is the push bit",
+      "old": "if self.has_manifest {\n            flags |= 8;\n        }",
+      "new": "if self.has_manifest {\n            flags |= 16;\n        }"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "the push flag is bit thirty two",
+      "old": "if self.allow_push {\n            flags |= 16;\n        }",
+      "new": "if self.allow_push {\n            flags |= 32;\n        }"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "the sync writes length before the fork",
+      "old": "        encode_uint(self.fork, &mut out);\n        encode_uint(self.length, &mut out);\n        encode_uint(self.remote_length, &mut out);",
+      "new": "        encode_uint(self.length, &mut out);\n        encode_uint(self.fork, &mut out);\n        encode_uint(self.remote_length, &mut out);"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "the sync writes the remote length before the local one",
+      "old": "        encode_uint(self.length, &mut out);\n        encode_uint(self.remote_length, &mut out);",
+      "new": "        encode_uint(self.remote_length, &mut out);\n        encode_uint(self.length, &mut out);"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "the parsed upgrade flag is the second bit",
+      "old": "can_upgrade: flags & 1 != 0,",
+      "new": "can_upgrade: flags & 2 != 0,"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "the parsed push flag is bit thirty two",
+      "old": "allow_push: flags & 16 != 0,",
+      "new": "allow_push: flags & 32 != 0,"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "the sync reads the two lengths in the wrong order",
+      "old": "        let (length, at) = decode_uint(buf, at)?;\n        let (remote_length, at) = decode_uint(buf, at)?;",
+      "new": "        let (remote_length, at) = decode_uint(buf, at)?;\n        let (length, at) = decode_uint(buf, at)?;"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "a bitfield may claim more words than the buffer holds bytes",
+      "old": "if words > buf.len() as u64 {",
+      "new": "if words > buf.len() as u64 * 64 {"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "the bitfield words are three bytes wide",
+      "old": "let byte_len = words as usize * 4;",
+      "new": "let byte_len = words as usize * 3;"
+    }
+  ]
+}
