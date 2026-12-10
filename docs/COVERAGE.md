@@ -124,13 +124,13 @@ code and is defended by coincidence. `ed3k` is the reference: 8,269 lines, 486 m
 | lines/mutant | src lines | mutants | crate |
 |---|---|---|---|
 | 391000 | 391 | 0 | `fixtures` |
-| 46 | 1605 | 35 | `fopnu` |
 | 43 | 3383 | 78 | `bittorrent` |
 | 41 | 1105 | 27 | `soulseek` |
 | 41 | 447 | 11 | `freenet` |
 | 39 | 2501 | 64 | `gnutella2` |
 | 37 | 486 | 13 | `share` |
 | 37 | 736 | 20 | `tox` |
+| 36 | 1605 | 45 | `fopnu` |
 | 34 | 931 | 27 | `ed2k` |
 | 33 | 496 | 15 | `webtorrent` |
 | 32 | 1235 | 38 | `gnutella` |
