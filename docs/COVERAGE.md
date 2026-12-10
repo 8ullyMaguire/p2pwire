@@ -126,11 +126,11 @@ module** — that code is part of the gate, not part of what the gate defends. N
 |---|---|---|---|---|
 | — | 307 | 84 | 0 | `fixtures` |
 | 28 | 2501 | 0 | 88 | `gnutella2` |
-| 24 | 1204 | 31 | 50 | `gnutella` |
 | 22 | 458 | 19 | 21 | `i2p` |
 | 21 | 317 | 14 | 15 | `ipv8` |
 | 21 | 843 | 0 | 41 | `hypercore` |
 | 20 | 318 | 13 | 16 | `fasttrack` |
+| 19 | 1204 | 31 | 62 | `gnutella` |
 | 19 | 2667 | 815 | 138 | `bittorrent` |
 | 19 | 710 | 0 | 37 | `dc` |
 | 19 | 325 | 29 | 17 | `opennap` |
