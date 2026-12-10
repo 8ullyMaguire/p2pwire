@@ -134,6 +134,16 @@ mod tests {
     }
 
     #[test]
+    fn a_capture_that_cannot_be_written_says_which_operation_failed() {
+        // Both errors mention the path; only the operation word tells an operator which of
+        // the two arguments to look at.
+        let src = write_capture(&[r#"{"ev":"close"}"#]);
+        let dst = scratch("missing-dir/out.jsonl");
+        let err = run(src.to_str().unwrap(), dst.to_str().unwrap()).expect_err("must refuse");
+        assert!(err.starts_with("create "), "got {err}");
+    }
+
+    #[test]
     fn a_missing_capture_is_an_error_not_a_silent_empty_file() {
         let dst = scratch("never.jsonl");
         let err = run("/nonexistent/p2pwire/capture.jsonl", dst.to_str().unwrap())
