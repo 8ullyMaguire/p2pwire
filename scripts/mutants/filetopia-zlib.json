@@ -1,0 +1,36 @@
+{
+  "crate": "p2pwire-filetopia",
+  "_note": "the body codec wrapper, which had no mutants because almost all of it is flate2 plumbing: the fixture hex decoder, the compression level, and the place this crate decides what a caller is told when a stream fails. The probe that established the truncation claim -- cuts of 1, 2, 3, 5 and 8 bytes, a flipped adler, and garbage, all refused with a reason -- is folded into this gate's baseline.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-filetopia/src/zlib.rs",
+      "why": "an odd nibble is decoded",
+      "old": "(0..s.len() / 2)",
+      "new": "(0..(s.len() + 1) / 2)"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/zlib.rs",
+      "why": "hex digits are decimal",
+      "old": "u8::from_str_radix(&s[i * 2..i * 2 + 2], 16)",
+      "new": "u8::from_str_radix(&s[i * 2..i * 2 + 2], 10)"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/zlib.rs",
+      "why": "only half the plaintext is compressed",
+      "old": "e.write_all(plain)",
+      "new": "e.write_all(&plain[..plain.len() / 2])"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/zlib.rs",
+      "why": "the compressor does not compress",
+      "old": "flate2::Compression::default()",
+      "new": "flate2::Compression::none()"
+    },
+    {
+      "file": "crates/p2pwire-filetopia/src/zlib.rs",
+      "why": "the inflater loses the reason it failed",
+      "old": "d.read_to_end(&mut out).map_err(|e| ZlibError::Invalid(e.to_string()))?;",
+      "new": "d.read_to_end(&mut out).map_err(|_| ZlibError::Invalid(String::new()))?;"
+    }
+  ]
+}
