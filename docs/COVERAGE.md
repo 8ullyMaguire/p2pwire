@@ -126,7 +126,6 @@ module** — that code is part of the gate, not part of what the gate defends. N
 |---|---|---|---|---|
 | — | 307 | 84 | 0 | `fixtures` |
 | 28 | 2501 | 0 | 88 | `gnutella2` |
-| 21 | 317 | 14 | 15 | `ipv8` |
 | 21 | 843 | 0 | 41 | `hypercore` |
 | 20 | 318 | 13 | 16 | `fasttrack` |
 | 19 | 1204 | 31 | 62 | `gnutella` |
@@ -152,5 +151,6 @@ module** — that code is part of the gate, not part of what the gate defends. N
 | 12 | 423 | 0 | 34 | `overnet` |
 | 12 | 570 | 361 | 46 | `ed2k` |
 | 12 | 366 | 12 | 30 | `nntp` |
+| 12 | 317 | 14 | 27 | `ipv8` |
 | 9 | 117 | 0 | 13 | `blocks` |
 | 9 | 276 | 86 | 31 | `core` |
