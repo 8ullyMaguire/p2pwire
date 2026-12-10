@@ -142,9 +142,9 @@ module** — that code is part of the gate, not part of what the gate defends. N
 | 19 | 325 | 29 | 17 | `opennap` |
 | 19 | 1174 | 0 | 63 | `filetopia` |
 | 18 | 535 | 23 | 29 | `syncthing` |
-| 18 | 1232 | 373 | 68 | `fopnu` |
 | 18 | 474 | 22 | 27 | `webtorrent` |
 | 17 | 2743 | 0 | 161 | `winny` |
+| 16 | 1232 | 373 | 76 | `fopnu` |
 | 16 | 486 | 0 | 31 | `share` |
 | 16 | 500 | 18 | 32 | `ipfs` |
 | 15 | 262 | 13 | 17 | `openft` |
