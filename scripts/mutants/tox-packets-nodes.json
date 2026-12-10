@@ -1,0 +1,72 @@
+{
+  "crate": "p2pwire-tox",
+  "_note": "Tox's packet ids and its packed-node format. The ids are the TokTok spec's `NET_PACKET_ID` table, twenty of them, and six here are ones no assertion named. The packed node is 1 byte of transport bit over address family, then 4 or 16 address bytes, a big-endian port and a 32-byte DHT public key — 39 bytes for IPv4 and 51 for IPv6.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "lan discovery is 0x22",
+      "old": "    pub const LAN_DISCOVERY: u8 = 0x21;",
+      "new": "    pub const LAN_DISCOVERY: u8 = 0x22;"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "an announce request is 0x84",
+      "old": "    pub const ANNOUNCE_REQUEST: u8 = 0x83;",
+      "new": "    pub const ANNOUNCE_REQUEST: u8 = 0x84;"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "onion response three is 0x8d",
+      "old": "    pub const ONION_RESPONSE_3: u8 = 0x8c;",
+      "new": "    pub const ONION_RESPONSE_3: u8 = 0x8d;"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "bootstrap info is 0xf1",
+      "old": "    pub const BOOTSTRAP_INFO: u8 = 0xf0;",
+      "new": "    pub const BOOTSTRAP_INFO: u8 = 0xf1;"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "a cookie request is 0x19",
+      "old": "    pub const COOKIE_REQUEST: u8 = 0x18;",
+      "new": "    pub const COOKIE_REQUEST: u8 = 0x19;"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "onion data response is 0x85",
+      "old": "    pub const ONION_DATA_RESPONSE: u8 = 0x86;",
+      "new": "    pub const ONION_DATA_RESPONSE: u8 = 0x85;"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "the address families are swapped",
+      "old": "        let family = if v6 { 10 } else { 2 };",
+      "new": "        let family = if v6 { 2 } else { 10 };"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "the family bits are masked instead of set",
+      "old": "        family | (self.bit() << 7)",
+      "new": "        family & (self.bit() << 7)"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "ipv6 is family nine",
+      "old": "            HostAddress::V6(_) => 10,",
+      "new": "            HostAddress::V6(_) => 9,"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "the packed length forgets the port",
+      "old": "        1 + self.address.bytes().len() + 2 + 32",
+      "new": "        1 + self.address.bytes().len() + 32"
+    },
+    {
+      "file": "crates/p2pwire-tox/src/lib.rs",
+      "why": "the port is little endian",
+      "old": "        out.extend_from_slice(&self.port.to_be_bytes());",
+      "new": "        out.extend_from_slice(&self.port.to_le_bytes());"
+    }
+  ]
+}
