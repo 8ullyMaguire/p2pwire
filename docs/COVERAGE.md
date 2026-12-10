@@ -126,7 +126,6 @@ module** — that code is part of the gate, not part of what the gate defends. N
 |---|---|---|---|---|
 | — | 307 | 84 | 0 | `fixtures` |
 | 39 | 2501 | 0 | 64 | `gnutella2` |
-| 26 | 500 | 18 | 19 | `ipfs` |
 | 26 | 2645 | 738 | 102 | `bittorrent` |
 | 25 | 379 | 13 | 15 | `gnunet` |
 | 24 | 366 | 12 | 15 | `nntp` |
@@ -147,6 +146,7 @@ module** — that code is part of the gate, not part of what the gate defends. N
 | 18 | 535 | 23 | 29 | `syncthing` |
 | 18 | 474 | 22 | 27 | `webtorrent` |
 | 16 | 486 | 0 | 31 | `share` |
+| 16 | 500 | 18 | 32 | `ipfs` |
 | 15 | 262 | 13 | 17 | `openft` |
 | 15 | 7508 | 761 | 499 | `ed3k` |
 | 15 | 570 | 361 | 39 | `ed2k` |
