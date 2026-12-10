@@ -1,6 +1,6 @@
 {
   "crate": "p2pwire-fixtures",
-  "_note": "the redaction policy, which had no mutants: the name threshold and its text test, the mask byte, the IPv4 boundary and dot count, the documentation-range counter, the crypto-record field rules, the never-mask list, and hex decoding. Every one of these failing publishes something that belongs to a real peer.",
+  "_note": "the redaction policy, which had no mutants: the name threshold and its text test, the mask byte, the IPv4 boundary and dot count, the documentation-range counter, the crypto-record field rules, the never-mask list, and hex decoding. Every one of these failing publishes something that belongs to a real peer. One designed mutant is deleted as provably equivalent: `hi.is_none().then_some(out)` cannot fail, because an odd-length string returns `None` at the top of decode_hex before the loop, so `hi` is always None at the end.",
   "mutants": [
     {
       "file": "crates/p2pwire-fixtures/src/lib.rs",
@@ -61,12 +61,6 @@
       "why": "the hex digit a is nine",
       "old": "b'a'..=b'f' => c - b'a' + 10,",
       "new": "b'a'..=b'f' => c - b'a' + 9,"
-    },
-    {
-      "file": "crates/p2pwire-fixtures/src/lib.rs",
-      "why": "a half byte decodes",
-      "old": "hi.is_none().then_some(out)",
-      "new": "Some(out)"
     },
     {
       "file": "crates/p2pwire-fixtures/src/lib.rs",
