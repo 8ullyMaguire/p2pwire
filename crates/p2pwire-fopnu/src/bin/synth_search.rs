@@ -78,6 +78,21 @@ fn frame(query: &str, with_ext: bool, counter: u8, conn: [u8; 8], rng: &mut Lcg)
     out
 }
 
+/// Every search frame the generator emits, in order: eight rounds of the query list,
+/// alternating the two measured forms and advancing the counter per round.
+fn build(rng: &mut Lcg) -> Vec<Vec<u8>> {
+    let conn: [u8; 8] = [0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88];
+    let mut frames = Vec::with_capacity(8 * QUERIES.len());
+    for round in 0..8u8 {
+        for (i, q) in QUERIES.iter().enumerate() {
+            let with_ext = (round as usize + i) % 2 == 0;
+            let counter = 0x36u8.wrapping_add(round);
+            frames.push(frame(q, with_ext, counter, conn, rng));
+        }
+    }
+    frames
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.len() != 1 {
@@ -87,19 +102,13 @@ fn main() -> ExitCode {
 
     let mut rng = Lcg(0x5eed_1234_abcd_0001);
     let mut lines: Vec<String> = Vec::new();
-    let conn: [u8; 8] = [0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88];
 
-    for round in 0..8u8 {
-        for (i, q) in QUERIES.iter().enumerate() {
-            let with_ext = (round as usize + i) % 2 == 0;
-            let counter = 0x36u8.wrapping_add(round);
-            let f = frame(q, with_ext, counter, conn, &mut rng);
-            lines.push(format!(
-                r#"{{"ev": "enc", "len": {}, "in": "{}"}}"#,
-                f.len(),
-                f.iter().map(|b| format!("{b:02x}")).collect::<String>()
-            ));
-        }
+    for f in build(&mut rng) {
+        lines.push(format!(
+            r#"{{"ev": "enc", "len": {}, "in": "{}"}}"#,
+            f.len(),
+            f.iter().map(|b| format!("{b:02x}")).collect::<String>()
+        ));
     }
 
     // Two non-search frames, so a parser must reject them rather than accept
@@ -198,5 +207,60 @@ mod tests {
             }
         }
         assert_eq!(seen, (true, true));
+    }
+
+    #[test]
+    fn the_counter_advances_once_a_round_and_both_forms_appear() {
+        let mut rng = Lcg(0x5eed_1234_abcd_0001);
+        let frames = build(&mut rng);
+        assert_eq!(
+            frames.len(),
+            8 * QUERIES.len(),
+            "eight rounds of the query list"
+        );
+
+        let mut leads = (0usize, 0usize);
+        let mut counters = std::collections::BTreeMap::new();
+        for f in &frames {
+            match f[12] {
+                0xa3 => leads.0 += 1,
+                0xa4 => leads.1 += 1,
+                other => panic!("lead {other:#04x} is neither form"),
+            }
+            // The counter is the byte before the query, at the form's prefix - 1.
+            let at = if f[12] == 0xa4 {
+                PREFIX_WITH_EXT
+            } else {
+                PREFIX_NO_EXT
+            } - 1;
+            *counters.entry(f[at]).or_insert(0usize) += 1;
+        }
+        assert_eq!(
+            leads,
+            (QUERIES.len() * 4, QUERIES.len() * 4),
+            "each round alternates, so each form gets half the frames"
+        );
+        assert_eq!(counters.len(), 8, "one counter value per round");
+        for (i, (byte, count)) in counters.iter().enumerate() {
+            assert_eq!(*byte, 0x36 + i as u8, "counters run 0x36..=0x3d");
+            assert_eq!(*count, QUERIES.len(), "every round uses its own counter");
+        }
+    }
+
+    #[test]
+    fn the_frames_are_pinned_so_a_diff_means_a_change() {
+        // A fixture that moves between runs cannot be reviewed, so this is a golden vector:
+        // it says the generator is reproducible from its seed, not that the bytes are the
+        // protocol's. The layout itself is pinned by the parser round trips above.
+        let mut rng = Lcg(0x5eed_1234_abcd_0001);
+        let first = frame(QUERIES[0], false, 0x36, [0u8; 8], &mut rng);
+        let hex: String = first.iter().map(|b| format!("{b:02x}")).collect();
+        assert_eq!(hex.len(), first.len() * 2);
+        assert_eq!(&hex[..8], "6d6edd8a", "the head");
+        assert_eq!(&hex[24..26], "a3", "the lead");
+        assert_eq!(&hex[26..40], "163416ca2a6a1a", "the marker");
+        assert_eq!(&hex[40..42], "36", "the counter");
+        assert_eq!(&hex[42..42 + 12], "7562756e7475", "ubuntu");
+        assert_eq!(&hex[54..60], "235106", "the foot");
     }
 }
