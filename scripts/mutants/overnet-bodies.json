@@ -1,0 +1,96 @@
+{
+  "crate": "p2pwire-overnet",
+  "_note": "the message bodies beyond the peer record and the envelope: the search body's length and md4 offset, the search reply's count byte and peer start, the get-search-results length, kind offset and range order in both directions, the firewall connection length, get-my-ip's length, port byte order and result width, the result ip's order, and the connect reply's count byte order.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "a search body is sixteen bytes",
+      "old": "exact(s, 17)?;\n            Ok(Message::Search { kind: s[0], md4: md4_at(s, 1)? })",
+      "new": "exact(s, 16)?;\n            Ok(Message::Search { kind: s[0], md4: md4_at(s, 1)? })"
+    },
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "the search md4 starts at the kind byte",
+      "old": "Ok(Message::Search { kind: s[0], md4: md4_at(s, 1)? })",
+      "new": "Ok(Message::Search { kind: s[0], md4: md4_at(s, 0)? })"
+    },
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "a search reply body forgets its count byte",
+      "old": "let need = 17 + count * PEER_LEN;",
+      "new": "let need = 16 + count * PEER_LEN;"
+    },
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "the search reply count is read one byte early",
+      "old": "let count = u8_at(s, 16)? as usize;",
+      "new": "let count = u8_at(s, 15)? as usize;"
+    },
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "the search reply peers start on the count byte",
+      "old": "peers.push(Peer::read(s, 17 + i * PEER_LEN)?);",
+      "new": "peers.push(Peer::read(s, 16 + i * PEER_LEN)?);"
+    },
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "the get-search-results kind is read from the wrong byte",
+      "old": "kind: s[16],",
+      "new": "kind: s[17],"
+    },
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "the get-search-results range is swapped",
+      "old": "min: u16_at(s, 17)?,\n                max: u16_at(s, 19)?,",
+      "new": "min: u16_at(s, 19)?,\n                max: u16_at(s, 17)?,"
+    },
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "a get-search-results body is twenty two bytes",
+      "old": "exact(s, 21)?;",
+      "new": "exact(s, 22)?;"
+    },
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "a firewall connection is seventeen bytes",
+      "old": "exact(s, 18)?;\n            Ok(Message::FirewallConnection",
+      "new": "exact(s, 17)?;\n            Ok(Message::FirewallConnection"
+    },
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "a get-my-ip body is one byte",
+      "old": "exact(s, 2)?;\n            Ok(Message::GetMyIp",
+      "new": "exact(s, 1)?;\n            Ok(Message::GetMyIp"
+    },
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "a get-my-ip result is three bytes",
+      "old": "exact(s, 4)?;\n            Ok(Message::GetMyIpResult",
+      "new": "exact(s, 3)?;\n            Ok(Message::GetMyIpResult"
+    },
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "the result ip is rotated",
+      "old": "ip: [s[0], s[1], s[2], s[3]]",
+      "new": "ip: [s[1], s[2], s[3], s[0]]"
+    },
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "the connect reply count is big endian",
+      "old": "out.extend_from_slice(&(peers.len() as u16).to_le_bytes());",
+      "new": "out.extend_from_slice(&(peers.len() as u16).to_be_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "the get-search-results minimum is big endian",
+      "old": "out.extend_from_slice(&min.to_le_bytes());",
+      "new": "out.extend_from_slice(&min.to_be_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-overnet/src/lib.rs",
+      "why": "the get-my-ip port is big endian",
+      "old": "Message::GetMyIp { port } => out.extend_from_slice(&port.to_le_bytes()),",
+      "new": "Message::GetMyIp { port } => out.extend_from_slice(&port.to_be_bytes()),"
+    }
+  ]
+}
