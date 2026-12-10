@@ -1,0 +1,78 @@
+{
+  "crate": "p2pwire-winny",
+  "_note": "query.rs, the Winny query body: the key record's indirect branch (six zero bytes instead of a second address), the filename caps, the two terminator bytes the reader takes for every length-prefixed name, the field order of the four flag bytes, the host count's width (one byte) against the key count's (two), the keep cap on key records, and the cursor's exact-fit bound.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-winny/src/query.rs",
+      "why": "an address of zeros alone is indirect",
+      "old": "        self.indirect || (self.addr2 == [0; 4] && self.port2 == 0)",
+      "new": "        self.indirect || (self.addr2 == [0; 4] || self.port2 == 0)"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/query.rs",
+      "why": "an indirect key record still carries its second address",
+      "old": "        if self.indirect {\n            // `memset(arg_0 + local_00, 0, 6);`\n            out.extend_from_slice(&[0; 6]);\n        } else {\n            out.extend_from_slice(&self.addr2);\n            out.extend_from_slice(&self.port2.to_le_bytes());\n        }",
+      "new": "        if false {\n            // `memset(arg_0 + local_00, 0, 6);`\n            out.extend_from_slice(&[0; 6]);\n        } else {\n            out.extend_from_slice(&self.addr2);\n            out.extend_from_slice(&self.port2.to_le_bytes());\n        }"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/query.rs",
+      "why": "a key filename is capped at 128",
+      "old": "        out.push(self.filename.len().min(255) as u8);",
+      "new": "        out.push(self.filename.len().min(128) as u8);"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/query.rs",
+      "why": "the key filename is terminated by one byte",
+      "old": "        // The key filename is `memcpy(..., local_08 + 2)` — the form the reader wants.\n        out.extend_from_slice(&[0, 0]);",
+      "new": "        // The key filename is `memcpy(..., local_08 + 2)` — the form the reader wants.\n        out.extend_from_slice(&[0]);"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/query.rs",
+      "why": "up to twelve unk2 bytes are written",
+      "old": "        let n = self.unk2.len().min(11);",
+      "new": "        let n = self.unk2.len().min(12);"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/query.rs",
+      "why": "the flags are written in a different order",
+      "old": "        for flag in [self.unk02, self.unk01, self.unk03, self.bbs] {",
+      "new": "        for flag in [self.unk02, self.unk03, self.unk01, self.bbs] {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/query.rs",
+      "why": "the query text is terminated by one byte",
+      "old": "        // Two terminator bytes, because the reader takes `len + 2`.\n        out.extend_from_slice(&[0, 0]);",
+      "new": "        // Two terminator bytes, because the reader takes `len + 2`.\n        out.extend_from_slice(&[0]);"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/query.rs",
+      "why": "the query text is followed by one byte",
+      "old": "        let raw = c.bytes(name_len + 2)?;",
+      "new": "        let raw = c.bytes(name_len + 1)?;"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/query.rs",
+      "why": "the host count is two bytes",
+      "old": "        let host_count = c.u8()? as usize;",
+      "new": "        let host_count = c.u16()? as usize;"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/query.rs",
+      "why": "the key count is one byte",
+      "old": "        let key_count = c.u16()? as usize;",
+      "new": "        let key_count = c.u8()? as usize;"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/query.rs",
+      "why": "a key is kept below the cap",
+      "old": "            .filter(|k| k.flag12 <= KEEP_MAX_FLAG12)",
+      "new": "            .filter(|k| k.flag12 < KEEP_MAX_FLAG12)"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/query.rs",
+      "why": "a cursor that exactly fits is refused",
+      "old": "        if self.at + n > self.buf.len() {",
+      "new": "        if self.at + n >= self.buf.len() {"
+    }
+  ]
+}
