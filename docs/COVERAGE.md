@@ -148,8 +148,8 @@ module** — that code is part of the gate, not part of what the gate defends. N
 | 18 | 535 | 23 | 29 | `syncthing` |
 | 18 | 474 | 22 | 27 | `webtorrent` |
 | 16 | 486 | 0 | 31 | `share` |
-| 15 | 7508 | 761 | 486 | `ed3k` |
 | 15 | 262 | 13 | 17 | `openft` |
+| 15 | 7508 | 761 | 499 | `ed3k` |
 | 14 | 219 | 13 | 16 | `ares` |
 | 13 | 256 | 13 | 19 | `retroshare` |
 | 9 | 117 | 0 | 13 | `blocks` |
