@@ -133,7 +133,6 @@ module** — that code is part of the gate, not part of what the gate defends. N
 | 24 | 426 | 21 | 18 | `freenet` |
 | 23 | 1105 | 0 | 48 | `soulseek` |
 | 22 | 423 | 0 | 19 | `overnet` |
-| 22 | 1232 | 373 | 56 | `fopnu` |
 | 22 | 458 | 19 | 21 | `i2p` |
 | 21 | 2667 | 815 | 126 | `bittorrent` |
 | 21 | 317 | 14 | 15 | `ipv8` |
@@ -143,6 +142,7 @@ module** — that code is part of the gate, not part of what the gate defends. N
 | 19 | 325 | 29 | 17 | `opennap` |
 | 19 | 1174 | 0 | 63 | `filetopia` |
 | 18 | 535 | 23 | 29 | `syncthing` |
+| 18 | 1232 | 373 | 68 | `fopnu` |
 | 18 | 474 | 22 | 27 | `webtorrent` |
 | 17 | 2743 | 0 | 161 | `winny` |
 | 16 | 486 | 0 | 31 | `share` |
