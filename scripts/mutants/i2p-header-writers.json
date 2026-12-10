@@ -1,0 +1,78 @@
+{
+  "crate": "p2pwire-i2p",
+  "_note": "the header writers and the expiration conversion, none of which the existing twenty-one mutants touch: the seconds-to-millis factor and its direction, write_header's derived format, both write_header_as refusals, every field's byte order in all three formats, the checksum byte, and the type byte.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-i2p/src/lib.rs",
+      "why": "seconds become a hundred milliseconds",
+      "old": "self.expiration.saturating_mul(1000)",
+      "new": "self.expiration.saturating_mul(100)"
+    },
+    {
+      "file": "crates/p2pwire-i2p/src/lib.rs",
+      "why": "a millisecond expiration is multiplied instead",
+      "old": "if self.expiration_is_seconds {",
+      "new": "if !self.expiration_is_seconds {"
+    },
+    {
+      "file": "crates/p2pwire-i2p/src/lib.rs",
+      "why": "a header with only one of size and checksum is standard",
+      "old": "let format = if h.size.is_some() || h.checksum.is_some() {",
+      "new": "let format = if h.size.is_some() && h.checksum.is_some() {"
+    },
+    {
+      "file": "crates/p2pwire-i2p/src/lib.rs",
+      "why": "a header whose units match its format is refused",
+      "old": "if h.expiration_is_seconds != format.seconds() {",
+      "new": "if h.expiration_is_seconds == format.seconds() {"
+    },
+    {
+      "file": "crates/p2pwire-i2p/src/lib.rs",
+      "why": "a half filled standard header is written",
+      "old": "if format.carries_size_and_checksum() != (h.size.is_some() && h.checksum.is_some()) {",
+      "new": "if format.carries_size_and_checksum() != (h.size.is_some() || h.checksum.is_some()) {"
+    },
+    {
+      "file": "crates/p2pwire-i2p/src/lib.rs",
+      "why": "the standard message id is little endian",
+      "old": "out.extend_from_slice(&h.message_id.to_be_bytes());\n            out.extend_from_slice(&h.expiration.to_be_bytes());",
+      "new": "out.extend_from_slice(&h.message_id.to_le_bytes());\n            out.extend_from_slice(&h.expiration.to_be_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-i2p/src/lib.rs",
+      "why": "the standard expiration is little endian",
+      "old": "out.extend_from_slice(&h.expiration.to_be_bytes());\n            out.extend_from_slice(&h.size.unwrap_or(0).to_be_bytes());",
+      "new": "out.extend_from_slice(&h.expiration.to_le_bytes());\n            out.extend_from_slice(&h.size.unwrap_or(0).to_be_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-i2p/src/lib.rs",
+      "why": "the standard size is little endian",
+      "old": "out.extend_from_slice(&h.size.unwrap_or(0).to_be_bytes());",
+      "new": "out.extend_from_slice(&h.size.unwrap_or(0).to_le_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-i2p/src/lib.rs",
+      "why": "the checksum byte is the message type",
+      "old": "out.push(h.checksum.unwrap_or(0));",
+      "new": "out.push(h.msg_type.to_u8());"
+    },
+    {
+      "file": "crates/p2pwire-i2p/src/lib.rs",
+      "why": "the short ntcp2 expiration is little endian",
+      "old": "out.extend_from_slice(&h.message_id.to_be_bytes());\n            out.extend_from_slice(&(h.expiration as u32).to_be_bytes());",
+      "new": "out.extend_from_slice(&h.message_id.to_be_bytes());\n            out.extend_from_slice(&(h.expiration as u32).to_le_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-i2p/src/lib.rs",
+      "why": "the short ssu expiration is little endian",
+      "old": "HeaderFormat::ShortSsu => {\n            out.extend_from_slice(&(h.expiration as u32).to_be_bytes());",
+      "new": "HeaderFormat::ShortSsu => {\n            out.extend_from_slice(&(h.expiration as u32).to_le_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-i2p/src/lib.rs",
+      "why": "the type byte is written as zero",
+      "old": "out.push(h.msg_type.to_u8());",
+      "new": "out.push(0);"
+    }
+  ]
+}
