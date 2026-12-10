@@ -63,16 +63,16 @@ fn a_wrong_wire_type_names_the_type_it_saw() {
 
 #[test]
 fn an_unknown_field_does_not_change_the_kind() {
-    // Field 1 = Ping (6), then field 3 with a value. A decoder that knows this schema must skip
-    // it, not treat it as anything.
+    // Field 1 = Index (1) — deliberately not the kind the mutant would substitute — then field 3
+    // with a value. A decoder that knows this schema must skip it, not treat it as anything.
     let mut header = vec![(1 << 3) | WIRE_VARINT];
-    header.extend_from_slice(&varint_encode(6));
+    header.extend_from_slice(&varint_encode(1));
     header.push((3 << 3) | WIRE_VARINT);
     header.extend_from_slice(&varint_encode(0));
     let mut wire = vec![header.len() as u8, 0];
     wire.extend_from_slice(&header);
     let (back, _) = Message::decode(&wire).expect("decode");
-    assert_eq!(back.kind, MessageType::Ping, "still a ping");
+    assert_eq!(back.kind, MessageType::Index, "still an index");
     assert_eq!(back.compression, Compression::None);
 }
 
