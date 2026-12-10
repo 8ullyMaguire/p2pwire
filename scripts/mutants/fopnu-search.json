@@ -1,6 +1,6 @@
 {
   "crate": "p2pwire-fopnu",
-  "_note": "search.rs, which had a single mutant: the two frames' constants (`SEARCH_HEAD`, `SEARCH_FOOT`, the 16-byte uninterpreted tail), the two prefix lengths — the `a4` form's query starts six bytes later than the `a3` form's — the marker that sits immediately before the counter in both forms, and the minimum-length bound. Every number here is a measured constant over 104 captured query frames, and the module says so.",
+  "_note": "search.rs, which had a single mutant: the two frames' constants (`SEARCH_HEAD`, `SEARCH_FOOT`, the 16-byte uninterpreted tail), the two prefix lengths — the `a4` form's query starts six bytes later than the `a3` form's — the marker that sits immediately before the counter in both forms, and the minimum-length bound. Every number here is a measured constant over 104 captured query frames, and the module says so. One mutant was re-aimed rather than excused: the minimum-length guard's boundary at exactly 40 bytes is unreachable as a difference, because `query_end <= prefix` refuses any frame whose query would be empty — so the mutant that moves that guard is now aimed at the check that decides the case.",
   "mutants": [
     {
       "file": "crates/p2pwire-fopnu/src/search.rs",
@@ -34,9 +34,9 @@
     },
     {
       "file": "crates/p2pwire-fopnu/src/search.rs",
-      "why": "a frame of exactly the minimum is refused",
-      "old": "        if buf.len() < PREFIX_NO_EXT + SEARCH_FOOT.len() + SEARCH_TAIL_LEN {",
-      "new": "        if buf.len() <= PREFIX_NO_EXT + SEARCH_FOOT.len() + SEARCH_TAIL_LEN {"
+      "why": "an empty query is accepted",
+      "old": "if query_end <= prefix {",
+      "new": "if query_end < prefix {"
     },
     {
       "file": "crates/p2pwire-fopnu/src/search.rs",
