@@ -68,9 +68,15 @@ fn the_file_name_is_the_first_name_with_a_known_extension() {
     ]
     .concat();
     let rs = ResultStrings::parse(&pt);
-    // .MP3 is upper case on the wire and must match; the first match wins, so the .txt comes
-    // first even though three names have extensions.
+    // The first match wins, so the .txt is returned even though three names have extensions.
     assert_eq!(rs.likely_file_name(), Some("notes.txt"));
+
+    // And alone, an upper-case extension is still an extension: the compare is lower-cased.
+    // This one has no earlier candidate to hide behind, so it is what distinguishes the case.
+    assert_eq!(
+        ResultStrings::parse(&prefixed("song.MP3")).likely_file_name(),
+        Some("song.MP3")
+    );
 
     // Every extension in the table, at the end of a name.
     for ext in [".mp3", ".mp4", ".mkv", ".m4a", ".avi", ".txt", ".flac"] {
