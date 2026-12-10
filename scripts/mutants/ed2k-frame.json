@@ -1,30 +1,72 @@
 {
   "crate": "p2pwire-ed2k",
+  "_note": "frame.rs beyond the four header mutants: the five-byte header bound, the total's arithmetic, the exact-fit bound, the payload slice, the consumed count, parse_all's advance and re-parse and its reported total, and encode's length byte order and field order.",
   "mutants": [
     {
       "file": "crates/p2pwire-ed2k/src/frame.rs",
-      "why": "the payload length is read big-endian",
-      "old": "    let len = u32::from_le_bytes([buf[1], buf[2], buf[3], buf[4]]) as usize;",
-      "new": "    let len = u32::from_be_bytes([buf[1], buf[2], buf[3], buf[4]]) as usize;"
+      "why": "a five byte header is not enough",
+      "old": "if buf.len() < HEADER_LEN {",
+      "new": "if buf.len() <= HEADER_LEN {"
     },
     {
       "file": "crates/p2pwire-ed2k/src/frame.rs",
-      "why": "the header is four bytes",
-      "old": "pub const HEADER_LEN: usize = 5;",
-      "new": "pub const HEADER_LEN: usize = 4;"
+      "why": "the total forgets the header",
+      "old": "let total = HEADER_LEN + len;",
+      "new": "let total = len;"
     },
     {
       "file": "crates/p2pwire-ed2k/src/frame.rs",
-      "why": "the payload cap is sixty-four megabytes",
-      "old": "pub const MAX_PAYLOAD: usize = 32 * 1024 * 1024;",
-      "new": "pub const MAX_PAYLOAD: usize = 64 * 1024 * 1024;"
+      "why": "a message that exactly fits is refused",
+      "old": "if buf.len() < total {",
+      "new": "if buf.len() <= total {"
     },
     {
       "file": "crates/p2pwire-ed2k/src/frame.rs",
-      "why": "a get-sources request is a search request",
-      "old": "    pub const OP_GETSOURCES: u8 = 0x19;",
-      "new": "    pub const OP_GETSOURCES: u8 = 0x16;"
+      "why": "the payload includes the header",
+      "old": "Message { opcode, payload: buf[HEADER_LEN..total].to_vec() },",
+      "new": "Message { opcode, payload: buf[..total].to_vec() },"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/frame.rs",
+      "why": "the consumed count is the header only",
+      "old": "Message { opcode, payload: buf[HEADER_LEN..total].to_vec() },\n        total,",
+      "new": "Message { opcode, payload: buf[HEADER_LEN..total].to_vec() },\n        HEADER_LEN,"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/frame.rs",
+      "why": "parse_all advances by one byte per message",
+      "old": "at += used;",
+      "new": "at += 1;"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/frame.rs",
+      "why": "parse_all always parses the front of the buffer",
+      "old": "while let Some((m, used)) = parse(&buf[at..])? {",
+      "new": "while let Some((m, used)) = parse(buf)? {"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/frame.rs",
+      "why": "the length is written big endian",
+      "old": "out.extend_from_slice(&(payload.len() as u32).to_le_bytes());",
+      "new": "out.extend_from_slice(&(payload.len() as u32).to_be_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/frame.rs",
+      "why": "the opcode is written after the length",
+      "old": "out.push(opcode);\n    out.extend_from_slice(&(payload.len() as u32).to_le_bytes());",
+      "new": "out.extend_from_slice(&(payload.len() as u32).to_le_bytes());\n    out.push(opcode);"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/frame.rs",
+      "why": "a length at the cap is refused",
+      "old": "if len > MAX_PAYLOAD {",
+      "new": "if len >= MAX_PAYLOAD {"
+    },
+    {
+      "file": "crates/p2pwire-ed2k/src/frame.rs",
+      "why": "parse_all consumes the whole buffer",
+      "old": "Ok((out, at))",
+      "new": "Ok((out, buf.len()))"
     }
-  ],
-  "test": "frame_rules"
+  ]
 }
