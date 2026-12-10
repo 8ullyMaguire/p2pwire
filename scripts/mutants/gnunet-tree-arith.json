@@ -1,0 +1,78 @@
+{
+  "crate": "p2pwire-gnunet",
+  "_note": "the gnunet tree arithmetic, transcribed from fs_tree.c: compute_depth's starting depth, its first level's size and its strict comparison; tree_compute_tree_size's level count; calculate_block_size's offset bound, its inode level, its last-block truncation in both directions, its subtree level, its overflow guard, and div_ceil against truncating division.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-gnunet/src/lib.rs",
+      "why": "a depth of one is the minimum, but zero is reported",
+      "old": "let mut depth = 1u32;",
+      "new": "let mut depth = 0u32;"
+    },
+    {
+      "file": "crates/p2pwire-gnunet/src/lib.rs",
+      "why": "a depth one tree covers two blocks",
+      "old": "let mut fl = DBLOCK_SIZE as u64;",
+      "new": "let mut fl = 2 * DBLOCK_SIZE as u64;"
+    },
+    {
+      "file": "crates/p2pwire-gnunet/src/lib.rs",
+      "why": "a file of exactly one block is depth two",
+      "old": "while fl < flen {",
+      "new": "while fl <= flen {"
+    },
+    {
+      "file": "crates/p2pwire-gnunet/src/lib.rs",
+      "why": "each level adds two to the depth",
+      "old": "depth += 1;",
+      "new": "depth += 2;"
+    },
+    {
+      "file": "crates/p2pwire-gnunet/src/lib.rs",
+      "why": "the tree size skips its first level",
+      "old": "for _ in 0..depth {\n        rsize = rsize.saturating_mul(CHK_PER_INODE);",
+      "new": "for _ in 1..depth {\n        rsize = rsize.saturating_mul(CHK_PER_INODE);"
+    },
+    {
+      "file": "crates/p2pwire-gnunet/src/lib.rs",
+      "why": "an offset at the end still holds a block",
+      "old": "if offset >= fsize {\n        return 0;",
+      "new": "if offset > fsize {\n        return 0;"
+    },
+    {
+      "file": "crates/p2pwire-gnunet/src/lib.rs",
+      "why": "a depth of zero is the inode level",
+      "old": "if depth == 0 {\n        let ret = DBLOCK_SIZE as u64;",
+      "new": "if depth <= 1 {\n        let ret = DBLOCK_SIZE as u64;"
+    },
+    {
+      "file": "crates/p2pwire-gnunet/src/lib.rs",
+      "why": "the last full block is truncated",
+      "old": "if offset + ret > fsize {",
+      "new": "if offset + ret >= fsize {"
+    },
+    {
+      "file": "crates/p2pwire-gnunet/src/lib.rs",
+      "why": "the subtree size is taken one level too high",
+      "old": "let rsize = tree_compute_tree_size(depth - 1);",
+      "new": "let rsize = tree_compute_tree_size(depth);"
+    },
+    {
+      "file": "crates/p2pwire-gnunet/src/lib.rs",
+      "why": "the overflow guard on the end is dropped",
+      "old": "if epos < offset || epos > fsize {",
+      "new": "if epos > fsize {"
+    },
+    {
+      "file": "crates/p2pwire-gnunet/src/lib.rs",
+      "why": "a partial subtree loses its last checksum",
+      "old": "let chks = (epos - offset).div_ceil(rsize);",
+      "new": "let chks = (epos - offset) / rsize;"
+    },
+    {
+      "file": "crates/p2pwire-gnunet/src/lib.rs",
+      "why": "a full block is reported as a short one",
+      "old": "if offset + ret > fsize {",
+      "new": "if offset + ret < fsize {"
+    }
+  ]
+}
