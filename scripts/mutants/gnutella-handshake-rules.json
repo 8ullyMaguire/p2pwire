@@ -1,0 +1,78 @@
+{
+  "crate": "p2pwire-gnutella",
+  "_note": "handshake.rs, the rule list the module documents: whitespace rules for repeated fields and continuations, case-insensitive lookup, the header-line cap, tab continuation, name trimming, the carriage return, the offset take_line reports, the 0.4 fallback, the three-digit status code, and the response line with no reason.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-gnutella/src/handshake.rs",
+      "why": "a repeated field is comma-joined without a space",
+      "old": "                v.push_str(\", \");",
+      "new": "                v.push_str(\",\");"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/handshake.rs",
+      "why": "a repeated field overwrites the first",
+      "old": "                v.push_str(\", \");\n                v.push_str(value);\n                return;",
+      "new": "                *v = value.to_string();\n                return;"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/handshake.rs",
+      "why": "field lookup is case sensitive",
+      "old": "            .find(|(n, _)| n.eq_ignore_ascii_case(name))",
+      "new": "            .find(|(n, _)| n == name)"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/handshake.rs",
+      "why": "a continuation with no field is not an error",
+      "old": "        let Some((_, v)) = self.fields.last_mut() else {\n            return Err(GnuError::UnexpectedContinuation);\n        };",
+      "new": "        if self.fields.is_empty() {\n            return Ok(());\n        }"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/handshake.rs",
+      "why": "a block may hold one line past the cap",
+      "old": "            if lines > MAX_HEADER_LINES {",
+      "new": "            if lines >= MAX_HEADER_LINES {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/handshake.rs",
+      "why": "a tab does not continue a field",
+      "old": "            if line[0] == b' ' || line[0] == b'\\t' {",
+      "new": "            if line[0] == b' ' {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/handshake.rs",
+      "why": "a header name keeps the space before its colon",
+      "old": "            let name = String::from_utf8_lossy(trim_end(&line[..colon])).into_owned();",
+      "new": "            let name = String::from_utf8_lossy(&line[..colon]).into_owned();"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/handshake.rs",
+      "why": "a carriage return is part of the line",
+      "old": "    if end > 0 && rest[end - 1] == b'\\r' {",
+      "new": "    if end > 0 && rest[end - 1] == 0xff {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/handshake.rs",
+      "why": "the line offset is relative to the slice",
+      "old": "    Ok(Some((&rest[..end], from + nl + 1)))",
+      "new": "    Ok(Some((&rest[..end], nl + 1)))"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/handshake.rs",
+      "why": "the fallback version is one point four",
+      "old": "pub const FALLBACK_VERSION: (u16, u16) = (0, 4);",
+      "new": "pub const FALLBACK_VERSION: (u16, u16) = (1, 4);"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/handshake.rs",
+      "why": "a two digit status code is accepted",
+      "old": "        if digits.len() != 3 {",
+      "new": "        if digits.len() != 2 {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/handshake.rs",
+      "why": "an empty reason still costs its space",
+      "old": "                    out.extend_from_slice(format!(\"GNUTELLA/{major}.{minor} {code}\\r\\n\").as_bytes());",
+      "new": "                    out.extend_from_slice(format!(\"GNUTELLA/{major}.{minor} {code} \\r\\n\").as_bytes());"
+    }
+  ]
+}
