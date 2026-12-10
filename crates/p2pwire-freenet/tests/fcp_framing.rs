@@ -93,3 +93,20 @@ fn a_declared_length_past_the_cap_is_refused_before_the_bytes_arrive() {
         "at the cap the length is legal and only the bytes are missing"
     );
 }
+
+#[test]
+fn a_payload_with_no_length_field_still_names_one() {
+    // The fields are public, so a caller can build this state directly and bypass
+    // `with_payload`. The encoder still has to write a length the peer's parser looks for.
+    let m = Message {
+        name: "ClientPut".to_string(),
+        fields: vec![("URI".to_string(), "KSK@x".to_string())],
+        payload: vec![4, 5],
+        length_field: None,
+    };
+    let text = String::from_utf8(m.encode()).expect("text");
+    assert!(
+        text.contains("DataLength=2\nData\n"),
+        "the default name, not a misspelling: {text:?}"
+    );
+}

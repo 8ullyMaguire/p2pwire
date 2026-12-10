@@ -1,6 +1,6 @@
 {
   "crate": "p2pwire-freenet",
-  "_note": "FCP 2.0 framing beyond the eighteen counters: the name's line ending, the hand-written length field in both spellings, the field separator, both markers' newlines, the default length field name, the blank-line skip, the exact-match markers, the bare DataLength lookup, both payload bounds inclusive, the payload offset, the consumed count, and the mixed-line-ending rule.",
+  "_note": "FCP 2.0 framing beyond the eighteen counters: the name's line ending, the hand-written length field in both spellings, the field separator, both markers' newlines, the default length field name, the blank-line skip, the exact-match markers, the bare DataLength lookup, both payload bounds inclusive, the payload offset, the consumed count, and the mixed-line-ending rule. One mutant was deleted as equivalent: skipping a leading CRLF one byte at a time instead of two changes nothing, because the loop's next iteration then sees the bare LF and its own arm consumes it, so both variants start the message at the same offset. Verified by hand-applying it.",
   "mutants": [
     {
       "file": "crates/p2pwire-freenet/src/lib.rs",
@@ -37,12 +37,6 @@
       "why": "the data marker has no newline",
       "old": "bytes.extend_from_slice(b\"Data\\n\");",
       "new": "bytes.extend_from_slice(b\"Data\");"
-    },
-    {
-      "file": "crates/p2pwire-freenet/src/lib.rs",
-      "why": "a leading CRLF is skipped one byte at a time",
-      "old": "if rest.starts_with(b\"\\r\\n\") {\n                start += 2;\n            }",
-      "new": "if rest.starts_with(b\"\\r\\n\") {\n                start += 1;\n            }"
     },
     {
       "file": "crates/p2pwire-freenet/src/lib.rs",
