@@ -127,7 +127,6 @@ module** — that code is part of the gate, not part of what the gate defends. N
 | — | 307 | 84 | 0 | `fixtures` |
 | 28 | 2501 | 0 | 88 | `gnutella2` |
 | 18 | 2667 | 815 | 149 | `bittorrent` |
-| 18 | 474 | 22 | 27 | `webtorrent` |
 | 17 | 736 | 0 | 43 | `tox` |
 | 16 | 1204 | 31 | 73 | `gnutella` |
 | 16 | 843 | 0 | 52 | `hypercore` |
@@ -145,6 +144,7 @@ module** — that code is part of the gate, not part of what the gate defends. N
 | 14 | 219 | 13 | 16 | `ares` |
 | 13 | 256 | 13 | 19 | `retroshare` |
 | 13 | 426 | 21 | 32 | `freenet` |
+| 13 | 474 | 22 | 37 | `webtorrent` |
 | 13 | 535 | 23 | 42 | `syncthing` |
 | 12 | 423 | 0 | 34 | `overnet` |
 | 12 | 570 | 361 | 46 | `ed2k` |
