@@ -1,30 +1,60 @@
 {
   "crate": "p2pwire-bittorrent",
-  "test": "bencode_rules",
+  "_note": "bencode.rs's canonical-form rules, which four SHA-1 mutants never touched: the shortest spelling of a length (`0:` is legal, `05:` is not), a string that ends exactly at the buffer end (the inclusive bound), MAX_DEPTH's boundary and its value, `-0` refused while `-1` is legal, the accumulated-magnitude trick that makes i64::MIN representable, and dictionary keys ordered by raw bytes.",
   "mutants": [
     {
       "file": "crates/p2pwire-bittorrent/src/bencode.rs",
-      "why": "a leading zero in a string length is accepted",
-      "old": "        if digits.len() > 1 && digits[0] == b'0' {",
-      "new": "        if false {"
+      "why": "a zero length string is not canonical",
+      "old": "        if digits.len() > 1 && digits[0] == b'0' {\n            return Err(DecodeError::NonCanonicalLength);",
+      "new": "        if digits.len() > 0 && digits[0] == b'0' {\n            return Err(DecodeError::NonCanonicalLength);"
     },
     {
       "file": "crates/p2pwire-bittorrent/src/bencode.rs",
-      "why": "the length base is nine",
-      "old": "            len = len\n                .checked_mul(10)",
-      "new": "            len = len\n                .checked_mul(9)"
-    },
-    {
-      "file": "crates/p2pwire-bittorrent/src/bencode.rs",
-      "why": "a string may run one byte past the buffer",
+      "why": "a string ending exactly at the buffer end is truncated",
       "old": "        if end > self.buf.len() {",
-      "new": "        if end > self.buf.len() + 1 {"
+      "new": "                if end >= self.buf.len() {"
     },
     {
       "file": "crates/p2pwire-bittorrent/src/bencode.rs",
-      "why": "the sign of a negative integer is dropped",
-      "old": "        acc = acc.checked_neg().ok_or(DecodeError::IntegerOverflow)?;",
-      "new": "        acc = acc;"
+      "why": "a value at exactly MAX_DEPTH is too deep",
+      "old": "        if self.depth > MAX_DEPTH {",
+      "new": "                if self.depth >= MAX_DEPTH {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/bencode.rs",
+      "why": "the depth limit is 255",
+      "old": "pub const MAX_DEPTH: usize = 256;",
+      "new": "pub const MAX_DEPTH: usize = 255;"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/bencode.rs",
+      "why": "negative one is negative zero",
+      "old": "    if neg && digits == b\"0\" {",
+      "new": "        if neg && digits == b\"1\" {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/bencode.rs",
+      "why": "a two digit leading zero is canonical",
+      "old": "    if digits.len() > 1 && digits[0] == b'0' {\n        return Err(DecodeError::NonCanonicalInteger);",
+      "new": "    if digits.len() > 2 && digits[0] == b'0' {\n        return Err(DecodeError::NonCanonicalInteger);"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/bencode.rs",
+      "why": "the magnitude is accumulated upwards",
+      "old": "            .and_then(|n| n.checked_sub(digit))",
+      "new": "                        .and_then(|n| n.checked_add(digit))"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/bencode.rs",
+      "why": "a positive integer is negated too",
+      "old": "    if !neg {",
+      "new": "        if neg {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/bencode.rs",
+      "why": "a key greater than its predecessor is sorted",
+      "old": "                                    std::cmp::Ordering::Greater => {",
+      "new": "                                                                        std::cmp::Ordering::Less => {"
     }
   ]
 }
