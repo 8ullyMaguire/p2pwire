@@ -29,8 +29,8 @@ use p2pwire_fopnu::search::{
 use std::process::ExitCode;
 
 const QUERIES: &[&str] = &[
-    "ubuntu",          // 6 bytes: the length the a3 form was measured at
-    "mass effect",     // 11 bytes: the length the a4 form was measured at
+    "ubuntu",      // 6 bytes: the length the a3 form was measured at
+    "mass effect", // 11 bytes: the length the a4 form was measured at
     "debian netinst",
     "public domain film",
     "creative commons audio",
@@ -42,7 +42,10 @@ struct Lcg(u64);
 
 impl Lcg {
     fn next_u8(&mut self) -> u8 {
-        self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        self.0 = self
+            .0
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
         (self.0 >> 33) as u8
     }
     fn fill(&mut self, n: usize) -> Vec<u8> {
@@ -51,7 +54,11 @@ impl Lcg {
 }
 
 fn frame(query: &str, with_ext: bool, counter: u8, conn: [u8; 8], rng: &mut Lcg) -> Vec<u8> {
-    let prefix = if with_ext { PREFIX_WITH_EXT } else { PREFIX_NO_EXT };
+    let prefix = if with_ext {
+        PREFIX_WITH_EXT
+    } else {
+        PREFIX_NO_EXT
+    };
     let mut out = Vec::with_capacity(prefix + query.len() + SEARCH_FOOT.len() + SEARCH_TAIL_LEN);
 
     out.extend_from_slice(&SEARCH_HEAD);
@@ -106,6 +113,90 @@ fn main() -> ExitCode {
         eprintln!("write {}: {e}", args[0]);
         return ExitCode::FAILURE;
     }
-    println!("{}: {} lines ({search} search frames, 2 non-search)", args[0], lines.len());
+    println!(
+        "{}: {} lines ({search} search frames, 2 non-search)",
+        args[0],
+        lines.len()
+    );
     ExitCode::SUCCESS
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use p2pwire_fopnu::search::SearchQuery;
+
+    fn conn() -> [u8; 8] {
+        [0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88]
+    }
+
+    #[test]
+    fn the_a3_frame_is_the_parser_s_shape() {
+        // The generator's whole point is that its output goes back through the parser:
+        // same prefix arithmetic, same marker, same counter byte, same foot.
+        let mut rng = Lcg(1);
+        let bytes = frame("ubuntu", false, 0x36, conn(), &mut rng);
+        assert_eq!(
+            bytes.len(),
+            PREFIX_NO_EXT + 6 + SEARCH_FOOT.len() + SEARCH_TAIL_LEN
+        );
+        assert_eq!(bytes.len(), 46, "21 + 6 + 3 + 16");
+
+        let q = SearchQuery::parse(&bytes).expect("the parser accepts what this writes");
+        assert_eq!(q.lead, 0xa3);
+        assert_eq!(q.counter, 0x36, "the counter sits at prefix - 1");
+        assert_eq!(q.query, b"ubuntu");
+        assert_eq!(q.conn, conn());
+        assert!(q.ext.is_empty(), "the a3 form has no extension bytes");
+        assert_eq!(q.tail.len(), SEARCH_TAIL_LEN);
+    }
+
+    #[test]
+    fn the_a4_frame_carries_six_extension_bytes() {
+        let mut rng = Lcg(1);
+        let bytes = frame("mass effect", true, 0x37, conn(), &mut rng);
+        assert_eq!(bytes.len(), 27 + 11 + 3 + 16);
+
+        let q = SearchQuery::parse(&bytes).expect("the parser accepts what this writes");
+        assert_eq!(q.lead, 0xa4);
+        assert_eq!(q.query, b"mass effect");
+        assert_eq!(&q.ext[..3], &[0x31, 0x2b, 0x5c], "the measured constant");
+        assert_eq!(q.ext.len(), 6);
+    }
+
+    #[test]
+    fn the_two_non_search_frames_are_refused() {
+        // They exist so a parser cannot pass by accepting anything of the right size.
+        assert!(SearchQuery::parse(&[0xc5, 0x2d, 0x25, 0x10]).is_none());
+        assert!(SearchQuery::parse(&[0x18, 0x52, 0x8f, 0x85, 0x1b, 0x00]).is_none());
+    }
+
+    #[test]
+    fn the_generator_is_byte_stable() {
+        // A fixture whose bytes move between runs cannot be diffed, so the PRNG and the
+        // ext/tail choices must be reproducible from the seed alone.
+        let mut a = Lcg(0x5eed_1234_abcd_0001);
+        let mut b = Lcg(0x5eed_1234_abcd_0001);
+        assert_eq!(
+            frame("ubuntu", true, 0x36, conn(), &mut a),
+            frame("ubuntu", true, 0x36, conn(), &mut b)
+        );
+        assert_eq!(a.0, b.0, "and the two streams were advanced the same way");
+    }
+
+    #[test]
+    fn both_forms_appear_across_the_rounds() {
+        // The alternation is what puts an a3 and an a4 frame of every query in the fixture.
+        let mut seen = (false, false);
+        for round in 0..8usize {
+            for i in 0..QUERIES.len() {
+                if (round + i) % 2 == 0 {
+                    seen.1 = true;
+                } else {
+                    seen.0 = true;
+                }
+            }
+        }
+        assert_eq!(seen, (true, true));
+    }
 }

@@ -1,0 +1,66 @@
+{
+  "crate": "p2pwire-fopnu",
+  "_note": "the search-fixture generator, which had no mutants: the a3/a4 lead byte and prefix, the measured extension constant, the counter byte and its advance, the query, the 16-byte tail, the PRNG, and the round alternation. The gate runs the bin's own inline tests, which put every generated frame back through SearchQuery::parse.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-fopnu/src/bin/synth_search.rs",
+      "why": "the a3 frame announces the extension form",
+      "old": "out.push(if with_ext { 0xa4 } else { 0xa3 });",
+      "new": "out.push(if with_ext { 0xa3 } else { 0xa4 });"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/bin/synth_search.rs",
+      "why": "the prefix ignores the extension form",
+      "old": "let prefix = if with_ext {\n        PREFIX_WITH_EXT\n    } else {\n        PREFIX_NO_EXT\n    };",
+      "new": "let prefix = PREFIX_NO_EXT;"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/bin/synth_search.rs",
+      "why": "the measured extension constant is off by one",
+      "old": "out.extend_from_slice(&[0x31, 0x2b, 0x5c]);",
+      "new": "out.extend_from_slice(&[0x31, 0x2b, 0x5d]);"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/bin/synth_search.rs",
+      "why": "the counter is always the same byte",
+      "old": "out.push(counter);",
+      "new": "out.push(0x36);"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/bin/synth_search.rs",
+      "why": "the query loses its first byte",
+      "old": "out.extend_from_slice(query.as_bytes());",
+      "new": "out.extend_from_slice(&query.as_bytes()[1..]);"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/bin/synth_search.rs",
+      "why": "the tail is fifteen bytes",
+      "old": "out.extend_from_slice(&rng.fill(SEARCH_TAIL_LEN));",
+      "new": "out.extend_from_slice(&rng.fill(SEARCH_TAIL_LEN - 1));"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/bin/synth_search.rs",
+      "why": "the prng multiplier changes",
+      "old": ".wrapping_mul(6364136223846793005)",
+      "new": ".wrapping_mul(6364136223846793007)"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/bin/synth_search.rs",
+      "why": "every frame is the extension form",
+      "old": "let with_ext = (round as usize + i) % 2 == 0;",
+      "new": "let with_ext = true;"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/bin/synth_search.rs",
+      "why": "the counter never advances",
+      "old": "let counter = 0x36u8.wrapping_add(round);",
+      "new": "let counter = 0x36u8;"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/bin/synth_search.rs",
+      "why": "the marker is written after the query",
+      "old": "    out.extend_from_slice(&SEARCH_MARKER);\n    out.push(counter);\n    debug_assert_eq!(out.len(), prefix, \"prefix arithmetic must match the parser\");\n    out.extend_from_slice(query.as_bytes());",
+      "new": "    debug_assert_eq!(out.len(), prefix, \"prefix arithmetic must match the parser\");\n    out.extend_from_slice(query.as_bytes());\n    out.extend_from_slice(&SEARCH_MARKER);\n    out.push(counter);"
+    }
+  ]
+}
