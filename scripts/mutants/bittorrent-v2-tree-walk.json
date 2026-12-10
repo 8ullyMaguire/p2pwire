@@ -1,0 +1,84 @@
+{
+  "crate": "p2pwire-bittorrent",
+  "_note": "the BEP 52 file tree walk, which had no mutants: the four path-element refusals (empty, dot, dotdot, slash, nul), the file-with-siblings rule, the root-is-a-file test, a zero-length file being legal, the 32-byte root, and the path assembly.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-bittorrent/src/v2.rs",
+      "why": "a parent directory element is accepted",
+      "old": "if name.is_empty() || name == \".\" || name == \"..\" || name.contains('/') || name.contains('\\0') {",
+      "new": "if name.is_empty() || name == \".\" || name.contains('/') || name.contains('\\0') {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/v2.rs",
+      "why": "an empty path element is accepted",
+      "old": "if name.is_empty() || name == \".\" || name == \"..\" || name.contains('/') || name.contains('\\0') {",
+      "new": "if name == \".\" || name == \"..\" || name.contains('/') || name.contains('\\0') {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/v2.rs",
+      "why": "an element may contain a slash",
+      "old": "if name.is_empty() || name == \".\" || name == \"..\" || name.contains('/') || name.contains('\\0') {",
+      "new": "if name.is_empty() || name == \".\" || name == \"..\" || name.contains('\\\\') || name.contains('\\0') {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/v2.rs",
+      "why": "an element may contain a nul",
+      "old": "if name.is_empty() || name == \".\" || name == \"..\" || name.contains('/') || name.contains('\\0') {",
+      "new": "if name.is_empty() || name == \".\" || name == \"..\" || name.contains('/') {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/v2.rs",
+      "why": "a file may keep one sibling",
+      "old": "if pairs.len() > 1 {",
+      "new": "if pairs.len() > 2 {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/v2.rs",
+      "why": "a root file is only recognised by its pieces root",
+      "old": "k.is_empty() && matches!(v, Value::Dict(d) if d.iter().any(|(k2, _)| k2.as_slice() == b\"length\"))",
+      "new": "k.is_empty() && matches!(v, Value::Dict(d) if d.iter().any(|(k2, _)| k2.as_slice() == b\"pieces root\"))"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/v2.rs",
+      "why": "a zero length file is refused",
+      "old": "Some((_, Value::Int(n))) if *n >= 0 => *n as u64,",
+      "new": "Some((_, Value::Int(n))) if *n > 0 => *n as u64,"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/v2.rs",
+      "why": "a thirty one byte root is accepted",
+      "old": "Some((_, Value::Bytes(b))) if b.len() == 32 => {",
+      "new": "Some((_, Value::Bytes(b))) if b.len() >= 31 => {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/v2.rs",
+      "why": "a malformed root is ignored",
+      "old": "Some(_) => return Err(TreeError::BadRoot(path.join(\"/\"))),",
+      "new": "Some(_) => None,"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/v2.rs",
+      "why": "the properties dict ends the directory walk",
+      "old": "if name.is_empty() {\n            continue;\n        }",
+      "new": "if name.is_empty() {\n            break;\n        }"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/v2.rs",
+      "why": "the top level element is dropped from the path",
+      "old": "walk_node(node, vec![name], &mut out)?;",
+      "new": "walk_node(node, Vec::new(), &mut out)?;"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/v2.rs",
+      "why": "the path is built backwards",
+      "old": "sub.push(name);",
+      "new": "sub.insert(0, name);"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/v2.rs",
+      "why": "a nested path element is not checked",
+      "old": "        check_path_element(&name)?;\n        let mut sub = path.clone();",
+      "new": "        let mut sub = path.clone();"
+    }
+  ]
+}
