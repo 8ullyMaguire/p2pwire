@@ -1,66 +1,72 @@
 {
   "crate": "p2pwire-bittorrent",
-  "_note": "v2.rs (BEP 52), which had a single mutant: the merkle padding (leaves are zero *hashes*, a lone node is combined on the right), the piece layer's short-tail piece, the zero-length file that has no root at all, and the file-tree rules — the root may not be a file, '/' and NUL are refused in a path element, a zero-length file is legal, and a `pieces root` is exactly 32 bytes.",
+  "_note": "the BEP 52 tree's arithmetic beyond the eleven existing mutants: the pad between pieces, the one-piece boundary in both branches, a piece's leaf width and padding, the small-file layer's power of two, the piece layer's chunking, the odd-layer balance, a parent's child order, a lone node's hash, and the fold itself.",
   "mutants": [
     {
       "file": "crates/p2pwire-bittorrent/src/v2.rs",
-      "why": "an empty file has a zero root",
-      "old": "pub fn merkle_root(data: &[u8], piece_length: usize) -> Option<[u8; 32]> {\n\tif data.is_empty() {\n\t\treturn None;\n\t}",
-      "new": "pub fn merkle_root(data: &[u8], piece_length: usize) -> Option<[u8; 32]> {\n\tif data.is_empty() {\n\t\treturn Some([0u8; 32]);\n\t}"
+      "why": "the pad is the zero hash and not the zero piece",
+      "old": "let pad = root_of(vec![[0u8; 32]; blocks_per_piece]);",
+      "new": "let pad = [0u8; 32];"
     },
     {
       "file": "crates/p2pwire-bittorrent/src/v2.rs",
-      "why": "an empty piece layer has one zero root",
-      "old": "pub fn piece_layer(data: &[u8], piece_length: usize) -> Vec<u8> {\n\tif data.is_empty() {\n\t\treturn Vec::new();\n\t}",
-      "new": "pub fn piece_layer(data: &[u8], piece_length: usize) -> Vec<u8> {\n\tif data.is_empty() {\n\t\treturn vec![0u8; 32];\n\t}"
+      "why": "a file of exactly one piece is balanced",
+      "old": "if data.len() <= piece_length {\n\t\treturn roots.first().copied();\n\t}",
+      "new": "if data.len() < piece_length {\n\t\treturn roots.first().copied();\n\t}"
     },
     {
       "file": "crates/p2pwire-bittorrent/src/v2.rs",
-      "why": "the short tail piece is dropped",
-      "old": "\tfor piece in data.chunks(piece_length) {",
-      "new": "\tfor piece in data.chunks_exact(piece_length) {"
+      "why": "a piece has one leaf whatever its length",
+      "old": "let mut leaves: Vec<[u8; 32]> = piece.chunks(BLOCK_SIZE).map(sha256).collect();",
+      "new": "let mut leaves: Vec<[u8; 32]> = piece.chunks(piece_length).map(sha256).collect();"
     },
     {
       "file": "crates/p2pwire-bittorrent/src/v2.rs",
-      "why": "a parent combines the left child twice",
-      "old": "                buf[32..].copy_from_slice(r);",
-      "new": "                buf[32..].copy_from_slice(l);"
+      "why": "a piece is padded twice over",
+      "old": "leaves.resize(blocks_per_piece, [0u8; 32]);\n\troot_of(leaves)",
+      "new": "leaves.resize(blocks_per_piece * 2, [0u8; 32]);\n\troot_of(leaves)"
     },
     {
       "file": "crates/p2pwire-bittorrent/src/v2.rs",
-      "why": "a lone node is padded on the left",
-      "old": "                buf[..32].copy_from_slice(only);",
-      "new": "                buf[32..].copy_from_slice(only);"
+      "why": "the small file layer is not padded",
+      "old": "let target = leaves.len().next_power_of_two();",
+      "new": "let target = leaves.len();"
     },
     {
       "file": "crates/p2pwire-bittorrent/src/v2.rs",
-      "why": "the file tree root may itself be a file",
-      "old": "    if pairs.iter().any(|(k, v)| {",
-      "new": "    if pairs.iter().all(|(k, v)| {"
+      "why": "the small file branch takes a full piece only",
+      "old": "if data.len() <= piece_length {\n\t\t// The reference",
+      "new": "if data.len() < piece_length {\n\t\t// The reference"
     },
     {
       "file": "crates/p2pwire-bittorrent/src/v2.rs",
-      "why": "a backslash is refused instead of a slash",
-      "old": "    if name.is_empty() || name == \".\" || name == \"..\" || name.contains('/') || name.contains('\\0') {",
-      "new": "    || name.contains('\\\\') || name.contains('\\0')"
+      "why": "the piece layer pairs two pieces at a time",
+      "old": "for piece in data.chunks(piece_length) {",
+      "new": "for piece in data.chunks(piece_length * 2) {"
     },
     {
       "file": "crates/p2pwire-bittorrent/src/v2.rs",
-      "why": "a nul is allowed and a space is not",
-      "old": "    if name.is_empty() || name == \".\" || name == \"..\" || name.contains('/') || name.contains('\\0') {",
-      "new": "    || name.contains(' ')"
+      "why": "an odd layer is balanced with its own first root",
+      "old": "layer.push([0u8; 32]);",
+      "new": "layer.push(layer[0]);"
     },
     {
       "file": "crates/p2pwire-bittorrent/src/v2.rs",
-      "why": "a zero length file is refused",
-      "old": "            Some((_, Value::Int(n))) if *n >= 0 => *n as u64,",
-      "new": "            Some((_, Value::Int(n))) if *n > 0 => *n as u64,"
+      "why": "a parent puts the right child on the left",
+      "old": "buf[..32].copy_from_slice(l);\n                buf[32..].copy_from_slice(r);",
+      "new": "buf[..32].copy_from_slice(r);\n                buf[32..].copy_from_slice(l);"
     },
     {
       "file": "crates/p2pwire-bittorrent/src/v2.rs",
-      "why": "a long pieces root is accepted",
-      "old": "            Some((_, Value::Bytes(b))) if b.len() == 32 => {",
-      "new": "            Some((_, Value::Bytes(b))) if b.len() >= 32 => {"
+      "why": "a lone node is not hashed",
+      "old": "[only] => {\n                let mut buf = [0u8; 64];\n                buf[..32].copy_from_slice(only);\n                sha256(&buf)\n            }",
+      "new": "[only] => *only,"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/v2.rs",
+      "why": "a piece root hashes its leaves concatenated",
+      "old": "leaves.resize(blocks_per_piece, [0u8; 32]);\n\troot_of(leaves)",
+      "new": "leaves.resize(blocks_per_piece, [0u8; 32]);\n\tsha256(&leaves.concat())"
     }
   ]
 }
