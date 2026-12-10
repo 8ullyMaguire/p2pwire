@@ -144,10 +144,10 @@ module** — that code is part of the gate, not part of what the gate defends. N
 | 18 | 535 | 23 | 29 | `syncthing` |
 | 18 | 474 | 22 | 27 | `webtorrent` |
 | 16 | 1232 | 373 | 76 | `fopnu` |
-| 16 | 2743 | 0 | 170 | `winny` |
 | 16 | 486 | 0 | 31 | `share` |
 | 16 | 500 | 18 | 32 | `ipfs` |
 | 15 | 262 | 13 | 17 | `openft` |
+| 15 | 2743 | 0 | 180 | `winny` |
 | 15 | 7508 | 761 | 499 | `ed3k` |
 | 15 | 570 | 361 | 39 | `ed2k` |
 | 14 | 219 | 13 | 16 | `ares` |
