@@ -126,12 +126,12 @@ module** — that code is part of the gate, not part of what the gate defends. N
 |---|---|---|---|---|
 | — | 307 | 84 | 0 | `fixtures` |
 | 39 | 2501 | 0 | 64 | `gnutella2` |
-| 26 | 2645 | 738 | 102 | `bittorrent` |
 | 25 | 379 | 13 | 15 | `gnunet` |
 | 24 | 366 | 12 | 15 | `nntp` |
 | 24 | 1204 | 31 | 50 | `gnutella` |
 | 24 | 736 | 0 | 31 | `tox` |
 | 24 | 426 | 21 | 18 | `freenet` |
+| 23 | 2667 | 815 | 114 | `bittorrent` |
 | 23 | 1105 | 0 | 48 | `soulseek` |
 | 22 | 423 | 0 | 19 | `overnet` |
 | 22 | 1232 | 373 | 56 | `fopnu` |
