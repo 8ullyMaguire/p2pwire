@@ -13,10 +13,36 @@
 //! client's streams inflate here.
 
 /// Hex decoding, exposed for the fixtures in this crate's tests.
+///
+/// An odd number of digits is a panic rather than a silent drop of the last nibble: a
+/// fixture whose hex lost a character would otherwise be compared against a shorter body
+/// and pass, which is the one failure a fixture must not have.
 pub fn unhex_pub(s: &str) -> Vec<u8> {
+    assert!(
+        s.len() % 2 == 0,
+        "odd number of hex digits ({}) in a fixture string",
+        s.len()
+    );
     (0..s.len() / 2)
         .map(|i| u8::from_str_radix(&s[i * 2..i * 2 + 2], 16).expect("hex"))
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_odd_number_of_hex_digits_is_refused() {
+        assert_eq!(unhex_pub("6162"), vec![0x61, 0x62]);
+        let err = std::panic::catch_unwind(|| unhex_pub("616")).expect_err("must refuse");
+        let msg = err
+            .downcast_ref::<String>()
+            .map(String::as_str)
+            .or_else(|| err.downcast_ref::<&str>().copied())
+            .unwrap_or("");
+        assert!(msg.contains("odd number of hex digits"), "got {msg}");
+    }
 }
 
 /// A zlib body could not be produced or read.

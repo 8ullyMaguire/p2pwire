@@ -1,13 +1,7 @@
 {
   "crate": "p2pwire-filetopia",
-  "_note": "the body codec wrapper, which had no mutants because almost all of it is flate2 plumbing: the fixture hex decoder, the compression level, and the place this crate decides what a caller is told when a stream fails. The probe that established the truncation claim -- cuts of 1, 2, 3, 5 and 8 bytes, a flipped adler, and garbage, all refused with a reason -- is folded into this gate's baseline.",
+  "_note": "the body codec wrapper, which had no mutants because almost all of it is flate2 plumbing: the fixture hex decoder, the compression level, and the place this crate decides what a caller is told when a stream fails. The probe that established the truncation claim -- cuts of 1, 2, 3, 5 and 8 bytes, a flipped adler, and garbage, all refused with a reason -- is folded into this gate's baseline. One designed mutant is deleted, and only because the fix made it unreachable: `unhex_pub` now asserts an even digit count, so an odd-length string panics on the assert before the loop is entered, and for an even length `len / 2` and `(len + 1) / 2` are the same bound. The surviving-mutant finding was real -- the helper used to drop the last nibble silently, so a fixture with a lost character would decode shorter and still pass -- and the assert is the fix, not the deletion.",
   "mutants": [
-    {
-      "file": "crates/p2pwire-filetopia/src/zlib.rs",
-      "why": "an odd nibble is decoded",
-      "old": "(0..s.len() / 2)",
-      "new": "(0..(s.len() + 1) / 2)"
-    },
     {
       "file": "crates/p2pwire-filetopia/src/zlib.rs",
       "why": "hex digits are decimal",
