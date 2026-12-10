@@ -139,9 +139,9 @@ module** — that code is part of the gate, not part of what the gate defends. N
 | 22 | 458 | 19 | 21 | `i2p` |
 | 21 | 317 | 14 | 15 | `ipv8` |
 | 21 | 570 | 361 | 27 | `ed2k` |
-| 21 | 2743 | 0 | 131 | `winny` |
 | 21 | 843 | 0 | 41 | `hypercore` |
 | 20 | 318 | 13 | 16 | `fasttrack` |
+| 19 | 2743 | 0 | 141 | `winny` |
 | 19 | 710 | 0 | 37 | `dc` |
 | 19 | 325 | 29 | 17 | `opennap` |
 | 19 | 1174 | 0 | 63 | `filetopia` |
