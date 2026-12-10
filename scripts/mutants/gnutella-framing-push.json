@@ -1,0 +1,90 @@
+{
+  "crate": "p2pwire-gnutella",
+  "_note": "lib.rs's framing and the Push body, the parts no spec covered: the 23-byte header with its little-endian payload length, the ttl/hops pair whose order is the routing question, `life` as their sum, the two length bounds on both sides, Push's 26-byte fixed part (an exactly-fixed Push has no GGEP section, which is legal), and `make_id`'s reserved byte that must be 0xff at index 8 and zero at index 15.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "the payload length is big endian",
+      "old": "        out.extend_from_slice(&(self.payload.len() as u32).to_le_bytes());",
+      "new": "        out.extend_from_slice(&(self.payload.len() as u32).to_be_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "hops precedes ttl",
+      "old": "        out.push(self.ttl);\n        out.push(self.hops);",
+      "new": "        out.push(self.hops);\n        out.push(self.ttl);"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "life ignores the hops",
+      "old": "        self.ttl as u16 + self.hops as u16",
+      "new": "        self.ttl as u16"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "a bare header is incomplete",
+      "old": "        if buf.len() < HEADER_LEN {",
+      "new": "        if buf.len() <= HEADER_LEN {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "the payload length is read big endian",
+      "old": "        let len = u32::from_le_bytes([buf[19], buf[20], buf[21], buf[22]]) as usize;",
+      "new": "        let len = u32::from_be_bytes([buf[19], buf[20], buf[21], buf[22]]) as usize;"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "a payload at the cap is refused",
+      "old": "        if len > MAX_PAYLOAD {",
+      "new": "        if len >= MAX_PAYLOAD {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "a message that exactly fits is incomplete",
+      "old": "        if buf.len() < total {",
+      "new": "        if buf.len() <= total {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "ttl is read from the hops byte",
+      "old": "        let ttl = buf[17];\n        let hops = buf[18];",
+      "new": "        let hops = buf[18];\n        let ttl = buf[17];"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "a push may be twenty-five bytes",
+      "old": "    pub const FIXED: usize = 26;",
+      "new": "    pub const FIXED: usize = 25;"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "a push with no ggep is refused",
+      "old": "        if payload.len() < Self::FIXED {",
+      "new": "        if payload.len() <= Self::FIXED {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "the push port is big endian",
+      "old": "        let port = u16::from_le_bytes([payload[24], payload[25]]);",
+      "new": "        let port = u16::from_be_bytes([payload[24], payload[25]]);"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "the file index is big endian",
+      "old": "        let file_index = u32::from_le_bytes([payload[16], payload[17], payload[18], payload[19]]);",
+      "new": "        let file_index = u32::from_be_bytes([payload[16], payload[17], payload[18], payload[19]]);"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "the reserved byte is fe",
+      "old": "    id[8] = 0xff;",
+      "new": "    id[8] = 0xfe;"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/lib.rs",
+      "why": "the id tail is copied one byte off",
+      "old": "    id[9..15].copy_from_slice(&seed[8..14]);",
+      "new": "    id[9..15].copy_from_slice(&seed[7..13]);"
+    }
+  ]
+}
