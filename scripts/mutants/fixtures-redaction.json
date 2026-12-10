@@ -1,6 +1,6 @@
 {
   "crate": "p2pwire-fixtures",
-  "_note": "the redaction policy, which had no mutants: the name threshold and its text test, the mask byte, the IPv4 boundary and dot count, the documentation-range counter, the crypto-record field rules, the never-mask list, and hex decoding. Every one of these failing publishes something that belongs to a real peer. One designed mutant is deleted as provably equivalent: `hi.is_none().then_some(out)` cannot fail, because an odd-length string returns `None` at the top of decode_hex before the loop, so `hi` is always None at the end.",
+  "_note": "the redaction policy, which had no mutants: the name threshold and its text test, the mask byte, the IPv4 boundary and dot count, the documentation-range counter, the crypto-record field rules, the never-mask list, and hex decoding. Every one of these failing publishes something that belongs to a real peer. One designed mutant is deleted as provably equivalent: `hi.is_none().then_some(out)` cannot fail, because an odd-length string returns `None` at the top of decode_hex before the loop, so `hi` is always None at the end. Two more designed mutants are deleted as provably equivalent, both because of the same gate in redact_line: `strip_names`'s output is only *used* when `names > 0`. (a) Returning `encode_hex` instead of the original string when nothing was masked changes `clean`, which the caller then discards. (b) Decoding the hex digit `a` as 9 maps every 0x_a byte to 0x_9, and for all eight such bytes (0x0a,0x1a,0x2a,0x3a,0x4a,0x5a,0x6a,0x7a) the replacement keeps graphic-ness, lowercase-ness and space-ness identical, so neither the run boundaries nor the masked output change; unmasked bodies are returned verbatim, so the decoded bytes never reach the caller either.",
   "mutants": [
     {
       "file": "crates/p2pwire-fixtures/src/lib.rs",
@@ -49,18 +49,6 @@
       "why": "a key field is maskable",
       "old": "const NEVER_MASK: &[&str] = &[\"key\", \"iv\", \"input\", \"ctx\", \"ret\", \"nonce\", \"pid\"];",
       "new": "const NEVER_MASK: &[&str] = &[\"iv\", \"input\", \"ctx\", \"ret\", \"nonce\", \"pid\"];"
-    },
-    {
-      "file": "crates/p2pwire-fixtures/src/lib.rs",
-      "why": "an unmasked body is still re-encoded",
-      "old": "    if names == 0 {\n        (hex_body.to_string(), 0)\n    } else {\n        (encode_hex(&out), names)\n    }",
-      "new": "    (encode_hex(&out), names)"
-    },
-    {
-      "file": "crates/p2pwire-fixtures/src/lib.rs",
-      "why": "the hex digit a is nine",
-      "old": "b'a'..=b'f' => c - b'a' + 10,",
-      "new": "b'a'..=b'f' => c - b'a' + 9,"
     },
     {
       "file": "crates/p2pwire-fixtures/src/lib.rs",
