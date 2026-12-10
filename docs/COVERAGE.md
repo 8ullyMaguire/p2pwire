@@ -118,14 +118,14 @@ section listed here is only *located*.
 
 ## Crate-level gate coverage
 
-Source lines per mutant, worst first. No crate is now above 40. `ed3k` is the reference:
-8,269 lines, 486 mutants.
+Source lines per mutant, worst first. No crate is now above 40; `ed3k` is the reference at
+8,269 lines and 486 mutants.
 
 | lines/mutant | src lines | mutants | crate |
 |---|---|---|---|
 | 391000 | 391 | 0 | `fixtures` |
-| 41 | 3383 | 83 | `bittorrent` |
 | 39 | 2501 | 64 | `gnutella2` |
+| 38 | 3383 | 90 | `bittorrent` |
 | 37 | 486 | 13 | `share` |
 | 37 | 736 | 20 | `tox` |
 | 36 | 1605 | 45 | `fopnu` |
