@@ -1,0 +1,84 @@
+{
+  "crate": "p2pwire-soulseek",
+  "_note": "inflate.rs beyond the tables and adler32's internals: the emitted zlib header, the stored block's cap, final flag, length and complement, the trailer's byte order, the preset dictionary bit, the header checksum's modulus, the trailer offset, the checksum comparison itself, the final flag on the way in, the stored length check, and a multi-block stream.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "the stored header declares a different method",
+      "old": "const ZLIB_CMF: u8 = 0x78;",
+      "new": "const ZLIB_CMF: u8 = 0x79;"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "a stored block may hold sixty five thousand five hundred and thirty six",
+      "old": "let len = (input.len() - at).min(65_535);",
+      "new": "let len = (input.len() - at).min(65_536);"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "the last stored block is not marked final",
+      "old": "out.push(u8::from(last)); // BFINAL in bit 0, BTYPE 00 = stored, byte-aligned",
+      "new": "out.push(0); // BFINAL in bit 0, BTYPE 00 = stored, byte-aligned"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "the stored length is written big endian",
+      "old": "out.extend_from_slice(&(len as u16).to_le_bytes());",
+      "new": "out.extend_from_slice(&(len as u16).to_be_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "the stored complement is off by one",
+      "old": "out.extend_from_slice(&(!(len as u16)).to_le_bytes());",
+      "new": "out.extend_from_slice(&(!(len as u16 + 1)).to_le_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "the adler trailer is written little endian",
+      "old": "out.extend_from_slice(&adler32(input).to_be_bytes());",
+      "new": "out.extend_from_slice(&adler32(input).to_le_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "the preset dictionary bit is ten",
+      "old": "if flg & 0x20 != 0 {",
+      "new": "if flg & 0x10 != 0 {"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "the header checksum is modulo thirty",
+      "old": "if ((cmf as u16) << 8 | flg as u16) % 31 != 0 {",
+      "new": "if ((cmf as u16) << 8 | flg as u16) % 30 != 0 {"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "a stream three bytes short of its trailer is accepted",
+      "old": "let (body, trailer) = input[2..].split_at(input[2..].len() - 4);",
+      "new": "let (body, trailer) = input[2..].split_at(input[2..].len() - 3);"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "the adler trailer is compared without being a check",
+      "old": "if got != want {",
+      "new": "if false && got != want {"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "the final flag is inverted",
+      "old": "let last = bits.take(1)? == 1;",
+      "new": "let last = bits.take(1)? == 0;"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "the stored length matches its complement",
+      "old": "if len != !nlen {",
+      "new": "if len == !nlen {"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/inflate.rs",
+      "why": "every block ends the stream",
+      "old": "if last {\n            break;\n        }",
+      "new": "break;"
+    }
+  ]
+}
