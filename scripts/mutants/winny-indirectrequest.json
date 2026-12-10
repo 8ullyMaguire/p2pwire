@@ -1,24 +1,78 @@
 {
   "crate": "p2pwire-winny",
-  "test": "indirectrequest",
+  "_note": "indirectrequest.rs beyond the three field offsets: the tag, the prefix length, the name limit's own off-by-one, the inclusive name bound, the port's byte order, the masked address on the wire (the artefact masks it with ny_addrcrypter before sending), the single-byte guard, the exact-fit bound, all three field starts, and where a terminator is looked for.",
   "mutants": [
     {
       "file": "crates/p2pwire-winny/src/indirectrequest.rs",
+      "why": "an indirect request is tag twenty six",
+      "old": "pub const TAG: u8 = 25;",
+      "new": "pub const TAG: u8 = 26;"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/indirectrequest.rs",
+      "why": "the fixed prefix is twenty three",
+      "old": "pub const FIXED_PREFIX: usize = 24;",
+      "new": "pub const FIXED_PREFIX: usize = 23;"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/indirectrequest.rs",
+      "why": "the name limit is one byte too generous",
+      "old": "0x2_0000 - 1 - FIXED_PREFIX",
+      "new": "0x2_0000 - FIXED_PREFIX"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/indirectrequest.rs",
+      "why": "a name at the limit is refused",
+      "old": "if self.name.len() > MAX_NAME {",
+      "new": "if self.name.len() >= MAX_NAME {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/indirectrequest.rs",
+      "why": "the port is big endian",
+      "old": "out.extend_from_slice(&self.port.to_le_bytes());",
+      "new": "out.extend_from_slice(&self.port.to_be_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/indirectrequest.rs",
+      "why": "the address is sent unmasked",
+      "old": "out.extend_from_slice(&masked_addr(self.address));",
+      "new": "out.extend_from_slice(&self.address);"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/indirectrequest.rs",
+      "why": "a single byte is a truncation rather than a wrong tag",
+      "old": "if bytes.is_empty() {",
+      "new": "if bytes.len() < 2 {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/indirectrequest.rs",
+      "why": "the prefix that exactly fits is refused",
+      "old": "if bytes.len() < need {",
+      "new": "if bytes.len() <= need {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/indirectrequest.rs",
+      "why": "the address starts at the tag",
+      "old": "address: bytes[1..5].try_into().unwrap(),",
+      "new": "address: bytes[0..4].try_into().unwrap(),"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/indirectrequest.rs",
+      "why": "the port starts one byte early",
+      "old": "port: u32::from_le_bytes(bytes[5..9].try_into().unwrap()),",
+      "new": "port: u32::from_le_bytes(bytes[4..8].try_into().unwrap()),"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/indirectrequest.rs",
       "why": "the name starts at the last hash byte",
-      "old": "            name: bytes[25..].to_vec(),",
-      "new": "            name: bytes[24..].to_vec(),"
+      "old": "name: bytes[25..].to_vec(),",
+      "new": "name: bytes[24..].to_vec(),"
     },
     {
       "file": "crates/p2pwire-winny/src/indirectrequest.rs",
-      "why": "the hash is fifteen bytes",
-      "old": "            hash: bytes[9..25].try_into().unwrap(),",
-      "new": "            hash: bytes[9..24].try_into().unwrap(),"
-    },
-    {
-      "file": "crates/p2pwire-winny/src/indirectrequest.rs",
-      "why": "the fixed prefix forgets its tag",
-      "old": "        let need = 1 + FIXED_PREFIX;",
-      "new": "        let need = FIXED_PREFIX;"
+      "why": "a terminator is looked for at the front",
+      "old": "name.last() == Some(&0)",
+      "new": "name.first() == Some(&0)"
     }
   ]
 }
