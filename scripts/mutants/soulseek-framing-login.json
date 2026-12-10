@@ -1,0 +1,66 @@
+{
+  "crate": "p2pwire-soulseek",
+  "_note": "lib.rs beyond the Reader primitives and md4: the code width per framing, the exact-fit bound, the payload slice, the length prefix in both directions, the login checksum operand order (the spec's own example is username then password), the login field order in both directions, and the code's byte order.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-soulseek/src/lib.rs",
+      "why": "a peer init code is four bytes",
+      "old": "            Framing::PeerInit => 1,",
+      "new": "            Framing::PeerInit => 4,"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/lib.rs",
+      "why": "a frame that exactly fits is refused",
+      "old": "    if buf.len() < total {",
+      "new": "    if buf.len() <= total {"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/lib.rs",
+      "why": "one byte of code is skipped for every framing",
+      "old": "            payload: body[code_len..].to_vec(),",
+      "new": "            payload: body[1..].to_vec(),"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/lib.rs",
+      "why": "the length prefix counts the payload only",
+      "old": "    let len = code_len + payload.len();",
+      "new": "    let len = payload.len();"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/lib.rs",
+      "why": "a peer init code is written as four bytes",
+      "old": "        Framing::PeerInit => write::u8(&mut out, code as u8),",
+      "new": "        Framing::PeerInit => write::u32(&mut out, code),"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/lib.rs",
+      "why": "the checksum hashes the password first",
+      "old": "        input.push_str(username);\n        input.push_str(password);",
+      "new": "        input.push_str(password);\n        input.push_str(username);"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/lib.rs",
+      "why": "the checksum is written after the minor version",
+      "old": "        write::u32(&mut out, self.major_version);\n        write::string(&mut out, &self.checksum);\n        write::u32(&mut out, self.minor_version);",
+      "new": "        write::u32(&mut out, self.minor_version);\n        write::string(&mut out, &self.checksum);\n        write::u32(&mut out, self.major_version);"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/lib.rs",
+      "why": "the login name and password are read in the other order",
+      "old": "            username: r.string()?,\n            password: r.string()?,",
+      "new": "            password: r.string()?,\n            username: r.string()?,"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/lib.rs",
+      "why": "the code is written after the payload",
+      "old": "    match framing {\n        Framing::PeerInit => write::u8(&mut out, code as u8),\n        _ => write::u32(&mut out, code),\n    }\n    out.extend_from_slice(payload);",
+      "new": "        _ => write::u32(&mut out, code),\n    }\n    out.extend_from_slice(payload);\n    out.extend_from_slice(&[]);\n    match framing {\n        Framing::PeerInit => write::u8(&mut out, code as u8),"
+    },
+    {
+      "file": "crates/p2pwire-soulseek/src/lib.rs",
+      "why": "a server code is big endian",
+      "old": "        _ => u32::from_le_bytes([body[0], body[1], body[2], body[3]]),",
+      "new": "        _ => u32::from_be_bytes([body[0], body[1], body[2], body[3]]),"
+    }
+  ]
+}
