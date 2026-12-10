@@ -118,38 +118,40 @@ section listed here is only *located*.
 
 ## Crate-level gate coverage
 
-Source lines per mutant, worst first. No crate is above 40; `ed3k` is the reference at
-8,269 lines and 486 mutants.
+Source lines per mutant, worst first. **Source lines exclude each file's inline `#[cfg(test)]`
+module** — that code is part of the gate, not part of what the gate defends, and counting it
+flattered every crate whose tests live in `src/` (bittorrent by seven points: 33 → 26).
+No crate is above 40. `ed3k` is the reference at 8,269 lines and 486 mutants.
 
-| lines/mutant | src lines | mutants | crate |
-|---|---|---|---|
-| 391000 | 391 | 0 | `fixtures` |
-| 39 | 2501 | 64 | `gnutella2` |
-| 34 | 931 | 27 | `ed2k` |
-| 33 | 3383 | 102 | `bittorrent` |
-| 33 | 496 | 15 | `webtorrent` |
-| 32 | 1235 | 38 | `gnutella` |
-| 32 | 843 | 26 | `hypercore` |
-| 30 | 710 | 24 | `dc` |
-| 29 | 1105 | 38 | `soulseek` |
-| 29 | 1605 | 56 | `fopnu` |
-| 28 | 2743 | 99 | `winny` |
-| 27 | 518 | 19 | `ipfs` |
-| 26 | 392 | 15 | `gnunet` |
-| 25 | 378 | 15 | `nntp` |
-| 25 | 447 | 18 | `freenet` |
-| 24 | 486 | 20 | `share` |
-| 24 | 736 | 31 | `tox` |
-| 23 | 1174 | 51 | `filetopia` |
-| 23 | 477 | 21 | `i2p` |
-| 22 | 423 | 19 | `overnet` |
-| 22 | 331 | 15 | `ipv8` |
-| 21 | 354 | 17 | `opennap` |
-| 21 | 331 | 16 | `fasttrack` |
-| 19 | 558 | 29 | `syncthing` |
-| 17 | 8269 | 486 | `ed3k` |
-| 16 | 275 | 17 | `openft` |
-| 14 | 232 | 16 | `ares` |
-| 14 | 269 | 19 | `retroshare` |
-| 12 | 362 | 31 | `core` |
-| 9 | 117 | 13 | `blocks` |
+| lines/mutant | src lines | inline tests | mutants | crate |
+|---|---|---|---|---|
+| — | 307 | 84 | 0 | `fixtures` |
+| 39 | 2501 | 0 | 64 | `gnutella2` |
+| 32 | 843 | 0 | 26 | `hypercore` |
+| 32 | 1204 | 31 | 38 | `gnutella` |
+| 32 | 474 | 22 | 15 | `webtorrent` |
+| 30 | 710 | 0 | 24 | `dc` |
+| 29 | 1105 | 0 | 38 | `soulseek` |
+| 28 | 2743 | 0 | 99 | `winny` |
+| 26 | 500 | 18 | 19 | `ipfs` |
+| 26 | 2645 | 738 | 102 | `bittorrent` |
+| 25 | 379 | 13 | 15 | `gnunet` |
+| 24 | 366 | 12 | 15 | `nntp` |
+| 24 | 486 | 0 | 20 | `share` |
+| 24 | 736 | 0 | 31 | `tox` |
+| 24 | 426 | 21 | 18 | `freenet` |
+| 23 | 1174 | 0 | 51 | `filetopia` |
+| 22 | 423 | 0 | 19 | `overnet` |
+| 22 | 1232 | 373 | 56 | `fopnu` |
+| 22 | 458 | 19 | 21 | `i2p` |
+| 21 | 317 | 14 | 15 | `ipv8` |
+| 21 | 570 | 361 | 27 | `ed2k` |
+| 20 | 318 | 13 | 16 | `fasttrack` |
+| 19 | 325 | 29 | 17 | `opennap` |
+| 18 | 535 | 23 | 29 | `syncthing` |
+| 15 | 7508 | 761 | 486 | `ed3k` |
+| 15 | 262 | 13 | 17 | `openft` |
+| 14 | 219 | 13 | 16 | `ares` |
+| 13 | 256 | 13 | 19 | `retroshare` |
+| 9 | 117 | 0 | 13 | `blocks` |
+| 9 | 276 | 86 | 31 | `core` |
