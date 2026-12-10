@@ -1,24 +1,78 @@
 {
   "crate": "p2pwire-winny",
-  "test": "cacheblock",
+  "_note": "cacheblock.rs, the 64-byte header and its staged cipher: the md5-or-counter slot, the word order, the last four bytes, the exact-64 bound, the nazo2 window, both name paddings, and the cipher's three stages (stage one on 16..20, stage two on 20..64 under KEY_BODY, stage three from 64 under the twelve plaintext bytes at 20..32). The module records that reaching past 64 in stage two double-encrypts the tail, so that boundary is the one worth a mutant.",
   "mutants": [
     {
       "file": "crates/p2pwire-winny/src/cacheblock.rs",
-      "why": "the header guard is 63",
+      "why": "an md5 header writes the counter",
+      "old": "        match self.md5 {\n            Some(m) => out.extend_from_slice(&m),\n            None => out.extend_from_slice(&self.counter.to_le_bytes()),\n        }",
+      "new": "        out.extend_from_slice(&self.counter.to_le_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/cacheblock.rs",
+      "why": "unk13 and unk204 are written in the other order",
+      "old": "        out.extend_from_slice(&self.unk13.to_le_bytes());\n        out.extend_from_slice(&self.unk204.to_le_bytes());",
+      "new": "        out.extend_from_slice(&self.unk204.to_le_bytes());\n        out.extend_from_slice(&self.unk13.to_le_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/cacheblock.rs",
+      "why": "the port flag and its length byte are swapped",
+      "old": "        out.push(self.len_b60);\n        out.push(u8::from(self.port_zero));",
+      "new": "        out.push(u8::from(self.port_zero));\n        out.push(self.len_b60);"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/cacheblock.rs",
+      "why": "a header of exactly sixty-four bytes is refused",
       "old": "        if bytes.len() < 64 {",
-      "new": "        if bytes.len() < 63 {"
+      "new": "        if bytes.len() <= 64 {"
     },
     {
       "file": "crates/p2pwire-winny/src/cacheblock.rs",
-      "why": "port_zero is inverted",
-      "old": "                port_zero: bytes[61] != 0,",
-      "new": "                port_zero: bytes[61] == 0,"
+      "why": "the counter is read big endian",
+      "old": "        let counter = u32::from_le_bytes(four);",
+      "new": "        let counter = u32::from_be_bytes(four);"
     },
     {
       "file": "crates/p2pwire-winny/src/cacheblock.rs",
-      "why": "flag302 is inverted",
-      "old": "                flag302: bytes[63] != 0,",
-      "new": "                flag302: bytes[63] == 0,"
+      "why": "nazo2 starts one byte late",
+      "old": "        nazo2.copy_from_slice(&bytes[48..59]);",
+      "new": "        nazo2.copy_from_slice(&bytes[49..60]);"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/cacheblock.rs",
+      "why": "the short form pads to 255",
+      "old": "            name.resize(256, 0);",
+      "new": "            name.resize(255, 0);"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/cacheblock.rs",
+      "why": "the long form pads to 240",
+      "old": "            name.resize(241, 0);",
+      "new": "            name.resize(240, 0);"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/cacheblock.rs",
+      "why": "stage one covers five bytes",
+      "old": "        rc4.apply(&mut plain[16..20]);",
+      "new": "        rc4.apply(&mut plain[16..21]);"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/cacheblock.rs",
+      "why": "stage two stops one byte short",
+      "old": "        rc4.apply(&mut plain[20..64]);",
+      "new": "        rc4.apply(&mut plain[20..63]);"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/cacheblock.rs",
+      "why": "stage two is keyed like stage one",
+      "old": "        let mut rc4 = Rc4::new(KEY_BODY);",
+      "new": "        let mut rc4 = Rc4::new(KEY_HEADER);"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/cacheblock.rs",
+      "why": "stage three runs at exactly sixty-four",
+      "old": "        if plain.len() > 64 {",
+      "new": "        if plain.len() >= 64 {"
     }
   ]
 }
