@@ -1,24 +1,66 @@
 {
   "crate": "p2pwire-bittorrent",
-  "test": "extension_protocol",
+  "_note": "extension.rs's two wire formats: the BEP 10 handshake (its `m` map's id range, the `p` and `metadata_size` keys) and BEP 9's metadata messages (the three `msg_type` numbers, the `u32` piece bound, the 16 KiB piece size and `div_ceil` — no trailing empty piece, unlike eD2K, which the module doc contrasts). The `split_data` mutant matters most: the header is not length-prefixed, so the piece bytes start exactly where `decode_one` stopped.",
   "mutants": [
     {
       "file": "crates/p2pwire-bittorrent/src/extension.rs",
-      "why": "the metadata piece is fifteen kibibytes",
+      "why": "a metadata piece is 16368 bytes",
       "old": "pub const METADATA_PIECE: usize = 16 * 1024;",
-      "new": "pub const METADATA_PIECE: usize = 15 * 1024;"
+      "new": "pub const METADATA_PIECE: usize = 16 * 1023;"
     },
     {
       "file": "crates/p2pwire-bittorrent/src/extension.rs",
-      "why": "the piece count rounds down",
+      "why": "extension id 255 is out of range",
+      "old": "                        if !(0..=255).contains(&id) {",
+      "new": "                        if !(0..=254).contains(&id) {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/extension.rs",
+      "why": "listen port 65535 is out of range",
+      "old": "                        if (0..=65535).contains(&n) {",
+      "new": "                        if (0..=65534).contains(&n) {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/extension.rs",
+      "why": "the listen port is advertised under the wrong key",
+      "old": "            entries.push((b\"p\".to_vec(), Value::Int(port as i64)));",
+      "new": "            entries.push((b\"P\".to_vec(), Value::Int(port as i64)));"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/extension.rs",
+      "why": "the metadata size is advertised under a misspelt key",
+      "old": "            entries.push((b\"metadata_size\".to_vec(), Value::Int(size as i64)));",
+      "new": "            entries.push((b\"metadata size\".to_vec(), Value::Int(size as i64)));"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/extension.rs",
+      "why": "a partial last metadata piece is not counted",
       "old": "    size.div_ceil(METADATA_PIECE)",
       "new": "    size / METADATA_PIECE"
     },
     {
       "file": "crates/p2pwire-bittorrent/src/extension.rs",
-      "why": "a negative piece index is in range",
+      "why": "a reject is encoded as message type three",
+      "old": "                entries.push((b\"msg_type\".to_vec(), Value::Int(2)));",
+      "new": "                entries.push((b\"msg_type\".to_vec(), Value::Int(3)));"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/extension.rs",
+      "why": "a reject parses as message type three",
+      "old": "            2 => MetadataMsg::Reject { piece },",
+      "new": "            3 => MetadataMsg::Reject { piece },"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/extension.rs",
+      "why": "a piece one below u32 max is out of range",
       "old": "        if !(0..=(u32::MAX as i64)).contains(&piece) {",
-      "new": "        if !(i64::MIN..=(u32::MAX as i64)).contains(&piece) {"
+      "new": "        if !(0..=(u32::MAX as i64 - 1)).contains(&piece) {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/extension.rs",
+      "why": "a data message loses its first payload byte",
+      "old": "                Ok((piece, total_size, &payload[used..]))",
+      "new": "                Ok((piece, total_size, &payload[used + 1..]))"
     }
   ]
 }
