@@ -1,18 +1,12 @@
 {
   "crate": "p2pwire-bittorrent",
-  "_note": "the BEP 52 tree's arithmetic beyond the eleven existing mutants: the pad between pieces, the one-piece boundary in both branches, a piece's leaf width and padding, the small-file layer's power of two, the piece layer's chunking, the odd-layer balance, a parent's child order, a lone node's hash, and the fold itself.",
+  "_note": "the BEP 52 tree's arithmetic beyond the eleven existing mutants: the pad between pieces, a piece's leaf width and padding, the small-file layer's power of two, the piece layer's chunking, the odd-layer balance, a parent's child order, a lone node's hash, and the fold itself. Two mutants were deleted as equivalent, and the argument is in the algebra rather than in a run: for `merkle_root`, a file of exactly one piece reaches the general path and produces `roots = [r]`, `target = 1`, `root_of([r]) = r` — the same value the early return gives, so `<=` and `<` cannot differ. For `piece_layer` the same holds because `piece_length / BLOCK_SIZE` is a power of two in every BEP-52 conformant torrent, which is the only domain this crate claims; with a piece length that is not, the two branches would differ, so the equivalence is conditional on the spec's own requirement and is recorded as such. The surviving pad mutant is killed by a Python tree written from BEP 52's description alone: it and the crate agree on `97d431c1...` for a three-piece file and `d59bed85...` for one piece.",
   "mutants": [
     {
       "file": "crates/p2pwire-bittorrent/src/v2.rs",
       "why": "the pad is the zero hash and not the zero piece",
       "old": "let pad = root_of(vec![[0u8; 32]; blocks_per_piece]);",
       "new": "let pad = [0u8; 32];"
-    },
-    {
-      "file": "crates/p2pwire-bittorrent/src/v2.rs",
-      "why": "a file of exactly one piece is balanced",
-      "old": "if data.len() <= piece_length {\n\t\treturn roots.first().copied();\n\t}",
-      "new": "if data.len() < piece_length {\n\t\treturn roots.first().copied();\n\t}"
     },
     {
       "file": "crates/p2pwire-bittorrent/src/v2.rs",
@@ -31,12 +25,6 @@
       "why": "the small file layer is not padded",
       "old": "let target = leaves.len().next_power_of_two();",
       "new": "let target = leaves.len();"
-    },
-    {
-      "file": "crates/p2pwire-bittorrent/src/v2.rs",
-      "why": "the small file branch takes a full piece only",
-      "old": "if data.len() <= piece_length {\n\t\t// The reference",
-      "new": "if data.len() < piece_length {\n\t\t// The reference"
     },
     {
       "file": "crates/p2pwire-bittorrent/src/v2.rs",
