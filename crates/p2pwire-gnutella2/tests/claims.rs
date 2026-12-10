@@ -168,10 +168,19 @@ fn every_claim_of_this_crate_obeys_the_evidence_rule() {
         .with(Evidence::probe("mutation: 'push zero port allowed' CAUGHT, 'push private allowed' CAUGHT")),
         // -- still not implemented, named so the module list cannot imply otherwise
         Claim::new(
+            // Stale until this row: every body it listed but one had been implemented since
+            // the claim was written. QHT is the only one still absent, and it is absent from
+            // the artefact rather than from this crate.
             "g2.packet_bodies",
-            "UNVERIFIED, not implemented: the bodies of Q2, QH2, QHT, PO, KHL, HAW, CRAWLR/CRAWLA and DISCR/DISCA. LNI and PUSH are modelled (above); these are not",
-            Tier::Unverified,
-        ),
+            "DERIVED: the bodies of Q2 (query.rs::Query), QH2 (hit.rs::QueryHit), PO (ping.rs::Pong with its RELAY child), KHL (khl.rs::Khl), HAW (haw.rs::Haw), CRAWLR/CRAWLA (crawl.rs), DISCR/DISCA (discovery.rs::Discovery) and LNI/PUSH (bodies.rs), each gated by its own mutant spec. NOT modelled: QHT alone -- its handler OnCommonQueryHash is called at G2Neighbour.cpp:411 and defined in no file the public trunk carries, so its body is unimplementable without guessing",
+            Tier::Derived,
+        )
+        .with(Evidence::probe(
+            "Shareaza trunk: G2Packet.cpp and G2Packet.h for the layouts, G2Neighbour.cpp:411 for QHT being called and never defined",
+        ))
+        .with(Evidence::probe(
+            "tests/qh2.rs and tests/against_shareaza.rs, plus the specs gnutella2-q2-encode, gnutella2-bodies, gnutella2-khl, gnutella2-haw, gnutella2-crawl, gnutella2-discovery",
+        )),
         Claim::new(
             "g2.udp_and_http_transports",
             "UNVERIFIED, not implemented: G2 over reliable UDP and over HTTP packet exchange, both of which the packet spec says the same framing covers",
@@ -358,7 +367,6 @@ fn every_claim_of_this_crate_obeys_the_evidence_rule() {
         .map(|c| c.id.as_str())
         .collect();
     for must in [
-        "g2.packet_bodies",
         "g2.udp_and_http_transports",
         "g2.deflate_channel",
         "g2.live",
