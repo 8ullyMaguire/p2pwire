@@ -139,11 +139,11 @@ module** — that code is part of the gate, not part of what the gate defends. N
 | 21 | 317 | 14 | 15 | `ipv8` |
 | 21 | 843 | 0 | 41 | `hypercore` |
 | 20 | 318 | 13 | 16 | `fasttrack` |
-| 19 | 2743 | 0 | 141 | `winny` |
 | 19 | 710 | 0 | 37 | `dc` |
 | 19 | 325 | 29 | 17 | `opennap` |
 | 19 | 1174 | 0 | 63 | `filetopia` |
 | 18 | 535 | 23 | 29 | `syncthing` |
+| 18 | 2743 | 0 | 153 | `winny` |
 | 18 | 474 | 22 | 27 | `webtorrent` |
 | 16 | 486 | 0 | 31 | `share` |
 | 16 | 500 | 18 | 32 | `ipfs` |
