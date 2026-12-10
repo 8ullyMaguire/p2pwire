@@ -1,0 +1,54 @@
+{
+  "crate": "p2pwire-fopnu",
+  "_note": "frame.rs: the header length, the exact-fit bound, the nonce's position, the opaque byte's position, where the body starts, the write order in both directions, and the KDF input on open. The layout is measured (nonce at 0 in 216 of 425 nonces, ciphertext verbatim at 5 in 774 of 774), so every offset here is a capture claim.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-fopnu/src/frame.rs",
+      "why": "the header is four bytes",
+      "old": "pub const HEADER_LEN: usize = NONCE_LEN + 1;",
+      "new": "pub const HEADER_LEN: usize = NONCE_LEN;"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/frame.rs",
+      "why": "a datagram of exactly a header is refused",
+      "old": "if buf.len() < HEADER_LEN {",
+      "new": "if buf.len() <= HEADER_LEN {"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/frame.rs",
+      "why": "the nonce starts one byte in",
+      "old": "nonce.copy_from_slice(&buf[..NONCE_LEN]);",
+      "new": "nonce.copy_from_slice(&buf[1..NONCE_LEN + 1]);"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/frame.rs",
+      "why": "the opaque byte is the first nonce byte",
+      "old": "opaque: buf[NONCE_LEN],",
+      "new": "opaque: buf[0],"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/frame.rs",
+      "why": "the body starts at the opaque byte",
+      "old": "body: &buf[HEADER_LEN..],",
+      "new": "body: &buf[NONCE_LEN..],"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/frame.rs",
+      "why": "the opaque byte is written before the nonce",
+      "old": "out.extend_from_slice(&self.nonce);\n        out.push(self.opaque);",
+      "new": "out.push(self.opaque);\n        out.extend_from_slice(&self.nonce);"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/frame.rs",
+      "why": "seal writes the opaque byte before the nonce",
+      "old": "out.extend_from_slice(&nonce);\n    out.push(opaque);",
+      "new": "out.push(opaque);\n    out.extend_from_slice(&nonce);"
+    },
+    {
+      "file": "crates/p2pwire-fopnu/src/frame.rs",
+      "why": "open decrypts under a zero nonce",
+      "old": "Cipher::from_nonce(&self.nonce, secret).open(self.body)",
+      "new": "Cipher::from_nonce(&[0u8; NONCE_LEN], secret).open(self.body)"
+    }
+  ]
+}
