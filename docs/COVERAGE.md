@@ -137,7 +137,6 @@ module** — that code is part of the gate, not part of what the gate defends. N
 | 24 | 736 | 0 | 31 | `tox` |
 | 24 | 426 | 21 | 18 | `freenet` |
 | 23 | 2743 | 0 | 119 | `winny` |
-| 23 | 1174 | 0 | 51 | `filetopia` |
 | 22 | 423 | 0 | 19 | `overnet` |
 | 22 | 1232 | 373 | 56 | `fopnu` |
 | 22 | 458 | 19 | 21 | `i2p` |
@@ -146,6 +145,7 @@ module** — that code is part of the gate, not part of what the gate defends. N
 | 21 | 843 | 0 | 41 | `hypercore` |
 | 20 | 318 | 13 | 16 | `fasttrack` |
 | 19 | 325 | 29 | 17 | `opennap` |
+| 19 | 1174 | 0 | 63 | `filetopia` |
 | 18 | 535 | 23 | 29 | `syncthing` |
 | 18 | 474 | 22 | 27 | `webtorrent` |
 | 15 | 7508 | 761 | 486 | `ed3k` |
