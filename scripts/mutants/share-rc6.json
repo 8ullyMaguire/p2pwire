@@ -1,6 +1,6 @@
 {
   "crate": "p2pwire-share",
-  "_note": "rc6.rs: the round count, the schedule fill and its rotations, the key's word order, both pre-whitenings, the quadratic rotation, the feedback position, the keystream word, decrypt's feedback byte, the key bound — and one mutant that supplies the missing second post-whitening, which is the change a reader arrives at from the published vectors and which the deviation test must reject. The deviation's mechanism is UNVERIFIED; what is measured is that the crate agrees with the reference Java on the Java's own three vectors and with the published cipher on words 0, 1 and 3 only.",
+  "_note": "rc6.rs: the round count, the schedule fill and its rotations, the key word order, both pre-whitenings, the quadratic rotation, the feedback position, the keystream word, decrypt's feedback byte, the key bound — and one mutant that supplies the missing second post-whitening, the change a reader arrives at from the published vectors and which tests/rc6_published.rs must reject. Measured this turn: the reference is published rc6 with C += S[2r+3] omitted, exactly (words 0, 1 and 3 equal and word 2 equal to published minus that key's S[43] over all three vectors).",
   "mutants": [
     {
       "file": "crates/p2pwire-share/src/rc6.rs",
@@ -23,8 +23,8 @@
     {
       "file": "crates/p2pwire-share/src/rc6.rs",
       "why": "the second schedule rotation uses x alone",
-      "old": "                .rotate_left((x.wrapping_add(y)) & 31);",
-      "new": "                .rotate_left(x & 31);"
+      "old": "            y = x.wrapping_add(y).wrapping_add(l[li]).rotate_left((x.wrapping_add(y)) & 31);",
+      "new": "            y = x.wrapping_add(y).wrapping_add(l[li]).rotate_left(x & 31);"
     },
     {
       "file": "crates/p2pwire-share/src/rc6.rs",
@@ -53,8 +53,8 @@
     {
       "file": "crates/p2pwire-share/src/rc6.rs",
       "why": "the quadratic rotation is four",
-      "old": "                .rotate_left(5);",
-      "new": "                .rotate_left(4);"
+      "old": "            let x = b.wrapping_mul(b.wrapping_mul(2).wrapping_add(1)).rotate_left(5);",
+      "new": "            let x = b.wrapping_mul(b.wrapping_mul(2).wrapping_add(1)).rotate_left(4);"
     },
     {
       "file": "crates/p2pwire-share/src/rc6.rs",
@@ -88,8 +88,8 @@
     },
     {
       "file": "crates/p2pwire-share/src/rc6.rs",
-      "why": "the second post whitening is supplied, i.e. published RC6 instead of Share",
-      "old": "        a = a.wrapping_add(self.s[ROUNDS * 2 + 2]);\n        // The second post-whitening. Without it `encrypt_block` is not RC6-32/20: it agrees",
+      "why": "the second post whitening is supplied, i.e. published rc6 instead of share",
+      "old": "        a = a.wrapping_add(self.s[ROUNDS * 2 + 2]);\n        [a, b, c, d]",
       "new": "        a = a.wrapping_add(self.s[ROUNDS * 2 + 2]);\n        c = c.wrapping_add(self.s[ROUNDS * 2 + 3]);\n        [a, b, c, d]"
     }
   ]
