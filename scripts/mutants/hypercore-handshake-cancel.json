@@ -1,0 +1,72 @@
+{
+  "crate": "p2pwire-hypercore",
+  "_note": "the handshake and cancel in full, and the request's id and fork: the announced bit, the capability's width and offset, the exact-fit bound, the consumed count, the parsed bit, the cancel's value, offset and consumed count, and the request's id and fork.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "the handshake announces the second bit",
+      "old": "encode_uint(if self.seeks { 1 } else { 0 }, &mut out);",
+      "new": "encode_uint(if self.seeks { 2 } else { 0 }, &mut out);"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "the handshake writes thirty one capability bytes",
+      "old": "out.extend_from_slice(&self.capability);",
+      "new": "out.extend_from_slice(&self.capability[..31]);"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "a handshake that exactly fits is refused",
+      "old": "if buf.len() < at + 32 {",
+      "new": "if buf.len() <= at + 32 {"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "the capability ignores the flags length",
+      "old": "capability.copy_from_slice(&buf[at..at + 32]);",
+      "new": "capability.copy_from_slice(&buf[0..32]);"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "the handshake reads its defined bit as the second",
+      "old": "seeks: flags & 1 != 0,",
+      "new": "seeks: flags & 2 != 0,"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "the handshake consumes thirty one bytes",
+      "old": "at += 32;",
+      "new": "at += 31;"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "a cancel names the next request",
+      "old": "impl Cancel {\n    pub fn encode(&self) -> Vec<u8> {\n        let mut out = Vec::new();\n        encode_uint(self.request, &mut out);",
+      "new": "impl Cancel {\n    pub fn encode(&self) -> Vec<u8> {\n        let mut out = Vec::new();\n        encode_uint(self.request + 1, &mut out);"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "a cancel is parsed one byte in",
+      "old": "    pub fn parse(buf: &[u8]) -> Result<(Cancel, usize), HyperError> {\n        let (request, at) = decode_uint(buf, 0)?;",
+      "new": "    pub fn parse(buf: &[u8]) -> Result<(Cancel, usize), HyperError> {\n        let (request, at) = decode_uint(buf, 1)?;"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "a cancel consumes the whole buffer",
+      "old": "Ok((Cancel { request }, at))",
+      "new": "Ok((Cancel { request }, buf.len()))"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "the block index repeats for the fork",
+      "old": "encode_uint(self.id, &mut out);\n        encode_uint(self.fork, &mut out);",
+      "new": "encode_uint(self.id, &mut out);\n        encode_uint(self.id, &mut out);"
+    },
+    {
+      "file": "crates/p2pwire-hypercore/src/lib.rs",
+      "why": "the fork is not written",
+      "old": "encode_uint(self.id, &mut out);\n        encode_uint(self.fork, &mut out);",
+      "new": "encode_uint(self.id, &mut out);\n        let _ = self.fork;"
+    }
+  ]
+}
