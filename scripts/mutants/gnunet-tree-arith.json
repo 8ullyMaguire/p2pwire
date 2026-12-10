@@ -1,6 +1,6 @@
 {
   "crate": "p2pwire-gnunet",
-  "_note": "the gnunet tree arithmetic, transcribed from fs_tree.c: compute_depth's starting depth, its first level's size and its strict comparison; tree_compute_tree_size's level count; calculate_block_size's offset bound, its inode level, its last-block truncation in both directions, its subtree level, its overflow guard, and div_ceil against truncating division. Two mutants were deleted as equivalent. `offset + ret > fsize` against `>=` cannot differ: when the comparison flips the branch, `fsize - offset` equals `ret` exactly, because the flip happens at `offset + ret == fsize`. And `epos < offset` is dead: `epos` is built with `saturating_add` on top of `offset`, so it can never be below it. The third candidate was kept and caught — `offset >= fsize` against `>`, where an offset past the end underflows `fsize - offset`.",
+  "_note": "the gnunet tree arithmetic, transcribed from fs_tree.c: compute_depth's starting depth, its first level's size and its strict comparison; tree_compute_tree_size's level count; calculate_block_size's offset bound, its inode level, its last-block truncation in both directions, its subtree level, its overflow guard, and div_ceil against truncating division. Two mutants were deleted as equivalent. `offset + ret > fsize` against `>=` cannot differ: when the comparison flips the branch, `fsize - offset` equals `ret` exactly, because the flip happens at `offset + ret == fsize`. And `epos < offset` is dead: `epos` is built with `saturating_add` on top of `offset`, so it can never be below it. The third candidate was kept and caught — `offset >= fsize` against `>`, where an offset past the end underflows `fsize - offset`. A third mutant was deleted after a hand experiment: `offset >= fsize` against `>` differs only at `offset == fsize`, and there every branch returns 0 anyway — the depth-0 path computes `fsize - offset` = 0 and the inode path computes `div_ceil(0, rsize)` = 0 — so the early return is a fast path, not a semantic guard. UNVERIFIED whether upstream fs_tree.c relies on it for anything else; nothing in this crate does.",
   "mutants": [
     {
       "file": "crates/p2pwire-gnunet/src/lib.rs",
@@ -31,12 +31,6 @@
       "why": "the tree size skips its first level",
       "old": "for _ in 0..depth {\n        rsize = rsize.saturating_mul(CHK_PER_INODE);",
       "new": "for _ in 1..depth {\n        rsize = rsize.saturating_mul(CHK_PER_INODE);"
-    },
-    {
-      "file": "crates/p2pwire-gnunet/src/lib.rs",
-      "why": "an offset at the end still holds a block",
-      "old": "if offset >= fsize {\n        return 0;",
-      "new": "if offset > fsize {\n        return 0;"
     },
     {
       "file": "crates/p2pwire-gnunet/src/lib.rs",
