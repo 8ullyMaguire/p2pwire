@@ -1,6 +1,6 @@
 {
   "crate": "p2pwire-gnutella",
-  "_note": "lib.rs's framing and the Push body, the parts no spec covered: the 23-byte header with its little-endian payload length, the ttl/hops pair whose order is the routing question, `life` as their sum, the two length bounds on both sides, Push's 26-byte fixed part (an exactly-fixed Push has no GGEP section, which is legal), and `make_id`'s reserved byte that must be 0xff at index 8 and zero at index 15.",
+  "_note": "lib.rs's framing and the Push body, the parts no spec covered: the 23-byte header with its little-endian payload length, the ttl/hops pair whose order is the routing question, `life` as their sum, the two length bounds on both sides, Push's 26-byte fixed part (an exactly-fixed Push has no GGEP section, which is legal), and `make_id`'s reserved byte that must be 0xff at index 8 and zero at index 15. One mutant was re-aimed rather than excused: the first version swapped the two `let` bindings `ttl` and `hops`, which reads the same bytes in a different order and is a no-op; it now makes `ttl` read the hops byte.",
   "mutants": [
     {
       "file": "crates/p2pwire-gnutella/src/lib.rs",
@@ -48,7 +48,7 @@
       "file": "crates/p2pwire-gnutella/src/lib.rs",
       "why": "ttl is read from the hops byte",
       "old": "        let ttl = buf[17];\n        let hops = buf[18];",
-      "new": "        let hops = buf[18];\n        let ttl = buf[17];"
+      "new": "        let ttl = buf[18];\n        let hops = buf[18];"
     },
     {
       "file": "crates/p2pwire-gnutella/src/lib.rs",
