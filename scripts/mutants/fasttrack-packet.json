@@ -1,0 +1,90 @@
+{
+  "crate": "p2pwire-fasttrack",
+  "_note": "read_packet_after_marker and write_packet, which the crate's single inline round-trip test does not reach: a ping's consumed count and identity, the header bound, the consumed total, every prefix length in the flags match (a body exactly the prefix's length is legal), the payload's start, the default permutation, the unknown-marker error, and a written packet's marker, length and counter advance.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-fasttrack/src/lib.rs",
+      "why": "a ping consumes no bytes",
+      "old": "            payload: &[],\n            consumed: 1,\n        }),\n        PONG_MARKER",
+      "new": "            payload: &[],\n            consumed: 0,\n        }),\n        PONG_MARKER"
+    },
+    {
+      "file": "crates/p2pwire-fasttrack/src/lib.rs",
+      "why": "a ping is not a ping",
+      "old": "            ping: true,",
+      "new": "            ping: false,"
+    },
+    {
+      "file": "crates/p2pwire-fasttrack/src/lib.rs",
+      "why": "a bare marker is a header",
+      "old": "if buf.len() < 1 + HEADER_LEN {",
+      "new": "if buf.len() < HEADER_LEN {"
+    },
+    {
+      "file": "crates/p2pwire-fasttrack/src/lib.rs",
+      "why": "the consumed count forgets the marker",
+      "old": "let total = 1 + HEADER_LEN + size as usize;",
+      "new": "let total = HEADER_LEN + size as usize;"
+    },
+    {
+      "file": "crates/p2pwire-fasttrack/src/lib.rs",
+      "why": "a unicast prefix is the broadcast one",
+      "old": "UNICAST_FLAG => UNICAST_PREFIX_LEN,",
+      "new": "UNICAST_FLAG => BROADCAST_PREFIX_LEN,"
+    },
+    {
+      "file": "crates/p2pwire-fasttrack/src/lib.rs",
+      "why": "a signed packet has no prefix",
+      "old": "SIGNED_FLAG => BROADCAST_PREFIX_LEN,",
+      "new": "SIGNED_FLAG => 0,"
+    },
+    {
+      "file": "crates/p2pwire-fasttrack/src/lib.rs",
+      "why": "an unflagged packet loses a unicast prefix",
+      "old": "_ => 0,",
+      "new": "_ => UNICAST_PREFIX_LEN,"
+    },
+    {
+      "file": "crates/p2pwire-fasttrack/src/lib.rs",
+      "why": "a body exactly the prefix length is too short",
+      "old": "if body.len() < prefix {",
+      "new": "if body.len() <= prefix {"
+    },
+    {
+      "file": "crates/p2pwire-fasttrack/src/lib.rs",
+      "why": "the payload includes its prefix",
+      "old": "payload: &body[prefix..],",
+      "new": "payload: &body,"
+    },
+    {
+      "file": "crates/p2pwire-fasttrack/src/lib.rs",
+      "why": "the default permutation is one",
+      "old": "decode_header(&header, xtype.unwrap_or(0))",
+      "new": "decode_header(&header, xtype.unwrap_or(1))"
+    },
+    {
+      "file": "crates/p2pwire-fasttrack/src/lib.rs",
+      "why": "an unknown marker is truncation",
+      "old": "other => Err(FasttrackError::UnknownMarker(other)),",
+      "new": "_ => Err(FasttrackError::Truncated),"
+    },
+    {
+      "file": "crates/p2pwire-fasttrack/src/lib.rs",
+      "why": "a written packet carries the ping marker",
+      "old": "out.push(FASTTRACK_MARKER);",
+      "new": "out.push(PING_MARKER);"
+    },
+    {
+      "file": "crates/p2pwire-fasttrack/src/lib.rs",
+      "why": "the written length is the callers size",
+      "old": "let header = encode_header(msg_type, body.len() as u16, xtype);",
+      "new": "let header = encode_header(msg_type, _size, xtype);"
+    },
+    {
+      "file": "crates/p2pwire-fasttrack/src/lib.rs",
+      "why": "the counter advances by the callers size",
+      "old": "xinu.advance(msg_type, body.len() as u16);",
+      "new": "xinu.advance(msg_type, _size);"
+    }
+  ]
+}
