@@ -130,7 +130,6 @@ module** — that code is part of the gate, not part of what the gate defends. N
 | 26 | 2645 | 738 | 102 | `bittorrent` |
 | 25 | 379 | 13 | 15 | `gnunet` |
 | 24 | 366 | 12 | 15 | `nntp` |
-| 24 | 486 | 0 | 20 | `share` |
 | 24 | 1204 | 31 | 50 | `gnutella` |
 | 24 | 736 | 0 | 31 | `tox` |
 | 24 | 426 | 21 | 18 | `freenet` |
@@ -148,6 +147,7 @@ module** — that code is part of the gate, not part of what the gate defends. N
 | 19 | 1174 | 0 | 63 | `filetopia` |
 | 18 | 535 | 23 | 29 | `syncthing` |
 | 18 | 474 | 22 | 27 | `webtorrent` |
+| 16 | 486 | 0 | 31 | `share` |
 | 15 | 7508 | 761 | 486 | `ed3k` |
 | 15 | 262 | 13 | 17 | `openft` |
 | 14 | 219 | 13 | 16 | `ares` |
