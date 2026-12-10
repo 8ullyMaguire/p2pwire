@@ -52,6 +52,26 @@ fn a_bbs_node_carries_no_cluster_words() {
 }
 
 #[test]
+fn a_bbs_referral_ignores_cluster_lengths_even_when_the_bytes_are_there() {
+    // The writer emits no cluster words for a BBS node, so a reader that honours the length
+    // bytes would invent them. Ten bytes follow, and the first length byte says ten.
+    let mut wire = vec![TAG];
+    wire.extend_from_slice(&[0u8; NODE_FIXED]);
+    wire[13] = 1; // body 12: the bbs flag
+    wire[1 + NAME_LEN_OFFSET] = 10;
+    wire.extend_from_slice(b"AAAAAAAAAA");
+    assert_eq!(wire.len(), 31);
+
+    let back = Referral::parse(&wire).expect("parse");
+    assert_eq!(back.is_bbs_node, 1);
+    assert_eq!(
+        back.cluster,
+        [Vec::new(), Vec::new(), Vec::new()],
+        "a bbs referral has no cluster words"
+    );
+}
+
+#[test]
 fn a_cluster_longer_than_the_buffer_reports_what_it_needed() {
     // Tag plus the twenty fixed bytes, with the first cluster length claiming ten bytes that
     // are not there.
