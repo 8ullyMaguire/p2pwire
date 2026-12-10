@@ -1,41 +1,78 @@
 {
   "crate": "p2pwire-gnutella",
+  "_note": "GGEP as §2.3.1 defines it (row 221): the flags' bit assignments, the id length nibble, a zero id length, both encoding bits, the six-bit chunk order, the terminator bit, the chunk cap, and the encoder's flag construction.",
   "mutants": [
     {
       "file": "crates/p2pwire-gnutella/src/ggep.rs",
-      "why": "a reserved flag bit is accepted",
-      "old": "            if flags & 0x1f != 0 {",
-      "new": "            if flags & 0x0f != 0 {"
+      "why": "the reserved bit is bit three",
+      "old": "if flags & 0x10 != 0 {",
+      "new": "if flags & 0x08 != 0 {"
     },
     {
       "file": "crates/p2pwire-gnutella/src/ggep.rs",
-      "why": "the id length has its high bit kept",
-      "old": "            let id_len = id_len as usize & 0x7f;",
-      "new": "            let id_len = id_len as usize;"
+      "why": "the last bit is bit six",
+      "old": "let last = flags & 0x80 != 0;",
+      "new": "let last = flags & 0x40 != 0;"
     },
     {
       "file": "crates/p2pwire-gnutella/src/ggep.rs",
-      "why": "the last bit is bit seven",
-      "old": "            let last = flags & 0x80 != 0;",
-      "new": "            let last = flags & 0x40 != 0;"
-    },
-    {
-      "file": "crates/p2pwire-gnutella/src/ggep.rs",
-      "why": "the long-length bit is bit seven",
-      "old": "            let long_len = flags & 0x40 != 0;",
-      "new": "            let long_len = flags & 0x80 != 0;"
-    },
-    {
-      "file": "crates/p2pwire-gnutella/src/ggep.rs",
-      "why": "a long length is read little-endian",
-      "old": "                    Some(u16::from_be_bytes([hilo[0], hilo[1]]) as usize)",
-      "new": "                    Some(u16::from_le_bytes([hilo[0], hilo[1]]) as usize)"
+      "why": "the id length nibble keeps three bits",
+      "old": "let id_len = (flags & 0x0f) as usize;",
+      "new": "let id_len = (flags & 0x07) as usize;"
     },
     {
       "file": "crates/p2pwire-gnutella/src/ggep.rs",
       "why": "a zero id length is accepted",
-      "old": "            if id_len == 0 || id_len > MAX_ID {",
-      "new": "            if id_len > MAX_ID {"
+      "old": "if id_len == 0 || id_len > MAX_ID {",
+      "new": "if id_len > MAX_ID {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/ggep.rs",
+      "why": "the cobs flag is never reported",
+      "old": "let cobs = flags & 0x40 != 0;",
+      "new": "let cobs = false;"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/ggep.rs",
+      "why": "the deflate flag is never reported",
+      "old": "let deflate = flags & 0x20 != 0;",
+      "new": "let deflate = false;"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/ggep.rs",
+      "why": "the length chunks are read little endian",
+      "old": "value = (value << 6) | (b & 0x3f) as usize;",
+      "new": "value |= ((b & 0x3f) as usize) << (6 * (used - 1));"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/ggep.rs",
+      "why": "the terminator bit is bit five",
+      "old": "let end = b & 0x40 != 0;",
+      "new": "let end = b & 0x20 != 0;"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/ggep.rs",
+      "why": "the first length chunk claims to be the last",
+      "old": "*c |= if i == last { 0x40 } else { 0x80 };",
+      "new": "*c |= if i == 0 { 0x40 } else { 0x80 };"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/ggep.rs",
+      "why": "a four chunk length is accepted",
+      "old": "if used > 3 {",
+      "new": "if used > 4 {"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/ggep.rs",
+      "why": "the encoder writes a zero id length",
+      "old": "let mut flags = item.id.len() as u8;",
+      "new": "let mut flags = 0u8;"
+    },
+    {
+      "file": "crates/p2pwire-gnutella/src/ggep.rs",
+      "why": "the encoder never sets the last bit",
+      "old": "if i + 1 == self.items.len() {",
+      "new": "if i + 1 < self.items.len() {"
     }
   ]
 }

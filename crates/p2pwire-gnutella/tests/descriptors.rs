@@ -4,7 +4,7 @@
 //! table rather than by counting from memory, and the test says so.
 
 use p2pwire_gnutella::{
-    ggep::{id_to_string, GgepBlock, GgepError, GgepItem},
+    ggep::{GgepBlock, GgepError, GgepItem},
     kind, make_id, Descriptor, GnuError, Message, Pong, Query, HEADER_LEN,
 };
 
@@ -137,7 +137,10 @@ fn a_message_with_ttl_zero_must_not_be_forwarded() {
 
 #[test]
 fn a_ping_has_no_payload_and_any_payload_is_refused() {
-    assert_eq!(Descriptor::parse(kind::PING, &[]).unwrap(), Descriptor::Ping);
+    assert_eq!(
+        Descriptor::parse(kind::PING, &[]).unwrap(),
+        Descriptor::Ping
+    );
     assert_eq!(
         Descriptor::parse(kind::PING, &[1]),
         Err(GnuError::WrongSize {
@@ -162,7 +165,11 @@ fn a_pong_carries_a_big_endian_ip_among_little_endian_ints() {
     };
     let payload = Descriptor::Pong(pong.clone()).encode();
     assert_eq!(&payload[2..6], &[0xd0, 0x11, 0x32, 0x04], "IP verbatim");
-    assert_eq!(&payload[6..10], &[0x00, 0x01, 0x00, 0x00], "files little-endian");
+    assert_eq!(
+        &payload[6..10],
+        &[0x00, 0x01, 0x00, 0x00],
+        "files little-endian"
+    );
     assert_eq!(
         &payload[10..14],
         &[0x00, 0x00, 0x01, 0x00],
@@ -190,11 +197,13 @@ fn a_pong_may_carry_a_ggep_block_from_byte_fourteen() {
     let ggep = GgepBlock {
         items: vec![GgepItem {
             id: b"x".to_vec(),
-            value: Some(vec![1, 2, 3]),
+            value: vec![1, 2, 3],
+            cobs: false,
+            deflate: false,
         }],
     };
     let mut payload = vec![0u8; 14];
-    payload.extend_from_slice(&ggep.encode());
+    payload.extend_from_slice(&ggep.encode().unwrap());
     payload[0..2].copy_from_slice(&6346u16.to_le_bytes());
 
     match Descriptor::parse(kind::PONG, &payload).unwrap() {
@@ -216,7 +225,10 @@ fn a_query_is_a_speed_then_a_nul_terminated_string() {
     let payload = Descriptor::Query(q.clone()).encode();
     assert_eq!(&payload[0..2], &3u16.to_le_bytes());
     assert_eq!(&payload[2..], b"beatles mp3\0");
-    assert_eq!(Descriptor::parse(kind::QUERY, &payload).unwrap(), Descriptor::Query(q));
+    assert_eq!(
+        Descriptor::parse(kind::QUERY, &payload).unwrap(),
+        Descriptor::Query(q)
+    );
 }
 
 #[test]
@@ -238,10 +250,13 @@ fn a_query_keeps_its_extension_bytes_verbatim() {
     let ggep = GgepBlock {
         items: vec![GgepItem {
             id: b"x".to_vec(),
-            value: None,
+            value: Vec::new(),
+            cobs: false,
+            deflate: false,
         }],
     }
-    .encode();
+    .encode()
+    .unwrap();
     let query = Query {
         min_speed: 0,
         criteria: "ab".into(),
@@ -265,7 +280,10 @@ fn an_empty_search_string_is_valid() {
     };
     let payload = Descriptor::Query(query.clone()).encode();
     assert_eq!(payload, vec![0, 0, 0], "speed then just the NUL");
-    assert_eq!(Descriptor::parse(kind::QUERY, &payload).unwrap(), Descriptor::Query(query));
+    assert_eq!(
+        Descriptor::parse(kind::QUERY, &payload).unwrap(),
+        Descriptor::Query(query)
+    );
 }
 
 #[test]
@@ -336,10 +354,12 @@ fn ggep_stops_at_the_last_item_bit_not_at_the_end_of_the_buffer() {
     let block = GgepBlock {
         items: vec![GgepItem {
             id: b"a".to_vec(),
-            value: None,
+            value: Vec::new(),
+            cobs: false,
+            deflate: false,
         }],
     };
-    let mut buf = block.encode();
+    let mut buf = block.encode().unwrap();
     assert_eq!(buf[0] & 0x80, 0x80);
     buf.extend_from_slice(b"TRAILING GARBAGE");
     // Still parses one item: the flag said stop.
@@ -353,10 +373,13 @@ fn a_ggep_block_with_no_last_item_bit_is_refused() {
     let mut bytes = GgepBlock {
         items: vec![GgepItem {
             id: b"a".to_vec(),
-            value: None,
+            value: Vec::new(),
+            cobs: false,
+            deflate: false,
         }],
     }
-    .encode();
+    .encode()
+    .unwrap();
     bytes[0] &= 0x7f; // clear the last-item bit
     assert_eq!(GgepBlock::parse(&bytes), Err(GgepError::UnsingalledEnd));
 }
@@ -366,59 +389,60 @@ fn a_reserved_ggep_flag_is_refused() {
     let mut bytes = GgepBlock {
         items: vec![GgepItem {
             id: b"a".to_vec(),
-            value: None,
+            value: Vec::new(),
+            cobs: false,
+            deflate: false,
         }],
     }
-    .encode();
-    bytes[0] |= 0x01; // a reserved bit
-    assert_eq!(GgepBlock::parse(&bytes), Err(GgepError::ReservedFlag(bytes[0])));
-}
-
-#[test]
-fn a_ggep_value_may_be_absent_or_empty_and_the_two_differ() {
-    let absent = GgepBlock {
-        items: vec![GgepItem {
-            id: b"a".to_vec(),
-            value: None,
-        }],
-    };
-    let empty = GgepBlock {
-        items: vec![GgepItem {
-            id: b"a".to_vec(),
-            value: Some(Vec::new()),
-        }],
-    };
-    // Different flags: 0x20 is set only for the present (even if empty) value.
-    assert_eq!(absent.encode()[0] & 0x20, 0);
-    assert_eq!(empty.encode()[0] & 0x20, 0x20);
-    assert_ne!(absent.encode(), empty.encode());
-    assert_eq!(GgepBlock::parse(&absent.encode()).unwrap(), absent);
-    assert_eq!(GgepBlock::parse(&empty.encode()).unwrap(), empty);
-}
-
-#[test]
-fn a_ggep_id_longer_than_sixteen_bytes_is_refused() {
-    let mut bytes = vec![0x80u8, 17];
-    bytes.extend_from_slice(&[b'a'; 17]);
+    .encode()
+    .unwrap();
+    bytes[0] |= 0x10; // the reserved bit; the low nibble is the id length
     assert_eq!(
         GgepBlock::parse(&bytes),
-        Err(GgepError::BadIdLength(17))
+        Err(GgepError::ReservedFlag(bytes[0]))
     );
 }
 
 #[test]
-fn a_ggep_id_may_carry_the_high_bit_which_is_masked() {
-    // The ID length byte's high bit is not part of the length.
-    let block = GgepBlock {
-        items: vec![GgepItem {
-            id: b"abc".to_vec(),
-            value: None,
-        }],
+fn an_empty_extension_has_no_absent_variant() {
+    // The draft has no has-value bit: the data length is always present, and zero is written
+    // as the single chunk 0x40. An item built with no value and one built with an empty value
+    // are therefore the same extension on the wire, which is why the struct has one field.
+    let plain = GgepBlock {
+        items: vec![GgepItem::new(b"a".to_vec(), Vec::new())],
     };
-    let mut bytes = block.encode();
-    bytes[1] |= 0x80;
-    let back = GgepBlock::parse(&bytes).unwrap();
-    assert_eq!(back.items[0].id, b"abc", "the high bit is not length");
+    assert_eq!(plain.encode().unwrap(), vec![0x81, b'a', 0x40]);
+    assert_eq!(GgepBlock::parse(&[0x81, b'a', 0x40]).unwrap(), plain);
+}
+
+#[test]
+fn an_id_length_of_zero_is_refused_because_the_flags_byte_would_be_zero() {
+    // The low nibble carries the ID length, so zero means the flags byte is (at most) the
+    // last-item bit with no length: "Since this will not be zero, it ensures this byte will
+    // not be 0x0". Sixteen cannot be written at all.
+    assert_eq!(
+        GgepBlock::parse(&[0x80, b'a', 0x40]),
+        Err(GgepError::BadIdLength(0))
+    );
+    assert_eq!(
+        GgepBlock {
+            items: vec![GgepItem::new(vec![b'a'; 16], Vec::new())]
+        }
+        .encode(),
+        Err(GgepError::BadIdLength(16))
+    );
+}
+
+#[test]
+fn a_cobs_and_a_deflate_flag_are_reported_not_dropped() {
+    // Bits 6 and 5 say how the data is encoded, and this crate does not decode either, so the
+    // only honest thing it can do is hand the bytes on with the flags attached.
+    let bytes = [0xe1, b'a', 0x40 | 2, 0xaa, 0xbb];
+    let block = GgepBlock::parse(&bytes).unwrap();
+    assert!(block.items[0].cobs);
+    assert!(block.items[0].deflate);
+    assert_eq!(block.items[0].value, vec![0xaa, 0xbb]);
+    assert_eq!(block.encode().unwrap(), bytes.to_vec());
 }
 
 #[test]
@@ -427,37 +451,29 @@ fn several_ggep_items_round_trip_in_order() {
         items: vec![
             GgepItem {
                 id: b"a".to_vec(),
-                value: Some(vec![1]),
+                value: vec![1],
+                cobs: false,
+                deflate: false,
             },
             GgepItem {
                 id: b"bb".to_vec(),
-                value: None,
+                value: Vec::new(),
+                cobs: false,
+                deflate: false,
             },
             GgepItem {
                 id: b"ccc".to_vec(),
-                value: Some(vec![9; 300]),
+                value: vec![9; 300],
+                cobs: false,
+                deflate: false,
             },
         ],
     };
-    let bytes = block.encode();
+    let bytes = block.encode().unwrap();
     assert!(bytes.last().is_some());
     let back = GgepBlock::parse(&bytes).unwrap();
     assert_eq!(back, block);
     assert_eq!(back.items.len(), 3);
-    assert_eq!(back.get(b"bb").unwrap().value, None);
-    assert_eq!(back.get(b"ccc").unwrap().value.as_ref().unwrap().len(), 300);
-}
-
-#[test]
-fn the_ggep_id_alphabet_is_not_ascii() {
-    // `A`-`Z` and `a`-`z` and `0`-`9` are themselves; `.` `-` `_` `:` stand for 62, 63,
-    // 60, 61. An ID is a binary token, and its printable form is a different string.
-    assert_eq!(id_to_string(b"Up").as_deref(), Some("Up"));
-    assert_eq!(id_to_string(b"123").as_deref(), Some("123"));
-    assert_eq!(id_to_string(b".").as_deref(), Some("A"));
-    assert_eq!(id_to_string(b"-").as_deref(), Some("B"));
-    assert_eq!(id_to_string(b"_").as_deref(), Some("C"));
-    assert_eq!(id_to_string(b":").as_deref(), Some("D"));
-    assert_eq!(id_to_string(&[0x00]), None, "0x00 is not in the alphabet");
-    assert_eq!(id_to_string(&[0xff]), None);
+    assert_eq!(back.get(b"bb").unwrap().value, Vec::<u8>::new());
+    assert_eq!(back.get(b"ccc").unwrap().value.len(), 300);
 }

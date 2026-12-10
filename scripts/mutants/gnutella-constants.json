@@ -34,8 +34,8 @@
     {
       "file": "crates/p2pwire-gnutella/src/ggep.rs",
       "why": "a guid may be fifteen bytes",
-      "old": "pub const MAX_ID: usize = 16;",
-      "new": "pub const MAX_ID: usize = 15;"
+      "old": "pub const MAX_ID: usize = 15;",
+      "new": "pub const MAX_ID: usize = 14;"
     }
   ]
 }

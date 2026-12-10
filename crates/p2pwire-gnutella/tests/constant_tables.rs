@@ -14,15 +14,19 @@ fn the_function_bytes_are_the_drafts() {
 }
 
 #[test]
-fn a_sixteen_byte_ggep_id_is_the_longest_that_parses() {
-    // The existing test refuses 17; with the bound mutated to 15 the 16-byte id is the
-    // only input whose verdict changes, and nothing used one.
-    let mut bytes = vec![0x80u8, 16];
-    bytes.extend_from_slice(b"aaaaaaaaaaaaaaaa");
-    let block = GgepBlock::parse(&bytes).expect("sixteen is the maximum, not one past it");
-    assert_eq!(block.items.len(), 1);
+fn a_fifteen_byte_ggep_id_is_the_longest_the_nibble_can_express() {
+    // The ID length is the flags byte's low nibble (§2.3.1), so fifteen is the largest value
+    // it can hold. Sixteen is not "one past the maximum": 16 is bit 4, the reserved bit, so a
+    // writer trying to say sixteen says something else entirely.
+    let mut bytes = vec![0x80u8 | 15];
+    bytes.extend_from_slice(&[b'a'; 15]);
+    bytes.push(0x40);
+    let block = GgepBlock::parse(&bytes).expect("fifteen fits the nibble");
+    assert_eq!(block.items[0].id.len(), 15);
 
-    let mut past = vec![0x80u8, 17];
-    past.extend_from_slice(b"aaaaaaaaaaaaaaaaa");
-    assert_eq!(GgepBlock::parse(&past), Err(GgepError::BadIdLength(17)));
+    assert_eq!(
+        GgepBlock::parse(&[0x80u8 | 16]),
+        Err(GgepError::ReservedFlag(0x90)),
+        "sixteen in the nibble is the reserved bit, not a length"
+    );
 }

@@ -30,5 +30,5 @@ fn an_item_with_a_value_and_the_last_bit_parses() {
     // flags 0xa0 = last | has_value, id_len 1, value_len 2, id 'X', value "hi"
     let block = GgepBlock::parse(&[0xa0, 0x01, 0x02, b'X', b'h', b'i']).expect("well formed");
     assert_eq!(block.items[0].id, b"X");
-    assert_eq!(block.items[0].value.as_deref(), Some(&b"hi"[..]));
+    assert_eq!(block.items[0].value.as_slice(), &b"hi"[..]);
 }
