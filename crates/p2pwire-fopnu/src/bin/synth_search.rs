@@ -251,16 +251,16 @@ mod tests {
     fn the_frames_are_pinned_so_a_diff_means_a_change() {
         // A fixture that moves between runs cannot be reviewed, so this is a golden vector:
         // it says the generator is reproducible from its seed, not that the bytes are the
-        // protocol's. The layout itself is pinned by the parser round trips above.
+        // protocol's. The layout is pinned separately by the parser round trips above; the
+        // 16-byte tail is the one part only the PRNG decides, so it is pinned here too.
+        // The expected string was computed from the same LCG in another language.
         let mut rng = Lcg(0x5eed_1234_abcd_0001);
         let first = frame(QUERIES[0], false, 0x36, [0u8; 8], &mut rng);
         let hex: String = first.iter().map(|b| format!("{b:02x}")).collect();
-        assert_eq!(hex.len(), first.len() * 2);
-        assert_eq!(&hex[..8], "6d6edd8a", "the head");
-        assert_eq!(&hex[24..26], "a3", "the lead");
-        assert_eq!(&hex[26..40], "163416ca2a6a1a", "the marker");
-        assert_eq!(&hex[40..42], "36", "the counter");
-        assert_eq!(&hex[42..42 + 12], "7562756e7475", "ubuntu");
-        assert_eq!(&hex[54..60], "235106", "the foot");
+        assert_eq!(
+            hex,
+            "6d6edd8a0000000000000000a3163416ca2a6a1a367562756e74752351063da0bd0c8e5f3e5a7b33f53dd1803106"
+        );
+        assert_eq!(first.len(), 46);
     }
 }
