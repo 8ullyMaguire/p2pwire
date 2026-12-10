@@ -1,0 +1,78 @@
+{
+  "crate": "p2pwire-fixtures",
+  "_note": "the redaction policy, which had no mutants: the name threshold and its text test, the mask byte, the IPv4 boundary and dot count, the documentation-range counter, the crypto-record field rules, the never-mask list, and hex decoding. Every one of these failing publishes something that belongs to a real peer.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-fixtures/src/lib.rs",
+      "why": "a six byte name is below the threshold",
+      "old": "pub const MIN_NAME: usize = 6;",
+      "new": "pub const MIN_NAME: usize = 7;"
+    },
+    {
+      "file": "crates/p2pwire-fixtures/src/lib.rs",
+      "why": "any printable run is a name",
+      "old": "run.iter().any(|b| b.is_ascii_lowercase()) || run.contains(&b' ');",
+      "new": "true;"
+    },
+    {
+      "file": "crates/p2pwire-fixtures/src/lib.rs",
+      "why": "a name is masked in lower case",
+      "old": "*b = b'X';",
+      "new": "*b = b'x';"
+    },
+    {
+      "file": "crates/p2pwire-fixtures/src/lib.rs",
+      "why": "a five dotted number is an address",
+      "old": "if dots == 3 && (j == b.len() || !b[j].is_ascii_alphanumeric()) {",
+      "new": "if dots >= 3 && (j == b.len() || !b[j].is_ascii_alphanumeric()) {"
+    },
+    {
+      "file": "crates/p2pwire-fixtures/src/lib.rs",
+      "why": "a dotted tail is an address boundary",
+      "old": "let boundary = i == 0 || !(b[i - 1].is_ascii_alphanumeric() || b[i - 1] == b'.');",
+      "new": "let boundary = i == 0 || !b[i - 1].is_ascii_alphanumeric();"
+    },
+    {
+      "file": "crates/p2pwire-fixtures/src/lib.rs",
+      "why": "the documentation hosts wrap after 253",
+      "old": "Ipv4Addr::new(192, 0, 2, (((n.max(1) - 1) % 254) + 1) as u8)",
+      "new": "Ipv4Addr::new(192, 0, 2, (((n.max(1) - 1) % 253) + 1) as u8)"
+    },
+    {
+      "file": "crates/p2pwire-fixtures/src/lib.rs",
+      "why": "a crypto record may have its out masked",
+      "old": "if crypto_record && (*field == \"out\" || *field == \"buf\" || *field == \"pt\") {",
+      "new": "if crypto_record {"
+    },
+    {
+      "file": "crates/p2pwire-fixtures/src/lib.rs",
+      "why": "a key field is maskable",
+      "old": "const NEVER_MASK: &[&str] = &[\"key\", \"iv\", \"input\", \"ctx\", \"ret\", \"nonce\", \"pid\"];",
+      "new": "const NEVER_MASK: &[&str] = &[\"iv\", \"input\", \"ctx\", \"ret\", \"nonce\", \"pid\"];"
+    },
+    {
+      "file": "crates/p2pwire-fixtures/src/lib.rs",
+      "why": "an unmasked body is still re-encoded",
+      "old": "    if names == 0 {\n        (hex_body.to_string(), 0)\n    } else {\n        (encode_hex(&out), names)\n    }",
+      "new": "    (encode_hex(&out), names)"
+    },
+    {
+      "file": "crates/p2pwire-fixtures/src/lib.rs",
+      "why": "the hex digit a is nine",
+      "old": "b'a'..=b'f' => c - b'a' + 10,",
+      "new": "b'a'..=b'f' => c - b'a' + 9,"
+    },
+    {
+      "file": "crates/p2pwire-fixtures/src/lib.rs",
+      "why": "a half byte decodes",
+      "old": "hi.is_none().then_some(out)",
+      "new": "Some(out)"
+    },
+    {
+      "file": "crates/p2pwire-fixtures/src/lib.rs",
+      "why": "the address counter skips the first peer",
+      "old": "out.push_str(&doc_ip(report.addresses + 1).to_string());",
+      "new": "out.push_str(&doc_ip(report.addresses).to_string());"
+    }
+  ]
+}
