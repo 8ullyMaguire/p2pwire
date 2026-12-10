@@ -1,30 +1,78 @@
 {
   "crate": "p2pwire-winny",
-  "test": "uploadblock",
+  "_note": "uploadblock.rs: the tag, the header length, the block cap inclusive, the writer's own gate (payload + 16 > 16), the two header words' order and byte order, both length helpers, the header's exact-fit bound, the digest's minimum tail, the digest and payload offsets, and the signed cipher length.",
   "mutants": [
     {
       "file": "crates/p2pwire-winny/src/uploadblock.rs",
-      "why": "the tail may be one short of a digest",
-      "old": "        if tail < MIN_TAIL {",
-      "new": "        if tail < MIN_TAIL - 1 {"
+      "why": "an upload block is tag twenty two",
+      "old": "pub const TAG: u8 = 21;",
+      "new": "pub const TAG: u8 = 22;"
     },
     {
       "file": "crates/p2pwire-winny/src/uploadblock.rs",
-      "why": "the block word is read big-endian",
-      "old": "            block: u32::from_le_bytes(bytes[5..9].try_into().unwrap()),",
-      "new": "            block: u32::from_be_bytes(bytes[5..9].try_into().unwrap()),"
+      "why": "the header is seven bytes",
+      "old": "pub const HEADER_LEN: usize = 8;",
+      "new": "pub const HEADER_LEN: usize = 7;"
     },
     {
       "file": "crates/p2pwire-winny/src/uploadblock.rs",
-      "why": "the header guard forgets its tag",
-      "old": "        let need = 1 + HEADER_LEN;",
-      "new": "        let need = HEADER_LEN;"
+      "why": "a block at the cap is refused",
+      "old": "if self.payload.len() > MAX_BLOCK {",
+      "new": "if self.payload.len() >= MAX_BLOCK {"
     },
     {
       "file": "crates/p2pwire-winny/src/uploadblock.rs",
-      "why": "the dispatcher floor admits eight bytes",
-      "old": "pub const MIN_GUARD: usize = 9;",
-      "new": "pub const MIN_GUARD: usize = 8;"
+      "why": "a sixteen byte total passes the writer gate",
+      "old": "self.payload.len() + DIGEST_LEN <= WRITER_GATE",
+      "new": "self.payload.len() + DIGEST_LEN < WRITER_GATE"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/uploadblock.rs",
+      "why": "the two header words are written swapped",
+      "old": "out.extend_from_slice(&self.work.to_le_bytes());\n        out.extend_from_slice(&self.block.to_le_bytes());",
+      "new": "out.extend_from_slice(&self.block.to_le_bytes());\n        out.extend_from_slice(&self.work.to_le_bytes());"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/uploadblock.rs",
+      "why": "the block index is big endian",
+      "old": "self.block.to_le_bytes()",
+      "new": "self.block.to_be_bytes()"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/uploadblock.rs",
+      "why": "the wire length forgets its tag",
+      "old": "self.payload.len() + HEADER_LEN + DIGEST_LEN + 1",
+      "new": "self.payload.len() + HEADER_LEN + DIGEST_LEN"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/uploadblock.rs",
+      "why": "the tail is the payload alone",
+      "old": "DIGEST_LEN + self.payload.len()",
+      "new": "self.payload.len()"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/uploadblock.rs",
+      "why": "a header that exactly fits is refused",
+      "old": "if bytes.len() < need {",
+      "new": "if bytes.len() <= need {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/uploadblock.rs",
+      "why": "a tail of exactly a digest is short",
+      "old": "if tail < MIN_TAIL {",
+      "new": "if tail <= MIN_TAIL {"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/uploadblock.rs",
+      "why": "the digest starts one byte early",
+      "old": "digest: bytes[9..25].try_into().unwrap(),",
+      "new": "digest: bytes[8..24].try_into().unwrap(),"
+    },
+    {
+      "file": "crates/p2pwire-winny/src/uploadblock.rs",
+      "why": "the cipher length adds the digest instead of removing it",
+      "old": "tail as i64 - DIGEST_LEN as i64",
+      "new": "tail as i64 + DIGEST_LEN as i64"
     }
   ]
 }
