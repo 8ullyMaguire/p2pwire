@@ -125,7 +125,6 @@ code and is defended by coincidence. `ed3k` is the reference: 8,269 lines, 486 m
 |---|---|---|---|
 | 391000 | 391 | 0 | `fixtures` |
 | 43 | 3383 | 78 | `bittorrent` |
-| 41 | 1105 | 27 | `soulseek` |
 | 39 | 2501 | 64 | `gnutella2` |
 | 37 | 486 | 13 | `share` |
 | 37 | 736 | 20 | `tox` |
@@ -135,6 +134,7 @@ code and is defended by coincidence. `ed3k` is the reference: 8,269 lines, 486 m
 | 32 | 1235 | 38 | `gnutella` |
 | 32 | 843 | 26 | `hypercore` |
 | 30 | 710 | 24 | `dc` |
+| 29 | 1105 | 38 | `soulseek` |
 | 28 | 2743 | 99 | `winny` |
 | 27 | 518 | 19 | `ipfs` |
 | 26 | 392 | 15 | `gnunet` |
