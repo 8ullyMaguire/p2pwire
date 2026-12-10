@@ -124,7 +124,7 @@ module** — that code is part of the gate, not part of what the gate defends. N
 
 | lines/mutant | src lines | inline tests | mutants | crate |
 |---|---|---|---|---|
-| — | 307 | 84 | 0 | `fixtures` |
+| 34 | 307 | 84 | 9 | `fixtures` |
 | 28 | 2501 | 0 | 88 | `gnutella2` |
 | 16 | 379 | 13 | 24 | `gnunet` |
 | 16 | 486 | 0 | 31 | `share` |
