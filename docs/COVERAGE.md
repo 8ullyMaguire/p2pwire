@@ -126,7 +126,6 @@ module** — that code is part of the gate, not part of what the gate defends. N
 |---|---|---|---|---|
 | — | 307 | 84 | 0 | `fixtures` |
 | 28 | 2501 | 0 | 88 | `gnutella2` |
-| 16 | 1232 | 373 | 76 | `fopnu` |
 | 16 | 379 | 13 | 24 | `gnunet` |
 | 16 | 486 | 0 | 31 | `share` |
 | 16 | 1174 | 0 | 75 | `filetopia` |
@@ -137,6 +136,7 @@ module** — that code is part of the gate, not part of what the gate defends. N
 | 15 | 2667 | 815 | 174 | `bittorrent` |
 | 15 | 2743 | 0 | 180 | `winny` |
 | 15 | 7508 | 761 | 499 | `ed3k` |
+| 15 | 1232 | 373 | 83 | `fopnu` |
 | 14 | 710 | 0 | 49 | `dc` |
 | 14 | 458 | 19 | 33 | `i2p` |
 | 14 | 219 | 13 | 16 | `ares` |
