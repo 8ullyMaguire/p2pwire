@@ -1,0 +1,78 @@
+{
+  "crate": "p2pwire-bittorrent",
+  "_note": "the typed messages and the consumer, none of which the existing twenty mutants reach: both requests' and pieces' field order and offsets, the strict lengths, a have's byte order, a cancel's length field, the choke and interested ids, and next_message's drain.",
+  "mutants": [
+    {
+      "file": "crates/p2pwire-bittorrent/src/session.rs",
+      "why": "a request writes the offset before the index",
+      "old": "let mut payload = Vec::with_capacity(12);\n    payload.extend_from_slice(&index.to_be_bytes());\n    payload.extend_from_slice(&begin.to_be_bytes());\n    payload.extend_from_slice(&length.to_be_bytes());\n    Message::new(id::REQUEST, payload)",
+      "new": "let mut payload = Vec::with_capacity(12);\n    payload.extend_from_slice(&begin.to_be_bytes());\n    payload.extend_from_slice(&index.to_be_bytes());\n    payload.extend_from_slice(&length.to_be_bytes());\n    Message::new(id::REQUEST, payload)"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/session.rs",
+      "why": "a request is read with the offset from the index",
+      "old": "u32::from_be_bytes(payload[4..8].try_into().ok()?),\n        u32::from_be_bytes(payload[8..12].try_into().ok()?),\n    ))",
+      "new": "u32::from_be_bytes(payload[0..4].try_into().ok()?),\n        u32::from_be_bytes(payload[8..12].try_into().ok()?),\n    ))"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/session.rs",
+      "why": "a thirteen byte request is a request",
+      "old": "if payload.len() != 12 {",
+      "new": "if payload.len() != 13 {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/session.rs",
+      "why": "a piece writes the offset before the index",
+      "old": "payload.extend_from_slice(&index.to_be_bytes());\n    payload.extend_from_slice(&begin.to_be_bytes());\n    payload.extend_from_slice(block);",
+      "new": "payload.extend_from_slice(&begin.to_be_bytes());\n    payload.extend_from_slice(&index.to_be_bytes());\n    payload.extend_from_slice(block);"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/session.rs",
+      "why": "a piece must carry a byte after its header",
+      "old": "if payload.len() < 8 {",
+      "new": "if payload.len() <= 8 {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/session.rs",
+      "why": "a piece block starts at the offset",
+      "old": "u32::from_be_bytes(payload[4..8].try_into().ok()?),\n        &payload[8..],",
+      "new": "u32::from_be_bytes(payload[4..8].try_into().ok()?),\n        &payload[4..],"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/session.rs",
+      "why": "a have is little endian",
+      "old": "Message::new(id::HAVE, index.to_be_bytes().to_vec())",
+      "new": "Message::new(id::HAVE, index.to_le_bytes().to_vec())"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/session.rs",
+      "why": "a three byte have is a have",
+      "old": "if payload.len() != 4 {",
+      "new": "if payload.len() != 3 {"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/session.rs",
+      "why": "a cancel writes its offset as its length",
+      "old": "payload.extend_from_slice(&begin.to_be_bytes());\n    payload.extend_from_slice(&length.to_be_bytes());\n    Message::new(id::CANCEL, payload)",
+      "new": "payload.extend_from_slice(&length.to_be_bytes());\n    payload.extend_from_slice(&begin.to_be_bytes());\n    Message::new(id::CANCEL, payload)"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/session.rs",
+      "why": "a choke is an unchoke",
+      "old": "pub fn choke() -> Message {\n    Message::new(id::CHOKE, Vec::new())",
+      "new": "pub fn choke() -> Message {\n    Message::new(id::UNCHOKE, Vec::new())"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/session.rs",
+      "why": "interest is disinterest",
+      "old": "pub fn interested() -> Message {\n    Message::new(id::INTERESTED, Vec::new())",
+      "new": "pub fn interested() -> Message {\n    Message::new(id::NOT_INTERESTED, Vec::new())"
+    },
+    {
+      "file": "crates/p2pwire-bittorrent/src/session.rs",
+      "why": "a message consumes one byte too many",
+      "old": "self.buf.drain(..used);",
+      "new": "self.buf.drain(..used + 1);"
+    }
+  ]
+}
