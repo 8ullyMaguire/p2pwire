@@ -116,7 +116,7 @@ fn every_claim_is_evidenced() {
         .with(Evidence::probe("`javap -c P2PPacketReader.nextPacket` gives the order directly: `Header.decodeHeader` at 20, `buf.get(body)` at 45, the sKey/cipher branch at 61-99, the `sipush 186` test at 123 and `Zlib.decompress` at 134"))
         .with(Evidence::probe("tests/read.rs pins the order by breaking it: a Text body that is not a zlib stream must fail as `ReadError::Compressed`, and `the_body_cipher_is_applied_before_the_inflate_and_not_after` asserts the wire bytes after the header are not the deflate stream"))
         .with(Evidence::probe("5 tests over the composition, 48 in the crate, clippy 0"))
-        .with(Evidence::probe("UNVERIFIED as a whole path: the body cipher it composes is the legacy FastCrypt one, so this is a correct composition of the wrong cipher and no end-to-end against the client has passed")),
+        .with(Evidence::probe("UNVERIFIED as a whole path for THESE free functions: `frame::read` composes the legacy FastCrypt cipher, not the RC4 the client runs, so this function's own chain has never been exercised end to end. The crate's live path is `Session::read`/`Session::write`, wired to the stateful RC4, and `filetopia.the_clients_own_reader_reads_frames_this_crate_writes` proves that one against the client's own `P2PPacketReader`")),
 
         Claim::new(
             "filetopia.body_cipher_is_rc4",
@@ -128,7 +128,7 @@ fn every_claim_is_evidenced() {
         .with(Evidence::probe("three 32-byte vectors under keys p2pwire-test, 0123456789abcdef and freqhead from `java Rc4Vec2` reproduced exactly by tests/rc4.rs from tests/fixtures/rc4_vectors.tsv"))
         .with(Evidence::probe("`java Rc4Vec` threw `InvalidKeyException: Key length must be between 40 and 1024 bit` for the three-byte key `Key`, which is why `Rc4::new` refuses under five bytes"))
         .with(Evidence::probe("5 mutants, 5 caught, 0 survived — including `each call restarts the stream`, the error this type exists to prevent"))
-        .with(Evidence::probe("UNVERIFIED: RC4 is not wired into `frame`/`read`, which still use FastCrypt, so no end-to-end has passed; the key `P2PListener$Peer` feeds to `SecretKeySpec` is received, not constant, and is unknown")),
+        .with(Evidence::probe("UNVERIFIED: the key a live listener feeds to `SecretKeySpec`. `P2PListener$Peer` derives it from a received value and nothing here shows how, so this proves the cipher and the wiring, not that a real peer would accept the crate. RC4 **is** the wiring: `Session::tx`/`rx` apply it across packets, while `frame::read`/`frame::frame` remain the legacy FastCrypt composition that `filetopia.read_pipeline_composes` describes")),
         Claim::new(
             "filetopia.the_clients_own_reader_reads_frames_this_crate_writes",
             "interoperability, measured: the client's own `P2PPacketReader.nextPacket`, given an RC4 `Cipher` built from the same key and its `sKey` set to the empty string so it takes the `cipher.update` branch, read two consecutive packets produced by this crate's `Session` and returned both plaintexts — which also proves the two implementations agree that the keystream carries across packets",
